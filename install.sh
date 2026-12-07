@@ -142,8 +142,20 @@ fi
 
 cat > "$BIN/ivy" <<EOF
 #!/bin/sh
-# ivy-game launcher
-exec python3 "$DEST/ivy.py" "\$@"
+# ivy-game launcher: playing runs in the background (her window is the game),
+# other commands (reset, memory, security, ai) answer here.
+GAME="$DEST/ivy.py"
+LOG="\${XDG_CACHE_HOME:-\$HOME/.cache}/ivy/ivy.log"
+detach=0
+case "\${1:-}" in ""|play|--fullscreen|--model|--model=*) detach=1 ;; esac
+for a in "\$@"; do case "\$a" in --here|--no-browser) detach=0 ;; esac; done
+if [ "\$detach" = 1 ]; then
+  mkdir -p "\$(dirname "\$LOG")"
+  setsid python3 "\$GAME" "\$@" >"\$LOG" 2>&1 </dev/null &
+  echo "Ivy is opening in her own window. You can close this terminal."
+  exit 0
+fi
+exec python3 "\$GAME" "\$@"
 EOF
 chmod 0755 "$BIN/ivy"
 
@@ -160,4 +172,19 @@ EOF
 
 echo
 echo "Installed. Start it with: ivy   (or 'Ivy' in your application menu)"
-case ":$PATH:" in *":$BIN:"*) ;; *) echo "Note: $BIN isn't on your PATH; add it in your shell's rc file.";; esac
+case ":$PATH:" in
+  *":$BIN:"*)
+    FOUND="$(command -v ivy 2>/dev/null || true)"
+    if [[ -n "$FOUND" && "$FOUND" != "$BIN/ivy" ]]; then
+      echo
+      echo "WARNING: typing 'ivy' runs another Ivy at $FOUND (probably the old terminal version),"
+      echo "         not this one. Remove it:  sudo rm $FOUND   (then open a new terminal)"
+      echo "         Until then, start this one with: $BIN/ivy"
+    fi ;;
+  *)
+    echo
+    echo "Note: $BIN isn't on your PATH, so 'ivy' may not be found (or may run an older Ivy)."
+    echo "      Start it with: $BIN/ivy   or from the application menu."
+    echo "      To fix 'ivy' for good:  echo 'export PATH=\"\$HOME/.local/bin:\$PATH\"' >> ~/.bashrc"
+    echo "      (fish: fish_add_path ~/.local/bin), then open a new terminal." ;;
+esac

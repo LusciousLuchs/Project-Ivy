@@ -815,6 +815,7 @@ def main():
     ap.add_argument("command", nargs="?", default="play")
     ap.add_argument("--no-browser", action="store_true", help="just print the address")
     ap.add_argument("--fullscreen", action="store_true", help="start fullscreen")
+    ap.add_argument("--here", action="store_true", help="stay in this terminal (the ivy command runs the game in the background)")
     ap.add_argument("--port", type=int, default=0)
     ap.add_argument("--model", default="", help="which Ollama model she thinks with")
     ap.add_argument("--forget", default="", help="(memory) remove anything mentioning this")
