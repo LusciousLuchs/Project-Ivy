@@ -106,6 +106,15 @@ def save_config(cfg):
 
 # ---------------------------------------------------------------- encryption
 
+def use_keyring():
+    """The system keyring holds her save's key, except on KDE: there the keyring is
+    KDE Wallet, which pops up asking for a password, so a private file is used."""
+    v = os.environ.get("IVY_KEYRING")
+    if v in ("0", "1"):
+        return v == "1"
+    desk = (os.environ.get("XDG_CURRENT_DESKTOP", "") + ":" + os.environ.get("DESKTOP_SESSION", "")).lower()
+    return not ("kde" in desk or "plasma" in desk or os.environ.get("KDE_FULL_SESSION"))
+
 def keyring_get():
     if not shutil.which("secret-tool"):
         return None
@@ -138,27 +147,36 @@ def keyring_clear():
             pass
 
 def get_key(create):
-    k = keyring_get()
-    if k and len(k) == 32:
-        return k
+    ring = use_keyring()
+    if ring:
+        k = keyring_get()
+        if k and len(k) == 32:
+            return k
     try:
         k = base64.b64decode(KEY_FILE.read_bytes().strip())
         if len(k) == 32:
             return k
     except (OSError, ValueError):
         pass
+    if not ring and (SAVE.exists() or OLD_SAVE.exists()):
+        # a save from before, its key still in KDE Wallet: ask it one last time, then keep it in the file
+        k = keyring_get()
+        if k and len(k) == 32:
+            write_private(KEY_FILE, base64.b64encode(k))
+            keyring_clear()
+            return k
     if not create:
         return None
     k = AESGCM.generate_key(bit_length=256)
-    if not keyring_put(k):
+    if not (ring and keyring_put(k)):
         write_private(KEY_FILE, base64.b64encode(k))
     return k
 
 def key_place():
-    if keyring_get():
-        return "your system keyring (libsecret)"
     if KEY_FILE.exists():
         return f"{KEY_FILE} (only you can read it)"
+    if use_keyring() and keyring_get():
+        return "your system keyring (libsecret)"
     return "not made yet"
 
 def seal(obj):
@@ -612,7 +630,8 @@ def hard_reset():
                 p.unlink()
         except OSError:
             pass
-    keyring_clear()
+    if use_keyring():
+        keyring_clear()
     shutil.rmtree(WINDOW_PROFILE, ignore_errors=True)
 
 
@@ -627,6 +646,7 @@ def open_window(url, fullscreen):
         if path:
             secure_dir(WINDOW_PROFILE)
             args = [path, f"--app={url}", f"--user-data-dir={WINDOW_PROFILE}", "--no-first-run",
+                    "--password-store=basic",  # don't ask KDE Wallet or GNOME Keyring for anything
                     "--no-default-browser-check", "--disable-features=Translate,MediaRouter",
                     "--autoplay-policy=no-user-gesture-required", "--window-size=1440,900",
                     "--class=Ivy"]
