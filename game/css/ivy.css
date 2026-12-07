@@ -1,0 +1,30 @@
+/* Ivy's portrait (the character sheet's drawings) */
+.ivy-pic { position: relative; width: 100%; height: 100%; overflow: hidden; }
+.ivy-pic.f-bust { overflow: visible; }
+/* the sheet's crops end in straight lines: fade them out */
+.ivy-pic.f-bust img, .ivy-pic.f-peek img {
+  -webkit-mask-image: linear-gradient(90deg, #0000, #000 9%, #000 91%, #0000), linear-gradient(#000 80%, #0000);
+  -webkit-mask-composite: source-in; mask-image: linear-gradient(90deg, #0000, #000 9%, #000 91%, #0000), linear-gradient(#000 80%, #0000); mask-composite: intersect; }
+.ivy-pic img { position: absolute; max-width: none; opacity: 0; transition: opacity .25s; user-select: none; pointer-events: none; }
+.ivy-pic img.on { opacity: 1; }
+.ivy-pic.f-bust img.on { animation: ivy-breathe 4.2s ease-in-out infinite; transform-origin: 50% 100%; }
+@keyframes ivy-breathe { 50% { transform: scale(1.008, 1.012); } }
+.ivy-pic.talking img.on { animation: ivy-talk .34s ease-in-out infinite alternate; transform-origin: 50% 100%; }
+@keyframes ivy-talk { to { transform: translateY(-2px) scale(1.004); } }
+.ivy-pic.dead { filter: grayscale(1) brightness(.7) contrast(1.05); }
+.ivy-pic.wet::after { content: ""; position: absolute; inset: 0; background: linear-gradient(#5c8dd600, #5c8dd618); pointer-events: none; }
+
+/* horror treatments applied from outside */
+.ivy-red .ivy-pic { filter: sepia(1) hue-rotate(-50deg) saturate(4) brightness(.75) contrast(1.3); }
+.ivy-glitch .ivy-pic { animation: ivy-glitch .35s steps(2) infinite; }
+@keyframes ivy-glitch {
+  0% { transform: translate(0,0); filter: none; }
+  25% { transform: translate(-6px,2px); filter: drop-shadow(5px 0 0 #f0f8) drop-shadow(-5px 0 0 #0ff8); }
+  50% { transform: translate(5px,-3px) skewX(4deg); filter: hue-rotate(90deg); }
+  75% { transform: translate(-2px,4px); filter: drop-shadow(-6px 0 0 #f008) invert(.1); }
+  100% { transform: translate(0,0); }
+}
+/* the mascot peeks in on a card */
+.m-face .ivy-pic { border-radius: 18px 18px 0 0; border: 3px solid #fff; border-bottom: 0; background: linear-gradient(#fbe9f4, #e8dcfb); box-sizing: border-box; }
+.m-face .ivy-pic.f-peek img { -webkit-mask-image: none; mask-image: none; }
+.ivy-pic.f-eyes { -webkit-mask-image: linear-gradient(#0000, #000 22%, #000 78%, #0000); mask-image: linear-gradient(#0000, #000 22%, #000 78%, #0000); }
