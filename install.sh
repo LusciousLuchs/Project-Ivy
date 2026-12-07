@@ -2,26 +2,29 @@
 # Installs Ivy for this user only: ~/.local/share/ivy-game, the `ivy` command
 # in ~/.local/bin and an entry in the application menu.
 #   ./install.sh            install or update (downloads her own Ollama and model)
-#   ./install.sh --small    her small mind (about 2 GB, runs on almost any PC)
+#   ./install.sh --small    her small mind (about 3 GB, runs on almost any PC)
 #   ./install.sh --big      her big mind (about 7 GB, better spoken, wants a good graphics card)
+#   ./install.sh --update   only refresh the game's files (what the ivy command runs when there's an update)
 #   ./install.sh --no-ai    no AI download (she uses an Ollama you run yourself, or simple lines)
 #   ./install.sh --remove   remove the program, her AI included (her save stays: `ivy reset` erases it)
 set -euo pipefail
 
-SMALL_MODEL="llama3.2:3b"
+SMALL_MODEL="gemma3:4b"
 BIG_MODEL="mistral-nemo"
+OLD_SMALL="llama3.2:3b"   # the small mind before; moved on to SMALL_MODEL
 
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DEST="${XDG_DATA_HOME:-$HOME/.local/share}/ivy-game"
 BIN="$HOME/.local/bin"
 APPS="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
 
-BRAIN=""; AI=1
+BRAIN=""; AI=1; UPDATE=0
 for a in "$@"; do
   case "$a" in
     --small) BRAIN="$SMALL_MODEL" ;;
     --big) BRAIN="$BIG_MODEL" ;;
     --no-ai) AI=0 ;;
+    --update) UPDATE=1; AI=0 ;;
     --remove) ;;
     *) echo "Unknown option: $a (see the top of install.sh)"; exit 1 ;;
   esac
@@ -48,9 +51,32 @@ if [[ -e /usr/local/bin/ivy ]] && ! grep -q "ivy-game" /usr/local/bin/ivy 2>/dev
 fi
 
 mkdir -p "$DEST" "$BIN" "$APPS"
+rm -rf -- "$DEST/game.new"
+cp -r "$SRC/game" "$DEST/game.new"
 rm -rf -- "$DEST/game"
-cp -r "$SRC/game" "$DEST/game"
-install -m 0755 "$SRC/ivy.py" "$DEST/ivy.py"
+mv -- "$DEST/game.new" "$DEST/game"
+install -m 0755 "$SRC/ivy.py" "$DEST/ivy.py.new"
+mv -f -- "$DEST/ivy.py.new" "$DEST/ivy.py"
+
+# ---------------------------------------------------------------- updates
+# The game keeps its own copy of this repository ($DEST/src) and the ivy
+# command checks it against GitHub each time it starts.
+if [[ $UPDATE == 0 && "$SRC" != "$DEST/src" ]]; then
+  if command -v git >/dev/null && git -C "$SRC" rev-parse --git-dir >/dev/null 2>&1 \
+     && URL="$(git -C "$SRC" remote get-url origin 2>/dev/null)" && [[ -n "$URL" ]]; then
+    BRANCH="$(git -C "$SRC" rev-parse --abbrev-ref HEAD)"
+    [[ "$BRANCH" == "HEAD" ]] && BRANCH=main
+    rm -rf -- "$DEST/src"
+    if git clone -q --branch "$BRANCH" "$SRC" "$DEST/src" 2>/dev/null; then
+      git -C "$DEST/src" remote set-url origin "$URL"
+      echo "Updates: on. Ivy checks for a newer version each time she starts."
+    else
+      echo "Updates: off (couldn't copy the repository)."
+    fi
+  else
+    echo "Updates: off (this folder isn't a git clone of Ivy, or git isn't installed)."
+  fi
+fi
 
 # ---------------------------------------------------------------- her own AI
 # Ollama goes into the game's folder (no sudo, no system service); the game
@@ -85,15 +111,18 @@ fi
 
 if [[ $AI == 1 ]]; then
   command -v curl >/dev/null || { echo "Needs curl: sudo pacman -S curl"; exit 1; }
+  OLD_BRAIN="$(cat "$DEST/brain" 2>/dev/null || true)"
   if [[ -z "$BRAIN" ]]; then
-    BRAIN="$(cat "$DEST/brain" 2>/dev/null || true)"
+    BRAIN="$OLD_BRAIN"
+    # she had the old small mind: move her to the newer, smarter one
+    [[ "$BRAIN" == "$OLD_SMALL" ]] && BRAIN="$SMALL_MODEL"
   fi
   if [[ -z "$BRAIN" ]]; then
     BRAIN="$SMALL_MODEL"
     if [[ -t 0 ]]; then
       echo
       echo "Ivy thinks with an AI that runs on this computer. Which mind should she have?"
-      echo "  1) Small: about 2 GB, quick on almost any PC (recommended)"
+      echo "  1) Small: about 3 GB, quick on almost any PC (recommended)"
       echo "  2) Big:   about 7 GB, better at staying in character, wants a good graphics card"
       read -r -p "Pick 1 or 2 [1]: " pick || pick=""
       [[ "$pick" == "2" ]] && BRAIN="$BIG_MODEL"
@@ -132,6 +161,11 @@ if [[ $AI == 1 ]]; then
   done
   if OLLAMA_HOST="127.0.0.1:$PORT" HOME="$DEST/ollama-home" "$OLLAMA" pull "$BRAIN"; then
     echo "$BRAIN" > "$DEST/brain"
+    # the mind she had before isn't needed any more: free its space
+    if [[ -n "$OLD_BRAIN" && "$OLD_BRAIN" != "$BRAIN" ]]; then
+      OLLAMA_HOST="127.0.0.1:$PORT" HOME="$DEST/ollama-home" "$OLLAMA" rm "$OLD_BRAIN" >/dev/null 2>&1 \
+        && echo "Removed her old mind ($OLD_BRAIN)."
+    fi
   else
     echo "Her mind didn't download. She'll use simple lines until you run ./install.sh again."
   fi
@@ -140,15 +174,41 @@ if [[ $AI == 1 ]]; then
   trap - EXIT
 fi
 
-cat > "$BIN/ivy" <<EOF
+cat > "$BIN/ivy.new" <<EOF
 #!/bin/sh
 # ivy-game launcher: playing runs in the background (her window is the game),
 # other commands (reset, memory, security, ai) answer here.
+# Each start checks GitHub for a newer version first (IVY_NO_UPDATE=1 skips it).
 GAME="$DEST/ivy.py"
+SRC="$DEST/src"
 LOG="\${XDG_CACHE_HOME:-\$HOME/.cache}/ivy/ivy.log"
+
+update() {  # update [loud]
+  [ -d "\$SRC/.git" ] && command -v git >/dev/null || { [ -n "\$1" ] && echo "Updates are off: run ./install.sh from a git clone of Ivy."; return 0; }
+  export GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND="ssh -o BatchMode=yes"
+  branch=\$(git -C "\$SRC" rev-parse --abbrev-ref HEAD)
+  if ! timeout 20 git -C "\$SRC" fetch -q origin "\$branch" 2>/dev/null; then
+    [ -n "\$1" ] && echo "Couldn't reach GitHub to check for updates."
+    return 0
+  fi
+  if [ "\$(git -C "\$SRC" rev-parse HEAD)" = "\$(git -C "\$SRC" rev-parse FETCH_HEAD)" ]; then
+    [ -n "\$1" ] && echo "Ivy is up to date."
+    return 0
+  fi
+  echo "Updating Ivy..."
+  if git -C "\$SRC" reset -q --hard FETCH_HEAD && bash "\$SRC/install.sh" --update >/dev/null 2>&1; then
+    echo "Ivy was updated: \$(git -C "\$SRC" log -1 --format=%s)"
+    command -v notify-send >/dev/null && notify-send -a Ivy "Ivy was updated" "\$(git -C "\$SRC" log -1 --format=%s)" 2>/dev/null
+  else
+    echo "The update didn't install; starting the version you have."
+  fi
+}
+
+if [ "\${1:-}" = "update" ]; then update loud; exit 0; fi
 detach=0
 case "\${1:-}" in ""|play|--fullscreen|--model|--model=*) detach=1 ;; esac
 for a in "\$@"; do case "\$a" in --here|--no-browser) detach=0 ;; esac; done
+[ "\$detach" = 1 ] && [ -z "\$IVY_NO_UPDATE" ] && update
 if [ "\$detach" = 1 ]; then
   mkdir -p "\$(dirname "\$LOG")"
   setsid python3 "\$GAME" "\$@" >"\$LOG" 2>&1 </dev/null &
@@ -157,7 +217,8 @@ if [ "\$detach" = 1 ]; then
 fi
 exec python3 "\$GAME" "\$@"
 EOF
-chmod 0755 "$BIN/ivy"
+chmod 0755 "$BIN/ivy.new"
+mv -f -- "$BIN/ivy.new" "$BIN/ivy"   # replaced in one step: a running launcher keeps its old copy
 
 cat > "$APPS/ivy.desktop" <<EOF
 [Desktop Entry]
@@ -170,6 +231,7 @@ Terminal=false
 Categories=Game;
 EOF
 
+[[ $UPDATE == 1 ]] && exit 0
 echo
 echo "Installed. Start it with: ivy   (or 'Ivy' in your application menu)"
 case ":$PATH:" in

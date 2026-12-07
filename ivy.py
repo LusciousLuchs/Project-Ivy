@@ -402,13 +402,14 @@ class Mind:
         return {"on": bool(self.model), "model": self.model or "", "error": self.error,
                 "local": is_local(self.url), "models": self.models[:30], "own": self.own}
 
-    def chat(self, system, messages, fmt=None, max_tokens=160, temperature=0.95):
+    def chat(self, system, messages, fmt=None, max_tokens=160, temperature=0.8):
         if not self.model:
             raise RuntimeError(self.error or "no model")
         body = {
             "model": self.model, "stream": False, "keep_alive": "30m",
             "messages": [{"role": "system", "content": system}] + messages,
-            "options": {"num_ctx": 8192, "num_predict": max_tokens, "temperature": temperature},
+            "options": {"num_ctx": 8192, "num_predict": max_tokens, "temperature": temperature,
+                        "top_p": 0.9, "repeat_penalty": 1.12, "repeat_last_n": 256},
         }
         if fmt == "json":
             body["format"] = "json"
@@ -558,7 +559,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(400, {"error": "no system"})
             fmt = "json" if body.get("json") else None
             max_tokens = max(16, min(int(body.get("max") or 160), 400))
-            temp = float(body.get("temperature") or 0.95)
+            temp = float(body.get("temperature") or 0.8)
             try:
                 with App.mind.lock:
                     text = App.mind.chat(system[:12000], _clean_messages(body.get("messages")), fmt,

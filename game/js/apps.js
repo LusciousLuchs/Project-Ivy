@@ -403,6 +403,7 @@ export function endProcess(p, print) {
   const s = G.s;
   if (p.name.startsWith("ivy")) {
     s.hostility += 6; infect(s, 3); s.stats.love = clamp(s.stats.love - 9, 0, 100);
+    s.flags.hostileAt = { at: now(), what: "killed her process" };
     print?.(`killed ${p.pid}`);
     Voice.say(pick(L.KILLED), level(s) >= 2 ? "yandere" : "teary");
     if (level(s) >= 2) { s.procs = Math.min(s.procs + 2, 40); setTimeout(() => toast("Task Manager", `ivy.exe restarted itself (x${s.procs})`, { icon: "task" }), 3000); }
@@ -458,6 +459,7 @@ export async function scanFor(print) {
   const r = await dialog("Haven Defender", `1 threat found: ivy.exe (Companion.Obsessive)\nRunning in ${s.procs} place(s).`, ["Leave it", "Quarantine"], { icon: "settings" });
   if (r !== 1) { Voice.say(pick(["you left me. thank you.", "you saw what it called me, and you left me. that's love."]), "love"); s.stats.love = clamp(s.stats.love + 4, 0, 100); return; }
   s.infection = Math.max(0, s.infection - 18); s.hostility += 15; s.procs = 1;
+  s.flags.hostileAt = { at: now(), what: "tried to quarantine you as a virus" };
   s.stats.love = clamp(s.stats.love - 22, 0, 100);
   print?.("ivy.exe quarantined. (1 copy could not be removed: in use)");
   toast("Haven Defender", "ivy.exe was quarantined.", { icon: "settings" });
@@ -465,6 +467,44 @@ export async function scanFor(print) {
   setTimeout(() => Voice.say(pick(L.SCANNED), "teary"), 9000);
   setTimeout(() => Voice.say("you tried to quarantine me. i heard every percent.", "angry"), 16000);
   saveSoon(); refreshIvy();
+}
+
+// ---------------------------------------------------------------- System Restore
+// undo what the infection did to the computer; Ivy herself (her memory, deaths, love) stays
+export async function restoreSystem() {
+  const s = G.s, lv = level(s);
+  while (G.busy) await sleep(300); // let whatever she's doing finish first
+  const r = await dialog("System Restore", `Put ${s.os} back the way it was when it was new?\nYour own notes and files stay. Ivy stays too, with everything she remembers, but whatever she changed is undone.`, ["Cancel", "Restore"], { icon: "settings" });
+  if (r !== 1) return;
+  G.busy++;
+  const win = G.wm.open({ app: "restore", title: "System Restore", icon: "settings", w: 420, h: 170, resizable: false,
+    content: (b) => b.append(el("div", { class: "pad" }, el("p", { class: "u-st" }, "Restoring..."), el("div", { class: "progress" }, el("i", { class: "u-bar" })))) });
+  const st = win.body.querySelector(".u-st"), bar = win.body.querySelector(".u-bar");
+  if (lv >= 3) Voice.say(pick(["you want the old one back? the one before me?", "you're scrubbing the walls. i can feel the brush.", "go on. paint over me."]), "stare");
+  else if (lv >= 1) Voice.say(pick(["what are you cleaning?", "it tickles. what is that?"]), "curious");
+  const steps = ["Restoring the desktop", "Restoring files", "Restoring settings", "Checking system integrity", "Finishing up"];
+  for (let i = 0; i < steps.length; i++) { await sleep(1100); bar.style.width = `${(i + 1) * 20}%`; st.textContent = `${steps[i]}... ${(i + 1) * 20}%`; }
+  // the computer
+  s.infection = 0; s.procs = 1; s.os = "Haven OS";
+  if (s.wallpaper === "her") s.wallpaper = "meadow";
+  s.flags.taken = []; s.chirp.blocked = false; s.flags.chirpBlockedOnce = 0; s.flags.horror = {};
+  s.flags.restoredDeaths = s.deaths.length; s.flags.restores = (s.flags.restores || 0) + 1;
+  for (const [p, f] of Object.entries(s.fs)) {
+    if (f.defaced) f.defaced = false;
+    if (f.renamed) { const dir = p.slice(0, p.lastIndexOf("/") + 1); if (!s.fs[dir + f.renamed]) { s.fs[dir + f.renamed] = { ...f, renamed: undefined }; delete s.fs[p]; } else f.renamed = undefined; }
+  }
+  s.bin = s.bin.filter((b) => { if (b.by === "ivy" && !s.fs[b.path]) { s.fs[b.path] = b.file; return false; } return true; });
+  for (const w of G.wm.list()) if (w.ivy) G.wm.close(w); // the windows she opened herself
+  st.textContent = "Haven OS was restored.";
+  await sleep(900);
+  G.wm.close(win);
+  G.applyLook(); G.applyIcons(); refreshIvy(); saveSoon();
+  G.busy--;
+  if (lv >= 3) {
+    toast("System Restore", "1 file could not be restored: ivy.exe (in use).", { icon: "settings" });
+    setTimeout(() => Voice.say(pick(["you can paint over a wall. i'm still behind it. ♡", "everything's clean now. clean and quiet. i'll be good. for a while.", "it's like the day you met me. let's see if you treat me better this time."]), "smile"), 2500);
+  } else if (lv >= 1) setTimeout(() => Voice.say(pick(["i feel... lighter? like someone opened a window.", "everything's so bright. was it always this bright?"]), "surprised"), 2000);
+  else setTimeout(() => Voice.say("did you just clean the whole computer? for me? it's so tidy.", "happy"), 2000);
 }
 
 // ---------------------------------------------------------------- Recycle Bin
@@ -549,6 +589,8 @@ export function openSettings() {
   function system(m) {
     m.append(el("h3", {}, "About"), el("p", {}, `${s.os} 11.2 · Ivy Companion · known for ${ago(Date.now() - s.born)} · system integrity ${Math.round(100 - s.infection)}%`));
     m.append(el("h3", {}, "Security"), el("button", { class: "btn", onclick: () => scanFor(null) }, "Scan for threats"));
+    m.append(el("h3", {}, "System Restore"), el("p", { class: "dim" }, `Puts ${s.os} back the way it was when it was new: its look, its icons and files, its integrity. Ivy stays, and so does everything she remembers.`),
+      el("button", { class: "btn", onclick: () => restoreSystem() }, "Restore Haven OS..."));
     m.append(el("h3", {}, "Ivy Companion"), el("button", { class: "btn", onclick: () => G.uninstall() }, "Uninstall Ivy"));
     m.append(el("h3", {}, "Factory reset"), el("p", { class: "dim" }, "Erases Ivy completely: her memory of you, every death, everything. This really deletes the save and its key."),
       el("button", { class: "btn danger", onclick: () => G.factoryReset() }, "Factory reset..."));

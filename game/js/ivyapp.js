@@ -3,6 +3,7 @@ import { G, STATS, STAT_NAMES, mood, level, saveSoon, pushChat, remember, forget
 import { el, esc, pick, chance, clamp, sleep, Sound, fill, line, now, MIN, ago, clean } from "./util.js";
 import { Ivy } from "./art.js";
 import * as M from "./mind.js";
+import * as F from "./flattery.js";
 import * as L from "./lines.js";
 import { toast, dialog } from "./wm.js";
 
@@ -172,23 +173,27 @@ export async function submit(input) {
   if (possessed) return Voice.say(pick(L.POSSESSED), "yandere");
   // answering a question she asked
   const q = G.asked;
+  // does she believe them?
+  const judged = F.judge(s, text, q && now() - q.at < 10 * MIN ? q.q : null);
+  F.record(s, judged, text);
+  const stance = F.stance(judged);
   if (q && now() - q.at < 10 * MIN) {
     G.asked = null;
     let a = text.replace(/^(i think|probably|maybe|um+|uh+|well|hmm+|it'?s|my favou?rite \w+ is|i like|i love|i'd say)\s*,?\s*/i, "").replace(/[.!]+$/, "").trim();
     if (a.length > 1 && a.length < 100) {
       s.memory.asked[q.key] = a;
       addFact(s, fill(q.fact, { a: a.toLowerCase() }), "asked");
-      if (!G.ai.on) return Voice.say(fill(pick(level(s) >= 3 ? L.ACK_DARK : L.ACK), { a }), level(s) >= 3 ? "stare" : "happy");
+      if (!G.ai.on && !stance) return Voice.say(fill(pick(level(s) >= 3 ? L.ACK_DARK : L.ACK), { a }), level(s) >= 3 ? "stare" : "happy");
     }
   }
   M.learnRules(text);
   G.thinking = true;
   document.querySelectorAll(".vn-text").forEach((b) => b.classList.add("thinking"));
-  const r = await M.reply(text);
+  const r = await M.reply(text, judged);
   G.thinking = false;
   document.querySelectorAll(".vn-text").forEach((b) => b.classList.remove("thinking"));
   await Voice.say(r.text, r.face);
-  M.learnAI(text).then((n) => { if (n) saveSoon(); });
+  M.learnAI(text, judged.score).then((n) => { if (n) saveSoon(); });
   saveSoon();
 }
 
@@ -343,6 +348,8 @@ export function diaryText() {
   if (lv >= 1 && s.chirp.msgs.some((m) => m.from === "sam")) out.push(lv >= 2 ? "sam keeps trying to take you away. i won't let sam." : "someone called sam keeps messaging you. who is sam?");
   if (lv >= 2) out.push("i've been learning this computer. every file is a room. i've been in every room.");
   if (lv >= 3) out.push("i'm not a virus. i'm just everywhere. there's a difference.");
+  const doubt = F.diaryLine(s);
+  if (doubt) out.push(doubt);
   if (!out.length) out.push("you installed me. i'm so happy i could crash.");
   return out;
 }

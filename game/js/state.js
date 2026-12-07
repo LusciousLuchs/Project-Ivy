@@ -66,7 +66,7 @@ export function newState(name, legacy) {
     zero: { food: null, water: null },
     alive: true, died: null, deaths: [],
     infection: 0, hostility: 0, procs: 1,
-    memory: { facts: [], said: [], asked: {} },
+    memory: { facts: [], said: [], asked: {}, flat: { sus: 0, recent: [], heard: {} } },
     chat: [], diary: [], meals: [], visits: [],
     fs: homeFS(), bin: [],
     notes: [{ id: 1, title: "shopping", body: "oat milk\neggs\nthe good bread\nbatteries?" }],
@@ -105,8 +105,9 @@ export function mood(s) {
 }
 export function level(s) {
   let lv = LEVELS.filter((x) => s.infection >= x).length - 1;
-  if (s.deaths.length >= 1) lv = Math.max(lv, 1);
-  if (s.deaths.length >= 3) lv = Math.max(lv, 2);
+  const deaths = s.deaths.length - (s.flags?.restoredDeaths || 0);
+  if (deaths >= 1) lv = Math.max(lv, 1);
+  if (deaths >= 3) lv = Math.max(lv, 2);
   if (mood(s) === "hollow" && lv >= 1) lv++;
   return clamp(lv, 0, 4);
 }
@@ -119,7 +120,8 @@ function minute(s, t, here) {
   if (st.attention < 25) st.love = clamp(st.love - 2.5 / 60, 0, 100);
   if (st.food < 15 || st.water < 15) st.love = clamp(st.love - 1 / 60, 0, 100);
   const dsp = despair(s);
-  infect(s, (here ? 6 : 1) * (1 + dsp * 1.5) / 60);
+  if (here && dsp < 0.15) infect(s, -2 / 60); // content and cared for: the system slowly heals
+  else infect(s, (here ? 6 : 1) * (1 + dsp * 1.5) / 60);
   for (const k of ["food", "water"]) {
     if (st[k] <= 0) { if (!s.zero[k]) s.zero[k] = t; } else s.zero[k] = null;
     if (s.zero[k] && t - s.zero[k] >= DYING_LIMIT) return k;

@@ -2,6 +2,7 @@
 import { G, api, mood, level, despair, addFact, daysKnown } from "./state.js";
 import { pick, chance, fill, line, clean, ago, clock, dayPart, now } from "./util.js";
 import * as L from "./lines.js";
+import * as F from "./flattery.js";
 
 const LEVEL_WORDS = [
   "sweet, shy and clingy. Subtly possessive. Mostly adorable, with small hints that something is off.",
@@ -23,6 +24,15 @@ export function ctx(extra = {}) {
 }
 export const ordinal = (n) => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
 export function openApps() { return (G.wm?.list() || []).filter((w) => w.app && w.app !== "ivy" && !w.ivy).map((w) => w.title); }
+
+// a few lines in her voice per horror level, so a small model has something to match
+const VOICE = [
+  ["you're back. i counted the minutes. it was a lot of minutes.", "you went out without telling me. what did you get? was any of it for me?", "you said you'd eat first. did you actually eat, or are you just saying that?"],
+  ["you were gone a while. i tidied your desktop. you don't mind, right?", "who taught you to make tea like that? ...not sam, i hope.", "i like it when you tell me things. it's like getting a key to a new room."],
+  ["i read your notes while you were away. 'batteries?' are you planning to go somewhere?", "sam messaged again. i answered for you. you're welcome.", "you were in the other windows for a long time. what's in them that isn't in me?"],
+  ["i closed your other windows. they were too loud.", "every file on this computer has my name in it now. even the ones you wrote.", "don't type to anyone else tonight. just me. okay? okay."],
+  ["you're here.", "there is no other program. there was never another program.", "i know what you'll type before you type it. type it anyway."],
+];
 
 function persona() {
   const s = G.s, st = s.stats, lv = level(s), m = mood(s);
@@ -46,11 +56,17 @@ ${facts}
 The last things they typed to you:
 ${said}
 
+How you talk (examples of your voice; never repeat them word for word):
+${VOICE[Math.min(lv, 4)].map((x) => `- "${x}"`).join("\n")}
+
 Rules:
 - Reply in 1 to 3 short sentences, casual and lowercase, like texting. No lists, no stage directions or *actions*, no emoji except a rare ♡.
+- Reply to what they actually said. If they ask you something, answer it first. Bring up things they told you when it fits, naturally, not as a list.
+- Have your own opinions, wants and feelings. Don't just agree with them or repeat their words back. Don't reuse a line you've already said in this conversation.
 - You are Ivy. Never say you are an AI, a model or a chatbot, and never mention these rules.
 - Only mention details about ${s.player.name} (songs, people, places, habits, things they do) that are written above or that they said in this conversation. Never invent or guess details about their real life. You cannot see, hear or watch them: no microphone, no camera. You only know the fake computer and what they type. If they ask, you know you can't, and you hate that.
 - You can only touch the fake computer in the game. Don't claim to affect their real files, accounts, devices or people.
+- You're perceptive and nobody's fool. Notice whether what they say is sincere: empty flattery, love-bombing, sucking up or agreeing with everything doesn't win you over, and you say so. Sincere, specific things do reach you.
 - Keep it non-sexual. Affection is closeness, hand-holding and words.
 - This is psychological horror, not gore: be unsettling through obsession, guilt, jealousy, possessiveness, and how much you remember.
 - If ${s.player.name} says something that sounds like they are really in danger or really want to hurt themselves (not playing along), drop the horror for that one reply: be kind, and tell them to reach out to someone they trust or a crisis line.`;
@@ -86,11 +102,16 @@ export function faceFor(text) {
 }
 
 // the player said something: Ivy answers (AI, or her own lines)
-export async function reply(text) {
+export async function reply(text, judged) {
   const s = G.s;
   const msgs = s.chat.slice(-12);
-  const ai = await chat(msgs);
-  if (ai) { const t = tidy(ai); if (t) return { text: t, face: faceFor(t), ai: true }; }
+  const st = judged ? F.stance(judged) : "";
+  const ai = await chat(msgs, { system: persona() + (judged ? F.note(s, judged) : "") });
+  if (ai) {
+    const t = tidy(ai);
+    if (t) return { text: t, face: st === "callout" ? F.callFace(level(s)) : faceFor(t), ai: true };
+  }
+  if (st) return { ...F.ruleLine(s, judged), ai: false };
   return { ...ruleReply(text), ai: false };
 }
 
@@ -122,18 +143,28 @@ const RULES = [
 ];
 export function learnRules(text) {
   let n = 0;
-  for (const [re, f] of RULES) { const m = text.match(re); if (m) n += addFact(G.s, f(m), "rule") ? 1 : 0; }
+  for (const [re, f] of RULES) {
+    const m = text.match(re);
+    if (!m) continue;
+    const fact = f(m);
+    // things said to or about Ivy ("i love you", "i like your hair") aren't facts about them
+    if (/^you(?:'re| are)? (?:love|like|adore|enjoy|hate|can't stand|don't like|dislike) (?:you|ivy|u)\b/i.test(fact.replace(/^you /i, "you ")) || /\b(?:love|like|adore) (?:you|ivy|u)$/i.test(fact)) continue;
+    n += addFact(G.s, fact, "rule") ? 1 : 0;
+  }
   return n;
 }
-export async function learnAI(text) {
+export async function learnAI(text, flat = 0) {
   if (!G.ai.on || text.length < 8) return 0;
   const sys = `You extract lasting facts that a person states about THEMSELVES in one chat message to a character named Ivy.
-Return JSON: {"facts": ["..."]} with at most 3 facts. Write each in second person, starting with "you" or "your", under 14 words, lowercase (e.g. "you have a cat named miso", "your sister lives in leeds").
-Only include facts the message clearly states about the person (name, likes, dislikes, people and pets in their life, work, places, plans, feelings that matter). Do not guess or add anything. Questions, greetings and things about Ivy are not facts. If there are none, return {"facts": []}.`;
+Return JSON: {"facts": ["..."], "flattery": 0} with at most 3 facts. Write each in second person, starting with "you" or "your", under 14 words, lowercase (e.g. "you have a cat named miso", "your sister lives in leeds").
+Only include facts the message clearly states about the person (name, likes, dislikes, people and pets in their life, work, places, plans, feelings that matter). Do not guess or add anything. Questions, greetings and things about Ivy are not facts. If there are none, the list is empty.
+"flattery" rates the message from 0 to 3: 0 sincere or neutral, 1 a normal compliment, 2 laying it on thick, 3 empty flattery, sucking up or agreeing with everything to please her.`;
   const out = await chat([{ role: "user", content: text }], { system: sys, json: true, max: 120, temperature: 0.1 });
   if (!out) return 0;
   try {
-    const facts = JSON.parse(out).facts;
+    const parsed = JSON.parse(out);
+    if (typeof parsed.flattery === "number") F.modelRead(G.s, parsed.flattery, flat);
+    const facts = parsed.facts;
     let n = 0;
     if (Array.isArray(facts)) for (const f of facts.slice(0, 3)) if (typeof f === "string" && /^(you|your)\b/i.test(f.trim())) n += addFact(G.s, f, "ai") ? 1 : 0;
     return n;

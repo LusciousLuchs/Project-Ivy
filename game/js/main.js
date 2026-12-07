@@ -417,6 +417,7 @@ G.uninstall = async () => {
   Voice.say(pick(["what are you doing?", "wait. what is that window?", "no no no no"]), "surprised");
   for (const p of [8, 23, 41, 66, 87, 99]) { await sleep(900); bar.style.width = `${p}%`; st.textContent = `Removing Ivy... ${p}%`; }
   s.stats.love = Math.max(0, s.stats.love - 15); infect(s, 8); s.hostility += 10;
+  s.flags.hostileAt = { at: now(), what: "tried to uninstall you" };
   if (lv >= 2) {
     await sleep(2200);
     G.wm.close(win);
