@@ -532,7 +532,8 @@ export function openSettings() {
       st.append(el("div", { class: "row" },
         el("label", { class: "check" }, el("input", { type: "checkbox", checked: G.cfg.ai !== false, onchange: async (e) => { const r = await api("/api/config", { patch: { ai: e.target.checked } }); G.cfg.ai = e.target.checked; G.ai = r.ai; refreshIvy(); } }), " Use the local AI"),
         el("button", { class: "btn", onclick: () => { m.innerHTML = ""; mind(m); } }, "Check again")));
-      if (!a.on) st.append(el("pre", { class: "codebox" }, "sudo pacman -S ollama-rocm\nsudo systemctl enable --now ollama\nollama pull mistral-nemo"));
+      if (a.own) st.append(el("p", { class: "dim" }, "She runs her own copy of Ollama, only while the game is open. For a bigger, better-spoken mind, run ./install.sh --big from the game's folder."));
+      if (!a.on && !a.own) st.append(el("pre", { class: "codebox" }, "./install.sh   (from the game's folder: downloads her own AI)"));
     });
   }
   function privacy(m) {

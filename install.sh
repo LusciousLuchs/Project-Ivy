@@ -1,16 +1,33 @@
 #!/usr/bin/env bash
 # Installs Ivy for this user only: ~/.local/share/ivy-game, the `ivy` command
 # in ~/.local/bin and an entry in the application menu.
-#   ./install.sh            install or update
-#   ./install.sh --remove   remove the program (her save stays: `ivy reset` erases it)
+#   ./install.sh            install or update (downloads her own Ollama and model)
+#   ./install.sh --small    her small mind (about 2 GB, runs on almost any PC)
+#   ./install.sh --big      her big mind (about 7 GB, better spoken, wants a good graphics card)
+#   ./install.sh --no-ai    no AI download (she uses an Ollama you run yourself, or simple lines)
+#   ./install.sh --remove   remove the program, her AI included (her save stays: `ivy reset` erases it)
 set -euo pipefail
+
+SMALL_MODEL="llama3.2:3b"
+BIG_MODEL="mistral-nemo"
 
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DEST="${XDG_DATA_HOME:-$HOME/.local/share}/ivy-game"
 BIN="$HOME/.local/bin"
 APPS="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
 
-if [[ "${1:-}" == "--remove" ]]; then
+BRAIN=""; AI=1
+for a in "$@"; do
+  case "$a" in
+    --small) BRAIN="$SMALL_MODEL" ;;
+    --big) BRAIN="$BIG_MODEL" ;;
+    --no-ai) AI=0 ;;
+    --remove) ;;
+    *) echo "Unknown option: $a (see the top of install.sh)"; exit 1 ;;
+  esac
+done
+
+if [[ " $* " == *" --remove "* ]]; then
   rm -rf -- "$DEST"
   rm -f -- "$BIN/ivy" "$APPS/ivy.desktop"
   echo "Ivy's program was removed. Her save is still there (to erase it, run 'python3 ivy.py reset' from this folder)."
@@ -35,6 +52,94 @@ rm -rf -- "$DEST/game"
 cp -r "$SRC/game" "$DEST/game"
 install -m 0755 "$SRC/ivy.py" "$DEST/ivy.py"
 
+# ---------------------------------------------------------------- her own AI
+# Ollama goes into the game's folder (no sudo, no system service); the game
+# starts it privately while you play and stops it when you quit.
+OLLAMA="$DEST/ollama/bin/ollama"
+
+fetch() {  # fetch <name>: Ollama's own archive for this computer, into $DEST/ollama.part
+  local base="https://ollama.com/download/$1"
+  if curl --fail --silent --head --location "$base.tar.zst" >/dev/null 2>&1; then
+    command -v zstd >/dev/null || { echo "Needs zstd to unpack her AI: sudo pacman -S zstd"; exit 1; }
+    curl --fail --show-error --location --progress-bar "$base.tar.zst" | zstd -dq | tar -xf - -C "$DEST/ollama.part"
+  else
+    curl --fail --show-error --location --progress-bar "$base.tgz" | tar -xzf - -C "$DEST/ollama.part"
+  fi
+}
+
+has_amd_gpu() {
+  local v
+  for v in /sys/class/drm/card*/device/vendor; do
+    [[ -r "$v" && "$(cat "$v")" == "0x1002" ]] && return 0
+  done
+  return 1
+}
+
+if [[ $AI == 1 ]]; then
+  case "$(uname -m)" in
+    x86_64) ARCH=amd64 ;;
+    aarch64|arm64) ARCH=arm64 ;;
+    *) echo "Her AI can't be downloaded for this kind of computer ($(uname -m)); she'll use simple lines."; AI=0 ;;
+  esac
+fi
+
+if [[ $AI == 1 ]]; then
+  command -v curl >/dev/null || { echo "Needs curl: sudo pacman -S curl"; exit 1; }
+  if [[ -z "$BRAIN" ]]; then
+    BRAIN="$(cat "$DEST/brain" 2>/dev/null || true)"
+  fi
+  if [[ -z "$BRAIN" ]]; then
+    BRAIN="$SMALL_MODEL"
+    if [[ -t 0 ]]; then
+      echo
+      echo "Ivy thinks with an AI that runs on this computer. Which mind should she have?"
+      echo "  1) Small: about 2 GB, quick on almost any PC (recommended)"
+      echo "  2) Big:   about 7 GB, better at staying in character, wants a good graphics card"
+      read -r -p "Pick 1 or 2 [1]: " pick || pick=""
+      [[ "$pick" == "2" ]] && BRAIN="$BIG_MODEL"
+    fi
+  fi
+
+  if [[ ! -x "$OLLAMA" ]]; then
+    echo
+    echo "Downloading her AI engine (Ollama, about 1.6 GB)..."
+    rm -rf -- "$DEST/ollama.part" "$DEST/ollama"
+    mkdir -p "$DEST/ollama.part"
+    if ! fetch "ollama-linux-$ARCH"; then
+      rm -rf -- "$DEST/ollama.part"
+      echo "The download didn't finish. Run ./install.sh again to retry."
+      exit 1
+    fi
+    if [[ $ARCH == amd64 ]] && has_amd_gpu && ! command -v nvidia-smi >/dev/null; then
+      echo "AMD graphics found: downloading its support too (about 1 GB more)..."
+      fetch "ollama-linux-amd64-rocm" || echo "(That part didn't download; her AI will use the processor instead.)"
+    fi
+    mv -- "$DEST/ollama.part" "$DEST/ollama"
+  fi
+
+  echo
+  echo "Downloading her mind ($BRAIN)..."
+  PORT="$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1])')"
+  mkdir -p "$DEST/ollama-home" "$DEST/models"
+  OLLAMA_HOST="127.0.0.1:$PORT" OLLAMA_MODELS="$DEST/models" HOME="$DEST/ollama-home" \
+    "$OLLAMA" serve >"$DEST/ollama-home/install.log" 2>&1 &
+  SERVE=$!
+  trap 'kill $SERVE 2>/dev/null || true' EXIT
+  for _ in $(seq 1 80); do
+    curl --silent --fail "http://127.0.0.1:$PORT/api/version" >/dev/null 2>&1 && break
+    kill -0 $SERVE 2>/dev/null || break
+    sleep 0.25
+  done
+  if OLLAMA_HOST="127.0.0.1:$PORT" HOME="$DEST/ollama-home" "$OLLAMA" pull "$BRAIN"; then
+    echo "$BRAIN" > "$DEST/brain"
+  else
+    echo "Her mind didn't download. She'll use simple lines until you run ./install.sh again."
+  fi
+  kill $SERVE 2>/dev/null || true
+  wait $SERVE 2>/dev/null || true
+  trap - EXIT
+fi
+
 cat > "$BIN/ivy" <<EOF
 #!/bin/sh
 # ivy-game launcher
@@ -53,5 +158,6 @@ Terminal=false
 Categories=Game;
 EOF
 
+echo
 echo "Installed. Start it with: ivy   (or 'Ivy' in your application menu)"
 case ":$PATH:" in *":$BIN:"*) ;; *) echo "Note: $BIN isn't on your PATH; add it in your shell's rc file.";; esac

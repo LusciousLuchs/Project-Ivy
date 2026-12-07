@@ -6,6 +6,7 @@ read your real programs, files, microphone or camera. It talks to a local
 Ollama model (on this computer only) and keeps its memory encrypted.
 """
 import argparse
+import atexit
 import base64
 import json
 import os
@@ -25,6 +26,10 @@ from pathlib import Path
 VERSION = "2.0.0"
 HERE = Path(__file__).resolve().parent
 GAME = HERE / "game"
+# Her own Ollama and model, downloaded by install.sh next to the game
+OWN_OLLAMA = HERE / "ollama" / "bin" / "ollama"
+OWN_MODELS = HERE / "models"
+OWN_BRAIN = HERE / "brain"
 
 def _xdg(var, default):
     v = os.environ.get(var)
@@ -245,10 +250,82 @@ def is_local(url):
     host = (urllib.parse.urlparse(url).hostname or "").lower()
     return host in ("localhost", "::1") or host.startswith("127.")
 
+class OwnAI:
+    """Ivy's own copy of Ollama: started privately for the game, stopped when it ends."""
+    def __init__(self):
+        self.proc = None
+        self.url = ""
+        self.error = ""
+
+    def installed(self):
+        return OWN_OLLAMA.exists() and not os.environ.get("IVY_OLLAMA_URL")
+
+    def brain(self):
+        try:
+            return OWN_BRAIN.read_text().strip()
+        except OSError:
+            return ""
+
+    def start(self, wait=20):
+        if self.proc or not self.installed():
+            return bool(self.proc)
+        with socket.socket() as s:
+            s.bind(("127.0.0.1", 0))
+            port = s.getsockname()[1]
+        home = HERE / "ollama-home"
+        home.mkdir(exist_ok=True)
+        env = dict(os.environ, OLLAMA_HOST=f"127.0.0.1:{port}", OLLAMA_MODELS=str(OWN_MODELS),
+                   HOME=str(home), OLLAMA_NOHISTORY="1")
+        secure_dir(CACHE_DIR)
+        log = open(CACHE_DIR / "ollama.log", "ab")
+
+        def die_with_us():
+            try:  # if the game is killed, take Ollama with it
+                import ctypes
+                ctypes.CDLL("libc.so.6", use_errno=True).prctl(1, 15)  # PR_SET_PDEATHSIG, SIGTERM
+            except Exception:
+                pass
+        try:
+            self.proc = subprocess.Popen([str(OWN_OLLAMA), "serve"], env=env, stdin=subprocess.DEVNULL,
+                                         stdout=log, stderr=log, start_new_session=True,
+                                         preexec_fn=die_with_us)
+        except OSError as e:
+            self.error = f"her AI couldn't start ({e})"
+            return False
+        finally:
+            log.close()
+        self.url = f"http://127.0.0.1:{port}"
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        end = time.time() + wait
+        while time.time() < end:
+            if self.proc.poll() is not None:
+                break
+            try:
+                opener.open(self.url + "/api/version", timeout=1).read()
+                atexit.register(self.stop)
+                return True
+            except Exception:
+                time.sleep(0.25)
+        self.stop()
+        self.error = f"her AI didn't start (see {CACHE_DIR / 'ollama.log'})"
+        return False
+
+    def stop(self):
+        p, self.proc = self.proc, None
+        if p and p.poll() is None:
+            p.terminate()
+            try:
+                p.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                p.kill()
+
+OWN = OwnAI()
+
 class Mind:
     def __init__(self, cfg):
         self.cfg = cfg
-        self.url = cfg.get("ollama_url", DEFAULT_CONFIG["ollama_url"]).rstrip("/")
+        self.own = bool(OWN.url)
+        self.url = (OWN.url or cfg.get("ollama_url", DEFAULT_CONFIG["ollama_url"])).rstrip("/")
         self.model = None
         self.models = []
         self.error = ""
@@ -271,16 +348,25 @@ class Mind:
         if not is_local(self.url) and not self.cfg.get("allow_remote_ai"):
             self.error = "the Ollama address isn't on this computer, so it isn't used"
             return False
+        if OWN.error and not self.own:
+            self.error = OWN.error
+            return False
         try:
             tags = self._req("/api/tags", timeout=4)
         except Exception:
-            self.error = "Ollama isn't running (sudo systemctl start ollama)"
+            self.error = ("her AI stopped (start the game again)" if self.own
+                          else "Ollama isn't running (sudo systemctl start ollama)")
             return False
         self.models = [m.get("name", "") for m in tags.get("models", []) if m.get("name")]
         if not self.models:
-            self.error = "Ollama has no models yet (ollama pull mistral-nemo)"
+            self.error = ("her model isn't downloaded (run ./install.sh again)" if self.own
+                          else "Ollama has no models yet (ollama pull mistral-nemo)")
             return False
         want = self.cfg.get("model") or ""
+        brain = OWN.brain() if self.own else ""
+        if want and brain and not any(m == want or m.split(":")[0] == want for m in self.models):
+            want = brain  # a model picked for another Ollama: use the one she came with
+        want = want or brain
         if want:
             match = [m for m in self.models if m == want or m.split(":")[0] == want]
             if not match:
@@ -314,7 +400,7 @@ class Mind:
 
     def status(self):
         return {"on": bool(self.model), "model": self.model or "", "error": self.error,
-                "local": is_local(self.url), "models": self.models[:30]}
+                "local": is_local(self.url), "models": self.models[:30], "own": self.own}
 
     def chat(self, system, messages, fmt=None, max_tokens=160, temperature=0.95):
         if not self.model:
@@ -383,8 +469,11 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Security-Policy",
                          "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
                          "img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'")
-        self.end_headers()
-        self.wfile.write(body)
+        try:
+            self.end_headers()
+            self.wfile.write(body)
+        except (BrokenPipeError, ConnectionResetError):
+            pass  # the window closed while she was answering
 
     def _host_ok(self):
         return self.headers.get("Host", "") in App.hosts
@@ -597,6 +686,9 @@ def cmd_play(args):
     App.cfg = load_config()
     if args.model:
         App.cfg["model"] = args.model
+    if OWN.installed():
+        print("Waking Ivy's mind...")
+        OWN.start()
     App.mind = Mind(App.cfg)
     App.mind.probe()
     threading.Thread(target=App.mind.warm, daemon=True).start()
@@ -628,6 +720,7 @@ def cmd_play(args):
         if App.browser and App.browser.poll() is None:
             App.browser.terminate()
         srv.server_close()
+        OWN.stop()
 
 def cmd_reset(args):
     print("This erases Ivy completely: her memory of you, every death, everything.\n"
@@ -703,13 +796,19 @@ def cmd_ai(args):
     if args.model:
         cfg["model"] = args.model
         save_config(cfg)
+    if OWN.installed():
+        OWN.start()
     m = Mind(cfg)
     if m.probe():
-        print(f"Ivy's mind: {m.model} through Ollama on this computer.")
+        print(f"Ivy's mind: {m.model} through {'her own Ollama' if m.own else 'Ollama'} on this computer.")
         print("Other models you have: " + ", ".join(x for x in m.models if x != m.model) if len(m.models) > 1 else "")
     else:
         print(f"Ivy's mind isn't connected: {m.error}.")
-        print("Set up: sudo pacman -S ollama-rocm && sudo systemctl enable --now ollama && ollama pull mistral-nemo")
+        if OWN.installed():
+            print("Run ./install.sh again from the game's folder to download her mind.")
+        else:
+            print("Set up: run ./install.sh from the game's folder (it downloads her own Ollama and model).")
+    OWN.stop()
 
 def main():
     ap = argparse.ArgumentParser(prog="ivy", description="Ivy: a psychological horror game in a fake OS.")
