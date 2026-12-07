@@ -1,97 +1,190 @@
 #!/usr/bin/env bash
 # Installs Ivy for this user only: ~/.local/share/ivy-game, the `ivy` command
-# in ~/.local/bin and an entry in the application menu.
-#   ./install.sh            install or update (downloads her own Ollama and model)
+# in ~/.local/bin and an entry in the application menu. It installs whatever
+# the computer is missing itself (asking once for your password).
+#   ./install.sh            install, or repair and update an install
 #   ./install.sh --small    her small mind (about 3 GB, runs on almost any PC)
 #   ./install.sh --big      her big mind (about 7 GB, better spoken, wants a good graphics card)
-#   ./install.sh --update   only refresh the game's files (what the ivy command runs when there's an update)
 #   ./install.sh --no-ai    no AI download (she uses an Ollama you run yourself, or simple lines)
-#   ./install.sh --remove   remove the program, her AI included (her save stays: `ivy reset` erases it)
+#   ./install.sh --yes      ask nothing: take the usual answers
+#   ./install.sh --update   only refresh the game's files (what `ivy` runs when there's an update)
+#   ./install.sh --remove   remove Ivy (asks whether to erase her save too)
 set -euo pipefail
 
 SMALL_MODEL="gemma3:4b"
 BIG_MODEL="mistral-nemo"
 OLD_SMALL="llama3.2:3b"   # the small mind before; moved on to SMALL_MODEL
+REPO_URL="https://github.com/LusciousLuchs/Project-Ivy.git"
+BRANCH="main"
 
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-DEST="${XDG_DATA_HOME:-$HOME/.local/share}/ivy-game"
+DATA="${XDG_DATA_HOME:-$HOME/.local/share}"
+DEST="$DATA/ivy-game"
 BIN="$HOME/.local/bin"
-APPS="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
+APPS="$DATA/applications"
+OLLAMA_URL="${IVY_OLLAMA_BASE:-https://ollama.com/download}"
 
-BRAIN=""; AI=1; UPDATE=0
+BRAIN=""; AI=1; UPDATE=0; REMOVE=0; YES=0
 for a in "$@"; do
   case "$a" in
     --small) BRAIN="$SMALL_MODEL" ;;
     --big) BRAIN="$BIG_MODEL" ;;
     --no-ai) AI=0 ;;
-    --update) UPDATE=1; AI=0 ;;
-    --remove) ;;
+    --yes|-y) YES=1 ;;
+    --update) UPDATE=1; AI=0; YES=1 ;;
+    --remove|--uninstall) REMOVE=1 ;;
     *) echo "Unknown option: $a (see the top of install.sh)"; exit 1 ;;
   esac
 done
 
-if [[ " $* " == *" --remove "* ]]; then
+# ---------------------------------------------------------------- talking
+if [[ -t 1 ]]; then B=$'\e[1m'; D=$'\e[2m'; P=$'\e[35m'; G=$'\e[32m'; R=$'\e[31m'; Y=$'\e[33m'; N=$'\e[0m'
+else B=""; D=""; P=""; G=""; R=""; Y=""; N=""; fi
+STEP=0; STEPS=5
+step() { STEP=$((STEP + 1)); [[ $UPDATE == 1 ]] || printf '\n%s[%d/%d] %s%s\n' "$P$B" "$STEP" "$STEPS" "$1" "$N"; }
+say()  { [[ $UPDATE == 1 ]] || printf '      %s\n' "$*"; }
+ok()   { [[ $UPDATE == 1 ]] || printf '      %s✓%s %s\n' "$G" "$N" "$*"; }
+warn() { printf '      %s!%s %s\n' "$Y" "$N" "$*"; }
+die()  { printf '\n%s%s%s\n' "$R$B" "$*" "$N"; exit 1; }
+
+# Questions come from the keyboard even when this script is piped in.
+TTY=""
+if [[ $YES == 0 ]] && { exec 3</dev/tty; } 2>/dev/null; then TTY=3; fi
+ask() {  # ask "question" y|n (the usual answer) -> 0 for yes
+  local def="$2" a=""
+  if [[ -z "$TTY" ]]; then [[ "$def" == y ]]; return; fi
+  if [[ "$def" == y ]]; then printf '      %s [Y/n] ' "$1"; else printf '      %s [y/N] ' "$1"; fi
+  read -r a <&3 || a=""
+  a="${a,,}"; [[ -z "$a" ]] && a="$def"
+  [[ "$a" == y* ]]
+}
+pick() {  # pick "question" usual -> the answer
+  local a=""
+  if [[ -z "$TTY" ]]; then echo "$2"; return; fi
+  printf '      %s [%s] ' "$1" "$2" >&2
+  read -r a <&3 || a=""
+  echo "${a:-$2}"
+}
+gb() { awk -v k="$1" 'BEGIN { printf "%.1f GB", k / 1048576 }'; }   # KB -> "1.2 GB"
+
+# ---------------------------------------------------------------- removing
+PATH_MARK="# added by Ivy's installer"
+unpath() {
+  local f
+  for f in "$HOME/.bashrc" "$HOME/.zshrc"; do
+    if [[ -f "$f" ]] && grep -qF "$PATH_MARK" "$f"; then sed -i "/$PATH_MARK/d" "$f"; fi
+  done
+  rm -f -- "${XDG_CONFIG_HOME:-$HOME/.config}/fish/conf.d/ivy-path.fish"
+}
+
+if [[ $REMOVE == 1 ]]; then
+  printf '%sRemoving Ivy%s\n' "$B" "$N"
+  ERASE=0
+  if [[ -d "$DATA/ivy" ]] && ask "Erase her save too (her memory of you, everything)?" n; then ERASE=1; fi
+  if [[ $ERASE == 1 && -f "$DEST/ivy.py" ]]; then
+    python3 "$DEST/ivy.py" reset <&"${TTY:-0}" || true
+  fi
   rm -rf -- "$DEST"
   rm -f -- "$BIN/ivy" "$APPS/ivy.desktop"
-  echo "Ivy's program was removed. Her save is still there (to erase it, run 'python3 ivy.py reset' from this folder)."
+  unpath
+  echo "Ivy's program was removed."
+  if [[ -d "$DATA/ivy" ]]; then echo "Her save is still there. Install her again and she'll remember."; fi
   exit 0
 fi
 
-command -v python3 >/dev/null || { echo "Needs python3 (sudo pacman -S python)."; exit 1; }
-python3 -c "import cryptography" 2>/dev/null || { echo "Needs python-cryptography: sudo pacman -S python-cryptography"; exit 1; }
-if ! command -v chromium >/dev/null && ! command -v google-chrome-stable >/dev/null && ! command -v brave >/dev/null \
-   && ! command -v vivaldi-stable >/dev/null && ! command -v firefox >/dev/null; then
-  echo "Note: no Chromium or Firefox found. Ivy opens in a browser window: sudo pacman -S chromium"
+if [[ $UPDATE == 0 ]]; then
+  printf '%sInstalling Ivy%s %s(only for you: everything goes in your home folder, except packages the computer is missing)%s\n' "$P$B" "$N" "$D" "$N"
 fi
-command -v secret-tool >/dev/null || echo "Note: secret-tool (libsecret) not found, so the save's key is kept in a private file instead of your keyring."
+if [[ $AI == 0 ]]; then STEPS=4; fi
 
-if [[ -e /usr/local/bin/ivy ]] && ! grep -q "ivy-game" /usr/local/bin/ivy 2>/dev/null; then
-  echo "Note: an older Ivy is installed at /usr/local/bin/ivy and will run instead of this one."
-  echo "      Remove it first:  ivy unhaunt; sudo rm /usr/local/bin/ivy"
+# ---------------------------------------------------------------- 1. what the computer needs
+step "Checking this computer"
+CHROMES=(chromium chromium-browser google-chrome-stable google-chrome brave brave-browser vivaldi-stable microsoft-edge-stable thorium-browser)
+have_browser() {
+  local c; for c in "${CHROMES[@]}" firefox librewolf; do command -v "$c" >/dev/null && return 0; done; return 1
+}
+PM=""
+for p in pacman apt-get dnf zypper; do if command -v $p >/dev/null; then PM=$p; break; fi; done
+
+pkg() {  # pkg <need> -> this system's name for it
+  case "$PM:$1" in
+    pacman:python) echo python ;;
+    pacman:crypto) echo python-cryptography ;;
+    *:python) echo python3 ;;
+    *:crypto) echo python3-cryptography ;;
+    *:browser) echo chromium ;;
+    *:*) echo "$1" ;;
+  esac
+}
+NEED=()
+if ! command -v python3 >/dev/null; then NEED+=(python crypto)
+elif ! python3 -c "import cryptography" 2>/dev/null; then NEED+=(crypto); fi
+if [[ $UPDATE == 0 ]]; then
+  command -v curl >/dev/null || NEED+=(curl)
+  command -v git >/dev/null || NEED+=(git)
+  if [[ $AI == 1 ]] && ! command -v zstd >/dev/null; then NEED+=(zstd); fi
+  have_browser || NEED+=(browser)
 fi
 
+if (( ${#NEED[@]} )); then
+  PKGS=(); for n in "${NEED[@]}"; do PKGS+=("$(pkg "$n")"); done
+  [[ $UPDATE == 1 ]] && die "Ivy needs: ${PKGS[*]}. Run the installer again."
+  say "Missing: ${B}${PKGS[*]}${N}"
+  case "$PM" in
+    pacman) CMD=(sudo pacman -S --needed --noconfirm "${PKGS[@]}") ;;
+    apt-get) CMD=(sudo sh -c "apt-get update -qq && apt-get install -y ${PKGS[*]}") ;;
+    dnf) CMD=(sudo dnf install -y "${PKGS[@]}") ;;
+    zypper) CMD=(sudo zypper --non-interactive install "${PKGS[@]}") ;;
+    *) die "Install these with your package manager, then run this again: ${PKGS[*]}" ;;
+  esac
+  if ask "Install them now? (asks for your password)" y; then
+    "${CMD[@]}" <&"${TTY:-0}" || die "That didn't install. Install them yourself, then run this again: ${PKGS[*]}"
+  else
+    die "Ivy can't run without them: ${PKGS[*]}"
+  fi
+  python3 -c "import cryptography" 2>/dev/null || die "Python's cryptography still isn't there; install it, then run this again."
+fi
+if have_browser; then ok "Everything she needs is here"
+else ok "Everything she needs is here (no browser for her window: she'll give you an address to open)"; fi
+
+if [[ $UPDATE == 0 && -e /usr/local/bin/ivy ]] && ! grep -q "ivy-game" /usr/local/bin/ivy 2>/dev/null; then
+  warn "An old Ivy (the terminal version) is in /usr/local/bin and would start instead of this one."
+  if ask "Remove the old one? (asks for your password)" y; then
+    timeout 10 /usr/local/bin/ivy unhaunt >/dev/null 2>&1 </dev/null || true
+    if sudo rm -f /usr/local/bin/ivy <&"${TTY:-0}"; then ok "Old Ivy removed"; else warn "Couldn't remove it: sudo rm /usr/local/bin/ivy"; fi
+  fi
+fi
+
+# ---------------------------------------------------------------- 2. the game
+step "Copying the game"
 mkdir -p "$DEST" "$BIN" "$APPS"
 rm -rf -- "$DEST/game.new"
 cp -r "$SRC/game" "$DEST/game.new"
 rm -rf -- "$DEST/game"
 mv -- "$DEST/game.new" "$DEST/game"
-install -m 0755 "$SRC/ivy.py" "$DEST/ivy.py.new"
-mv -f -- "$DEST/ivy.py.new" "$DEST/ivy.py"
-
-# ---------------------------------------------------------------- updates
-# The game keeps its own copy of this repository ($DEST/src) and the ivy
-# command checks it against GitHub each time it starts.
-if [[ $UPDATE == 0 && "$SRC" != "$DEST/src" ]]; then
-  if command -v git >/dev/null && git -C "$SRC" rev-parse --git-dir >/dev/null 2>&1 \
-     && URL="$(git -C "$SRC" remote get-url origin 2>/dev/null)" && [[ -n "$URL" ]]; then
-    BRANCH="$(git -C "$SRC" rev-parse --abbrev-ref HEAD)"
-    [[ "$BRANCH" == "HEAD" ]] && BRANCH=main
-    rm -rf -- "$DEST/src"
-    if git clone -q --branch "$BRANCH" "$SRC" "$DEST/src" 2>/dev/null; then
-      git -C "$DEST/src" remote set-url origin "$URL"
-      echo "Updates: on. Ivy checks for a newer version each time she starts."
-    else
-      echo "Updates: off (couldn't copy the repository)."
-    fi
-  else
-    echo "Updates: off (this folder isn't a git clone of Ivy, or git isn't installed)."
-  fi
+install -m 0755 "$SRC/ivy.py" "$DEST/ivy.py.new" && mv -f -- "$DEST/ivy.py.new" "$DEST/ivy.py"
+if ! [[ "$SRC/install.sh" -ef "$DEST/install.sh" ]]; then
+  install -m 0755 "$SRC/install.sh" "$DEST/install.sh.new" && mv -f -- "$DEST/install.sh.new" "$DEST/install.sh"
 fi
 
-# ---------------------------------------------------------------- her own AI
-# Ollama goes into the game's folder (no sudo, no system service); the game
-# starts it privately while you play and stops it when you quit.
-OLLAMA="$DEST/ollama/bin/ollama"
+# Which version this is, and where updates come from (a clone's own address may carry a sign-in).
+VER="${IVY_VERSION:-}"
+if [[ -z "$VER" ]] && command -v git >/dev/null && git -C "$SRC" rev-parse --git-dir >/dev/null 2>&1; then
+  VER="$(git -C "$SRC" rev-parse HEAD)"
+  U="$(git -C "$SRC" remote get-url origin 2>/dev/null || true)"
+  if [[ "${U,,}" == *github.com*project-ivy* ]]; then (umask 077; echo "$U" > "$DEST/repo"); fi
+fi
+if [[ -n "$VER" ]]; then echo "$VER" > "$DEST/version"; fi
+[[ -f "$DEST/repo" ]] || echo "$REPO_URL" > "$DEST/repo"
+# the old updater kept a copy of the repository; not needed (unless that copy is running this)
+if ! [[ "$SRC" -ef "$DEST/src" ]]; then rm -rf -- "$DEST/src"; fi
+ok "Ivy ${VER:0:7}"
 
-fetch() {  # fetch <name>: Ollama's own archive for this computer, into $DEST/ollama.part
-  local base="https://ollama.com/download/$1"
-  if curl --fail --silent --head --location "$base.tar.zst" >/dev/null 2>&1; then
-    command -v zstd >/dev/null || { echo "Needs zstd to unpack her AI: sudo pacman -S zstd"; exit 1; }
-    curl --fail --show-error --location --progress-bar "$base.tar.zst" | zstd -dq | tar -xf - -C "$DEST/ollama.part"
-  else
-    curl --fail --show-error --location --progress-bar "$base.tgz" | tar -xzf - -C "$DEST/ollama.part"
-  fi
-}
+# ---------------------------------------------------------------- 3. her own AI
+# Ollama goes into the game's folder (no system service); the game starts it
+# privately while you play and stops it when you quit.
+OLLAMA="$DEST/ollama/bin/ollama"
+DL="$DEST/downloads"
 
 has_amd_gpu() {
   local v
@@ -100,58 +193,102 @@ has_amd_gpu() {
   done
   return 1
 }
+size_kb() {  # size_kb url -> its download size in KB (0 if it can't be reached)
+  curl -sfIL "$1" 2>/dev/null | tr -d '\r' | awk 'tolower($1) == "content-length:" { n = $2 } END { printf "%d", n / 1024 }'
+}
+grab() {  # grab url file: downloads, carrying on from where an earlier try stopped
+  [[ -f "$2.done" ]] && return 0
+  local i
+  for i in 1 2 3 4; do
+    if curl --fail --location --show-error --progress-bar --continue-at - -o "$2" "$1"; then
+      touch "$2.done"; return 0
+    fi
+    if [[ $i == 2 ]]; then rm -f -- "$2"; fi   # a server that won't carry on: once from the start
+    sleep $((i * 2))
+  done
+  return 1
+}
 
+ARCH=""
 if [[ $AI == 1 ]]; then
   case "$(uname -m)" in
     x86_64) ARCH=amd64 ;;
     aarch64|arm64) ARCH=arm64 ;;
-    *) echo "Her AI can't be downloaded for this kind of computer ($(uname -m)); she'll use simple lines."; AI=0 ;;
   esac
+  if [[ -z "$ARCH" ]]; then
+    step "Her mind"
+    warn "Her AI can't run on this kind of computer ($(uname -m)); she'll use simple lines."
+    AI=0
+  fi
 fi
 
 if [[ $AI == 1 ]]; then
-  command -v curl >/dev/null || { echo "Needs curl: sudo pacman -S curl"; exit 1; }
+  step "Her mind (an AI that runs on this computer, nothing goes online)"
   OLD_BRAIN="$(cat "$DEST/brain" 2>/dev/null || true)"
   if [[ -z "$BRAIN" ]]; then
     BRAIN="$OLD_BRAIN"
-    # she had the old small mind: move her to the newer, smarter one
-    [[ "$BRAIN" == "$OLD_SMALL" ]] && BRAIN="$SMALL_MODEL"
+    if [[ "$BRAIN" == "$OLD_SMALL" ]]; then BRAIN="$SMALL_MODEL"; fi   # the old small mind: the newer one
   fi
   if [[ -z "$BRAIN" ]]; then
     BRAIN="$SMALL_MODEL"
-    if [[ -t 0 ]]; then
-      echo
-      echo "Ivy thinks with an AI that runs on this computer. Which mind should she have?"
-      echo "  1) Small: about 3 GB, quick on almost any PC (recommended)"
-      echo "  2) Big:   about 7 GB, better at staying in character, wants a good graphics card"
-      read -r -p "Pick 1 or 2 [1]: " pick || pick=""
-      [[ "$pick" == "2" ]] && BRAIN="$BIG_MODEL"
+    if [[ -n "$TTY" ]]; then
+      say "1) Small: about 3 GB, quick on almost any PC ${D}(recommended)${N}"
+      say "2) Big:   about 7 GB, better at staying in character, wants a good graphics card"
+      if [[ "$(pick "Which mind should she have?" 1)" == 2 ]]; then BRAIN="$BIG_MODEL"; fi
     fi
   fi
 
+  ENGINE=""; ROCM=""; NEED_KB=0
   if [[ ! -x "$OLLAMA" ]]; then
-    echo
-    echo "Downloading her AI engine (Ollama, about 1.6 GB)..."
-    rm -rf -- "$DEST/ollama.part" "$DEST/ollama"
-    mkdir -p "$DEST/ollama.part"
-    if ! fetch "ollama-linux-$ARCH"; then
-      rm -rf -- "$DEST/ollama.part"
-      echo "The download didn't finish. Run ./install.sh again to retry."
-      exit 1
-    fi
+    for ext in tar.zst tgz; do
+      u="$OLLAMA_URL/ollama-linux-$ARCH.$ext"
+      k="$(size_kb "$u")"
+      if [[ "$k" -gt 0 ]]; then ENGINE="$u"; NEED_KB=$((k * 3)); break; fi
+    done
+    [[ -n "$ENGINE" ]] || die "Couldn't reach ollama.com to download her AI. Check the connection and run this again (or add --no-ai)."
     if [[ $ARCH == amd64 ]] && has_amd_gpu && ! command -v nvidia-smi >/dev/null; then
-      echo "AMD graphics found: downloading its support too (about 1 GB more)..."
-      fetch "ollama-linux-amd64-rocm" || echo "(That part didn't download; her AI will use the processor instead.)"
+      ROCM="$OLLAMA_URL/ollama-linux-amd64-rocm.${ENGINE##*ollama-linux-amd64.}"
+      k="$(size_kb "$ROCM")"; NEED_KB=$((NEED_KB + k * 3))
     fi
-    mv -- "$DEST/ollama.part" "$DEST/ollama"
+  fi
+  case "$BRAIN" in "$BIG_MODEL") MIND_KB=7400000 ;; "$SMALL_MODEL") MIND_KB=3500000 ;; *) MIND_KB=5000000 ;; esac
+  [[ "$BRAIN" == "$OLD_BRAIN" ]] || NEED_KB=$((NEED_KB + MIND_KB))
+  FREE_KB="$(df -Pk "$DEST" | awk 'NR == 2 { print $4 }')"
+  if (( NEED_KB + 500000 > FREE_KB )); then
+    warn "Her AI needs about $(gb $((NEED_KB + 500000))) free, and there's $(gb "$FREE_KB") here."
+    if [[ "$BRAIN" == "$BIG_MODEL" ]] && (( NEED_KB - MIND_KB + 4000000 <= FREE_KB )) && ask "Give her the small mind instead?" y; then
+      BRAIN="$SMALL_MODEL"
+    else
+      die "Free some space and run this again, or install without her AI: --no-ai"
+    fi
+  fi
+  ok "$([[ "$BRAIN" == "$BIG_MODEL" ]] && echo Big || echo Small) mind ($BRAIN), $(gb "$FREE_KB") free"
+
+  if [[ -n "$ENGINE" ]]; then
+    say "Downloading her AI engine (Ollama). If it stops, run this again: it carries on where it was."
+    mkdir -p "$DL"
+    grab "$ENGINE" "$DL/engine.${ENGINE##*.}" || die "The download didn't finish. Run this again to carry on."
+    if [[ -n "$ROCM" ]]; then
+      say "AMD graphics found: downloading its support too..."
+      grab "$ROCM" "$DL/rocm.${ROCM##*.}" || { warn "That part didn't download; her AI will use the processor."; ROCM=""; }
+    fi
+    say "Unpacking..."
+    rm -rf -- "$DEST/ollama.part"; mkdir -p "$DEST/ollama.part"
+    unpack() { if [[ "$1" == *.zst ]]; then zstd -dcq "$1" | tar -xf - -C "$DEST/ollama.part"; else tar -xzf "$1" -C "$DEST/ollama.part"; fi; }
+    unpack "$DL/engine.${ENGINE##*.}" || { rm -rf -- "$DL" "$DEST/ollama.part"; die "Her AI engine's download was damaged; run this again to download it afresh."; }
+    if [[ -n "$ROCM" ]]; then unpack "$DL/rocm.${ROCM##*.}" || warn "The AMD support didn't unpack; her AI will use the processor."; fi
+    rm -rf -- "$DEST/ollama"; mv -- "$DEST/ollama.part" "$DEST/ollama"
+    rm -rf -- "$DL"
+    ok "AI engine ready"
+  else
+    ok "AI engine already here"
   fi
 
-  echo
-  echo "Downloading her mind ($BRAIN)..."
+  say "Downloading her mind ($BRAIN). This also carries on where it stopped."
   PORT="$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1])')"
   mkdir -p "$DEST/ollama-home" "$DEST/models"
-  OLLAMA_HOST="127.0.0.1:$PORT" OLLAMA_MODELS="$DEST/models" HOME="$DEST/ollama-home" \
-    "$OLLAMA" serve >"$DEST/ollama-home/install.log" 2>&1 &
+  export OLLAMA_HOST="127.0.0.1:$PORT" OLLAMA_MODELS="$DEST/models"
+  HOME="$DEST/ollama-home" "$OLLAMA" serve >"$DEST/ollama-home/install.log" 2>&1 &
   SERVE=$!
   trap 'kill $SERVE 2>/dev/null || true' EXIT
   for _ in $(seq 1 80); do
@@ -159,52 +296,69 @@ if [[ $AI == 1 ]]; then
     kill -0 $SERVE 2>/dev/null || break
     sleep 0.25
   done
-  if OLLAMA_HOST="127.0.0.1:$PORT" HOME="$DEST/ollama-home" "$OLLAMA" pull "$BRAIN"; then
+  MIND_OK=0
+  for _ in 1 2 3; do
+    if HOME="$DEST/ollama-home" "$OLLAMA" pull "$BRAIN"; then MIND_OK=1; break; fi
+    sleep 3
+  done
+  if [[ $MIND_OK == 1 ]]; then
     echo "$BRAIN" > "$DEST/brain"
-    # the mind she had before isn't needed any more: free its space
-    if [[ -n "$OLD_BRAIN" && "$OLD_BRAIN" != "$BRAIN" ]]; then
-      OLLAMA_HOST="127.0.0.1:$PORT" HOME="$DEST/ollama-home" "$OLLAMA" rm "$OLD_BRAIN" >/dev/null 2>&1 \
-        && echo "Removed her old mind ($OLD_BRAIN)."
+    if [[ -n "$OLD_BRAIN" && "$OLD_BRAIN" != "$BRAIN" ]]; then   # the mind she had before: free its space
+      if HOME="$DEST/ollama-home" "$OLLAMA" rm "$OLD_BRAIN" >/dev/null 2>&1; then say "Removed her old mind ($OLD_BRAIN)."; fi
     fi
+    ok "Her mind is ready"
   else
-    echo "Her mind didn't download. She'll use simple lines until you run ./install.sh again."
+    warn "Her mind didn't download. She'll use simple lines until you run this again."
   fi
   kill $SERVE 2>/dev/null || true
   wait $SERVE 2>/dev/null || true
   trap - EXIT
+  unset OLLAMA_HOST OLLAMA_MODELS
 fi
 
+# ---------------------------------------------------------------- 4. the ivy command
+step "Adding Ivy to your applications"
 cat > "$BIN/ivy.new" <<EOF
 #!/bin/sh
 # ivy-game launcher: playing runs in the background (her window is the game),
 # other commands (reset, memory, security, ai) answer here.
 # Each start checks GitHub for a newer version first (IVY_NO_UPDATE=1 skips it).
-GAME="$DEST/ivy.py"
-SRC="$DEST/src"
+#   ivy update      check for an update now
+#   ivy uninstall   remove Ivy
+DEST="$DEST"
+GAME="\$DEST/ivy.py"
 LOG="\${XDG_CACHE_HOME:-\$HOME/.cache}/ivy/ivy.log"
 
 update() {  # update [loud]
-  [ -d "\$SRC/.git" ] && command -v git >/dev/null || { [ -n "\$1" ] && echo "Updates are off: run ./install.sh from a git clone of Ivy."; return 0; }
+  command -v git >/dev/null || { [ -n "\$1" ] && echo "Updates need git."; return 0; }
   export GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND="ssh -o BatchMode=yes"
-  branch=\$(git -C "\$SRC" rev-parse --abbrev-ref HEAD)
-  if ! timeout 20 git -C "\$SRC" fetch -q origin "\$branch" 2>/dev/null; then
-    [ -n "\$1" ] && echo "Couldn't reach GitHub to check for updates."
+  repo=\$(cat "\$DEST/repo" 2>/dev/null)
+  latest=\$(timeout 20 git ls-remote "\$repo" refs/heads/$BRANCH 2>/dev/null | cut -f1)
+  if [ -z "\$latest" ]; then
+    [ -n "\$1" ] && echo "Couldn't check for updates (no connection, or GitHub wants you signed in)."
     return 0
   fi
-  if [ "\$(git -C "\$SRC" rev-parse HEAD)" = "\$(git -C "\$SRC" rev-parse FETCH_HEAD)" ]; then
+  if [ "\$latest" = "\$(cat "\$DEST/version" 2>/dev/null)" ]; then
     [ -n "\$1" ] && echo "Ivy is up to date."
     return 0
   fi
   echo "Updating Ivy..."
-  if git -C "\$SRC" reset -q --hard FETCH_HEAD && bash "\$SRC/install.sh" --update >/dev/null 2>&1; then
-    echo "Ivy was updated: \$(git -C "\$SRC" log -1 --format=%s)"
-    command -v notify-send >/dev/null && notify-send -a Ivy "Ivy was updated" "\$(git -C "\$SRC" log -1 --format=%s)" 2>/dev/null
+  rm -rf "\$DEST/update"
+  if timeout 300 git clone -q --depth 1 --branch $BRANCH "\$repo" "\$DEST/update" 2>/dev/null \\
+     && bash "\$DEST/update/install.sh" --update >/dev/null 2>&1; then
+    what=\$(git -C "\$DEST/update" log -1 --format=%s)
+    echo "Ivy was updated: \$what"
+    command -v notify-send >/dev/null && notify-send -a Ivy "Ivy was updated" "\$what" 2>/dev/null
   else
     echo "The update didn't install; starting the version you have."
   fi
+  rm -rf "\$DEST/update"
 }
 
-if [ "\${1:-}" = "update" ]; then update loud; exit 0; fi
+case "\${1:-}" in
+  update) update loud; exit 0 ;;
+  uninstall|remove) exec bash "\$DEST/install.sh" --remove ;;
+esac
 detach=0
 case "\${1:-}" in ""|play|--fullscreen|--model|--model=*) detach=1 ;; esac
 for a in "\$@"; do case "\$a" in --here|--no-browser) detach=0 ;; esac; done
@@ -212,7 +366,7 @@ for a in "\$@"; do case "\$a" in --here|--no-browser) detach=0 ;; esac; done
 if [ "\$detach" = 1 ]; then
   mkdir -p "\$(dirname "\$LOG")"
   setsid python3 "\$GAME" "\$@" >"\$LOG" 2>&1 </dev/null &
-  echo "Ivy is opening in her own window. You can close this terminal."
+  [ -t 1 ] && echo "Ivy is opening in her own window. You can close this terminal."
   exit 0
 fi
 exec python3 "\$GAME" "\$@"
@@ -230,23 +384,41 @@ Icon=$DEST/game/icon.svg
 Terminal=false
 Categories=Game;
 EOF
+if command -v update-desktop-database >/dev/null; then update-desktop-database -q "$APPS" 2>/dev/null || true; fi
 
 [[ $UPDATE == 1 ]] && exit 0
-echo
-echo "Installed. Start it with: ivy   (or 'Ivy' in your application menu)"
+ok "In your application menu as Ivy"
+
+# Typing `ivy` in a terminal: ~/.local/bin has to be on the PATH, ahead of any other Ivy.
 case ":$PATH:" in
   *":$BIN:"*)
     FOUND="$(command -v ivy 2>/dev/null || true)"
     if [[ -n "$FOUND" && "$FOUND" != "$BIN/ivy" ]]; then
-      echo
-      echo "WARNING: typing 'ivy' runs another Ivy at $FOUND (probably the old terminal version),"
-      echo "         not this one. Remove it:  sudo rm $FOUND   (then open a new terminal)"
-      echo "         Until then, start this one with: $BIN/ivy"
+      warn "Typing 'ivy' runs another Ivy at $FOUND, not this one. Remove it: sudo rm $FOUND"
     fi ;;
   *)
-    echo
-    echo "Note: $BIN isn't on your PATH, so 'ivy' may not be found (or may run an older Ivy)."
-    echo "      Start it with: $BIN/ivy   or from the application menu."
-    echo "      To fix 'ivy' for good:  echo 'export PATH=\"\$HOME/.local/bin:\$PATH\"' >> ~/.bashrc"
-    echo "      (fish: fish_add_path ~/.local/bin), then open a new terminal." ;;
+    case "$(basename "${SHELL:-bash}")" in
+      fish) mkdir -p "${XDG_CONFIG_HOME:-$HOME/.config}/fish/conf.d"
+            echo "fish_add_path -gP \$HOME/.local/bin  $PATH_MARK" > "${XDG_CONFIG_HOME:-$HOME/.config}/fish/conf.d/ivy-path.fish" ;;
+      zsh)  echo "export PATH=\"\$HOME/.local/bin:\$PATH\"  $PATH_MARK" >> "$HOME/.zshrc" ;;
+      *)    echo "export PATH=\"\$HOME/.local/bin:\$PATH\"  $PATH_MARK" >> "$HOME/.bashrc" ;;
+    esac
+    ok "The ivy command works in new terminals" ;;
 esac
+
+# ---------------------------------------------------------------- 5. updates
+step "Updates"
+if GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND="ssh -o BatchMode=yes" timeout 20 \
+     git ls-remote "$(cat "$DEST/repo")" "refs/heads/$BRANCH" >/dev/null 2>&1; then
+  ok "Ivy checks for a newer version each time she starts"
+else
+  warn "Couldn't reach Ivy's updates on GitHub (offline, or the project needs you signed in)."
+  say "She'll try again each time she starts; 'ivy update' checks by hand."
+fi
+
+printf '\n%sIvy is installed.%s Start her from the application menu, or type: %sivy%s\n' "$P$B" "$N" "$B" "$N"
+say "${D}Remove her any time with: ivy uninstall${N}"
+if [[ -n "$TTY" && -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]] && ask "Start Ivy now?" y; then
+  IVY_NO_UPDATE=1 "$BIN/ivy" >/dev/null
+fi
+exit 0
