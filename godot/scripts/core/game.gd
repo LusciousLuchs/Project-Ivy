@@ -369,6 +369,7 @@ func hard_reset() -> void:
 # ---------------------------------------------------------------- the browser version's save
 ## the save from before (Haven OS in a browser window), decrypted once and carried over
 func old_save() -> Dictionary:
+	if OS.get_name() == "Windows": return {}  # the browser version only ran on Linux
 	var dir := OS.get_environment("XDG_DATA_HOME")
 	if dir == "": dir = OS.get_environment("HOME") + "/.local/share"
 	var path := dir + "/ivy/ivy-os.save"

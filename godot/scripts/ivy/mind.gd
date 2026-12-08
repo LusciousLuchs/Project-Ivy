@@ -46,6 +46,7 @@ func _data_dir() -> String:
 	return (d if d != "" else OS.get_environment("HOME") + "/.local/share") + "/ivy-game"
 
 func own_installed() -> bool:
+	if OS.get_name() == "Windows": return false  # her own copy comes from the Linux installer; on Windows, Ollama for Windows works
 	return FileAccess.file_exists(_data_dir() + "/ollama/bin/ollama")
 
 func own_brain() -> String:
@@ -125,7 +126,7 @@ func probe() -> bool:
 		return false
 	var tags = await _req("/api/tags", null, 4)
 	if tags == null or tags.has("_status"):
-		error = "her AI stopped (start the game again)" if own else "no local AI (run the installer to give her one)"
+		error = "her AI stopped (start the game again)" if own else ("no local AI (install Ollama for Windows to give her one)" if OS.get_name() == "Windows" else "no local AI (run the installer to give her one)")
 		return false
 	for m in tags.get("models", []): if m.get("name", "") != "": models.append(m.name)
 	if models.is_empty():
