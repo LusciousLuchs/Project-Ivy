@@ -18,6 +18,8 @@ SMALL_MODEL="gemma3:4b"
 BIG_MODEL="mistral-nemo"
 OLD_SMALL="llama3.2:3b"   # the small mind before; moved on to SMALL_MODEL
 REPO_URL="${IVY_REPO:-https://github.com/LusciousLuchs/Project-Ivy.git}"
+GODOT_VER="4.7.2-stable"   # the engine the game runs on (downloaded into the game's folder)
+GODOT_URL="${IVY_GODOT_BASE:-https://github.com/godotengine/godot/releases/download}"
 BRANCH="main"
 
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]:-.}")" && pwd)"
@@ -93,11 +95,12 @@ if [[ $REMOVE == 1 ]]; then
   if [[ $ERASE == 1 && -f "$DEST/ivy.py" ]]; then
     python3 "$DEST/ivy.py" reset <&"${TTY:-0}" || true
   fi
+  if [[ $ERASE == 1 ]]; then rm -rf -- "$DATA/ivy-haven"; fi   # the new version's save
   rm -rf -- "$DEST"
   rm -f -- "$BIN/ivy" "$APPS/ivy.desktop"
   unpath
   echo "Ivy's program was removed."
-  if [[ -d "$DATA/ivy" ]]; then echo "Her save is still there. Install her again and she'll remember."; fi
+  if [[ -d "$DATA/ivy" || -d "$DATA/ivy-haven" ]]; then echo "Her save is still there. Install her again and she'll remember."; fi
   exit 0
 fi
 
@@ -132,7 +135,7 @@ if [[ $UPDATE == 0 ]]; then
   command -v curl >/dev/null || NEED+=(curl)
   command -v git >/dev/null || NEED+=(git)
   if [[ $AI == 1 ]] && ! command -v zstd >/dev/null; then NEED+=(zstd); fi
-  have_browser || NEED+=(browser)
+  command -v unzip >/dev/null || NEED+=(unzip)
 fi
 
 if (( ${#NEED[@]} )); then
@@ -153,8 +156,7 @@ if (( ${#NEED[@]} )); then
   fi
   python3 -c "import cryptography" 2>/dev/null || die "Python's cryptography still isn't there; install it, then run this again."
 fi
-if have_browser; then ok "Everything she needs is here"
-else ok "Everything she needs is here (no browser for her window: she'll give you an address to open)"; fi
+ok "Everything she needs is here"
 
 if [[ $UPDATE == 0 && -e /usr/local/bin/ivy ]] && ! grep -q "ivy-game" /usr/local/bin/ivy 2>/dev/null; then
   warn "An old Ivy (the terminal version) is in /usr/local/bin and would start instead of this one."
@@ -166,7 +168,7 @@ fi
 
 # ---------------------------------------------------------------- 2. the game
 step "Copying the game"
-if [[ ! -f "$SRC/ivy.py" || ! -d "$SRC/game" ]]; then   # run on its own: fetch the rest
+if [[ ! -f "$SRC/ivy.py" || ! -d "$SRC/game" || ! -d "$SRC/godot" ]]; then   # run on its own: fetch the rest
   say "Downloading Ivy..."
   GET="$(mktemp -d)"
   GIT_TERMINAL_PROMPT=0 git clone -q --depth 1 --branch "$BRANCH" "$REPO_URL" "$GET/ivy" </dev/null \
@@ -178,6 +180,11 @@ rm -rf -- "$DEST/game.new"
 cp -r "$SRC/game" "$DEST/game.new"
 rm -rf -- "$DEST/game"
 mv -- "$DEST/game.new" "$DEST/game"
+rm -rf -- "$DEST/haven.new"
+cp -r "$SRC/godot" "$DEST/haven.new"
+if [[ -d "$DEST/haven/.godot" ]]; then cp -r "$DEST/haven/.godot" "$DEST/haven.new/.godot"; fi   # keep what was imported
+rm -rf -- "$DEST/haven"
+mv -- "$DEST/haven.new" "$DEST/haven"
 install -m 0755 "$SRC/ivy.py" "$DEST/ivy.py.new" && mv -f -- "$DEST/ivy.py.new" "$DEST/ivy.py"
 if ! [[ "$SRC/install.sh" -ef "$DEST/install.sh" ]]; then
   install -m 0755 "$SRC/install.sh" "$DEST/install.sh.new" && mv -f -- "$DEST/install.sh.new" "$DEST/install.sh"
@@ -191,6 +198,36 @@ if [[ -z "$VER" ]] && command -v git >/dev/null && git -C "$SRC" rev-parse --git
   if [[ "${U,,}" == *github.com*project-ivy* ]]; then (umask 077; echo "$U" > "$DEST/repo"); fi
 fi
 if [[ -n "$VER" ]]; then echo "$VER" > "$DEST/version"; fi
+
+# The engine: Godot, the official build, kept in the game's folder.
+GODOT="$DEST/engine/godot"
+case "$(uname -m)" in
+  x86_64) GARCH=x86_64 ;;
+  aarch64|arm64) GARCH=arm64 ;;
+  *) die "Ivy's engine has no build for this kind of computer ($(uname -m))." ;;
+esac
+if [[ ! -x "$GODOT" || "$(cat "$DEST/engine/version" 2>/dev/null)" != "$GODOT_VER" ]]; then
+  [[ $UPDATE == 1 ]] && echo "Downloading Ivy's engine (Godot $GODOT_VER, about 80 MB)..."
+  say "Downloading Ivy's engine (Godot $GODOT_VER, about 80 MB)..."
+  mkdir -p "$DEST/downloads"
+  Z="$DEST/downloads/godot-$GODOT_VER.zip"
+  i=0
+  until curl --fail --location --show-error --progress-bar --continue-at - -o "$Z" "$GODOT_URL/$GODOT_VER/Godot_v${GODOT_VER}_linux.$GARCH.zip"; do
+    i=$((i + 1)); [[ $i -ge 4 ]] && die "The engine didn't download. Check the connection and run this again."
+    sleep $((i * 2))
+  done
+  rm -rf -- "$DEST/engine.part"; mkdir -p "$DEST/engine.part"
+  unzip -q -o "$Z" -d "$DEST/engine.part" || { rm -f -- "$Z"; die "The engine's download was damaged; run this again."; }
+  mv -- "$DEST/engine.part/Godot_v${GODOT_VER}_linux.$GARCH" "$DEST/engine.part/godot"
+  chmod 0755 "$DEST/engine.part/godot"
+  echo "$GODOT_VER" > "$DEST/engine.part/version"
+  rm -rf -- "$DEST/engine"; mv -- "$DEST/engine.part" "$DEST/engine"
+  rm -f -- "$Z"; rmdir "$DEST/downloads" 2>/dev/null || true
+  rm -rf -- "$DEST/haven/.godot"   # a new engine imports afresh
+fi
+# Prepare the game's pictures and sounds for the engine (once per version; quick).
+"$GODOT" --headless --path "$DEST/haven" --import >"$DEST/import.log" 2>&1 </dev/null \
+  || warn "The engine had trouble preparing the game (see $DEST/import.log); it will try again when it starts."
 [[ -f "$DEST/repo" ]] || echo "$REPO_URL" > "$DEST/repo"
 # the old updater kept a copy of the repository; not needed (unless that copy is running this)
 if ! [[ "$SRC" -ef "$DEST/src" ]]; then rm -rf -- "$DEST/src"; fi
@@ -335,13 +372,15 @@ fi
 step "Adding Ivy to your applications"
 cat > "$BIN/ivy.new" <<EOF
 #!/bin/sh
-# ivy-game launcher: playing runs in the background (her window is the game),
-# other commands (reset, memory, security, ai) answer here.
+# ivy-game launcher: playing runs in the background (her window is the game).
 # Each start checks GitHub for a newer version first (IVY_NO_UPDATE=1 skips it).
+#   ivy             play
 #   ivy update      check for an update now
 #   ivy uninstall   remove Ivy
+#   ivy web         the older version, in a browser window (reset, memory, security, ai: its commands)
 DEST="$DEST"
 GAME="\$DEST/ivy.py"
+GODOT="\$DEST/engine/godot"
 LOG="\${XDG_CACHE_HOME:-\$HOME/.cache}/ivy/ivy.log"
 
 update() {  # update [loud]
@@ -373,6 +412,14 @@ update() {  # update [loud]
 case "\${1:-}" in
   update) update loud; exit 0 ;;
   uninstall|remove) exec bash "\$DEST/install.sh" --remove ;;
+  web) shift; set -- "\$@" ;;
+  ""|play|--fullscreen)
+    [ -z "\$IVY_NO_UPDATE" ] && update
+    mkdir -p "\$(dirname "\$LOG")"
+    full=""; [ "\${1:-}" = "--fullscreen" ] && full="--fullscreen"
+    setsid "\$GODOT" --path "\$DEST/haven" \$full >"\$LOG" 2>&1 </dev/null &
+    [ -t 1 ] && echo "Ivy is opening in her own window. You can close this terminal."
+    exit 0 ;;
 esac
 detach=0
 case "\${1:-}" in ""|play|--fullscreen|--model|--model=*) detach=1 ;; esac
@@ -395,7 +442,7 @@ Type=Application
 Name=Ivy
 Comment=A companion who lives in a pretend computer
 Exec=$BIN/ivy
-Icon=$DEST/game/icon.svg
+Icon=$DEST/haven/icon.svg
 Terminal=false
 Categories=Game;
 EOF

@@ -1,0 +1,166 @@
+class_name AppSettings
+## Settings: wallpaper and sound, Ivy's mind (the local AI), privacy, and the system pages.
+
+const PAGES := ["Personalise", "Ivy's mind", "Privacy", "System"]
+static var page := "Personalise"
+static var nav: VBoxContainer
+static var main_: VBoxContainer
+
+static func os() -> Haven: return Game.os
+
+static func open(arg = null) -> Win:
+	if arg == "mind": page = "Ivy's mind"
+	elif arg is String and PAGES.has(arg): page = arg
+	var ex := os().find("settings")
+	if ex:
+		ex.restore()
+		os().focus(ex)
+		render()
+		return ex
+	var win := os().open({"app": "settings", "title": "Settings", "icon": "settings", "w": 680, "h": 540})
+	var row := Look.hbox(0)
+	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	win.body.add_child(row)
+	var side := Look.panel("Side")
+	side.custom_minimum_size.x = 170
+	nav = Look.vbox(2)
+	side.add_child(nav)
+	row.add_child(side)
+	main_ = Look.vbox(10)
+	row.add_child(Look.grow(Look.scroll(Look.margin([14, 20, 18, 20], main_))))
+	render()
+	return win
+
+static func render() -> void:
+	if not is_instance_valid(nav): return
+	Look.clear(nav)
+	for k in PAGES:
+		var b := Look.button(k, func():
+			page = k
+			render(), "FlatOn" if page == k else "Flat")
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		nav.add_child(b)
+	Look.clear(main_)
+	match page:
+		"Personalise": _personalise()
+		"Ivy's mind": _mind()
+		"Privacy": _privacy()
+		"System": _system()
+
+static func h(t: String) -> void: main_.add_child(Look.label(t, 17, null, true))
+static func p(t: String, dim := false) -> void: main_.add_child(Look.wrap(t, 14, Look.c.dim if dim else null))
+
+static func _personalise() -> void:
+	var s := Game.s
+	h("Wallpaper")
+	var walls := [["meadow", "Meadow", "#bfe6c4", "#8fd0ea"], ["dusk", "Dusk", "#f6b8a0", "#8a79c9"], ["sakura", "Sakura", "#ffd6e6", "#f2a7c3"], ["night", "Night sky", "#2a2f5c", "#10142e"]]
+	var g := GridContainer.new()
+	g.columns = 4
+	g.add_theme_constant_override("h_separation", 10)
+	for w in walls:
+		var b := Button.new()
+		b.custom_minimum_size = Vector2(110, 74)
+		b.text = w[1]
+		b.vertical_icon_alignment = VERTICAL_ALIGNMENT_BOTTOM
+		b.focus_mode = Control.FOCUS_NONE
+		var on: bool = s.wallpaper == w[0]
+		var sb := Look.box(Color(w[2]), 12, 6, Look.c.accent if on else Color(w[3]), 3 if on else 2)
+		for st in ["normal", "hover", "pressed"]: b.add_theme_stylebox_override(st, sb)
+		b.add_theme_color_override("font_color", Color.WHITE if w[0] == "night" else Color("#3a3150"))
+		b.add_theme_color_override("font_hover_color", Color.WHITE if w[0] == "night" else Color("#3a3150"))
+		b.pressed.connect(func():
+			Sfx.click()
+			if Game.level() >= 3 and U.chance(0.6):
+				Voice.say("i like the one i picked.", "stare")
+				return
+			s.wallpaper = w[0]
+			os().apply_look()
+			Game.save_soon()
+			render())
+		g.add_child(b)
+	main_.add_child(g)
+	h("Sound")
+	var cb := CheckBox.new()
+	cb.text = "Sounds and Ivy's voice"
+	cb.button_pressed = Sfx.on
+	cb.toggled.connect(func(v):
+		s.sound = v
+		Sfx.on = v
+		os().refresh_tray()
+		Game.save_soon())
+	main_.add_child(cb)
+	h("Display")
+	main_.add_child(Look.hbox(8, [Look.button("Toggle full screen (F11)", func():
+		var w := DisplayServer.window_get_mode()
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if w == DisplayServer.WINDOW_MODE_FULLSCREEN else DisplayServer.WINDOW_MODE_FULLSCREEN))]))
+
+static func _mind() -> void:
+	h("How Ivy thinks")
+	p("With Ollama running on this computer, Ivy talks with a local AI model and makes up her own replies. Without it, she uses her own written lines. Nothing is sent anywhere else.")
+	var st := Look.vbox(8)
+	main_.add_child(st)
+	_mind_status(st)
+
+static func _mind_status(st: VBoxContainer) -> void:
+	Look.clear(st)
+	if Mind.on: st.add_child(Look.wrap("Connected: %s%s." % [Mind.model, " (her own copy, only while the game is open)" if Mind.own else ""], 14, Look.c.mint))
+	else: st.add_child(Look.wrap("Not connected: %s." % Mind.error, 14, Look.c.bad))
+	if Mind.models.size():
+		var ob := OptionButton.new()
+		ob.add_item("Pick automatically")
+		for m in Mind.models: ob.add_item(str(m))
+		ob.selected = 0
+		var want := str(Mind.cfg.get("model", ""))
+		for i in Mind.models.size():
+			if str(Mind.models[i]) == want: ob.selected = i + 1
+		st.add_child(Look.hbox(8, [Look.label("Model:"), ob, Look.button("Use it", func():
+			Mind.cfg.model = "" if ob.selected == 0 else ob.get_item_text(ob.selected)
+			Mind.save_cfg()
+			_recheck(st))]))
+	var cb := CheckBox.new()
+	cb.text = "Use the local AI"
+	cb.button_pressed = Mind.cfg.get("ai", true) != false
+	cb.toggled.connect(func(v):
+		Mind.cfg.ai = v
+		Mind.save_cfg()
+		_recheck(st))
+	st.add_child(Look.hbox(12, [cb, Look.button("Check again", func(): _recheck(st))]))
+	if not Mind.on and not Mind.own:
+		st.add_child(Look.wrap("To give her a mind: run the installer again (it can download her own AI), or install Ollama yourself and start it.", 13, Look.c.dim))
+
+static func _recheck(st: VBoxContainer) -> void:
+	Look.clear(st)
+	st.add_child(Look.label("Checking...", 14, Look.c.dim))
+	await Mind.probe()
+	if is_instance_valid(st): _mind_status(st)
+	os().refresh_tray()
+	AppIvy.refresh()
+
+static func _privacy() -> void:
+	var s := Game.s
+	h("What Ivy can see")
+	p("Only this pretend computer and what you type to her. She can't see your real programs, files, microphone or camera.")
+	h("Her memory")
+	p("She remembers %d fact(s) about you and the last %d thing(s) you said." % [s.memory.facts.size(), s.memory.said.size()])
+	main_.add_child(Look.hbox(8, [Look.button("See and edit what she remembers", func(): AppIvy.open_diary())]))
+	h("Security")
+	p("Save: encrypted (AES-256), in this game's own folder.", true)
+	p("Key: a separate file beside the save, made on this computer.", true)
+	p("AI: %s" % ("this computer only" if Mind.on else "not in use"), true)
+
+static func _system() -> void:
+	var s := Game.s
+	h("About")
+	p("%s 11.2 · Ivy Companion · known for %s · system integrity %d%%" % [s.os, U.ago(U.now() - int(s.born)), roundi(100 - s.infection)])
+	h("Work")
+	p("%s · %d shift(s) worked · rating %d%% · balance %s" % [Work.company(), int(s.work.day), int(s.work.rating), U.money(s.money)], true)
+	h("Security")
+	main_.add_child(Look.hbox(8, [Look.button("Scan for threats", func(): AppTask.scan_for())]))
+	h("System Restore")
+	p("Puts %s back the way it was when it was new: its look, its icons and files, its integrity. Ivy stays, and so does everything she remembers." % s.os, true)
+	main_.add_child(Look.hbox(8, [Look.button("Restore Haven OS...", func(): AppTask.restore_system())]))
+	h("Ivy Companion")
+	main_.add_child(Look.hbox(8, [Look.button("Uninstall Ivy", func(): os().get_parent().uninstall())]))
+	h("Factory reset")
+	p("Erases Ivy completely: her memory of you, every death, everything. This really deletes the save and its key.", true)
+	main_.add_child(Look.hbox(8, [Look.button("Factory reset...", func(): os().get_parent().factory_reset(), "Danger")]))

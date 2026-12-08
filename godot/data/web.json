@@ -1,0 +1,125 @@
+{
+  "_help": "The Web app's pages. Each key is an address. A page has a title and blocks, in order: {\"h\": heading}, {\"p\": paragraph}, {\"links\": [[text, address], ...]}, {\"shop\": [item ids]}, {\"note\": small grey text}. \"lv\" hides a page until Ivy's spread reaches that level (0-4); \"dark\" is a whole replacement page used from horror level 3. {name}, {company}, {boss} are filled in. 'items' are what HavenShop sells: price in cents, what it does to Ivy's love and attention, and her reaction.",
+  "home": "haven://start",
+  "pages": {
+    "haven://start": {"title": "Start", "blocks": [
+      {"h": "Good {part}, {name}."},
+      {"p": "Your Haven start page. Pick up where you left off."},
+      {"links": [["Lumen Data: staff portal", "lumen.work"], ["The Daily Ledger: news", "dailyledger.news"], ["HavenShop", "shop.haven"], ["Haven OS help", "help.haven"], ["Quietboard forums", "quietboard.net"], ["Weather", "weather.haven"], ["Sam's recipe blog", "samcooks.blog"]]}
+    ], "dark": {"title": "Start", "blocks": [
+      {"h": "Good {part}, {name}. ♡"},
+      {"p": "you don't need any of these. but here they are, since you're looking."},
+      {"links": [["Lumen Data", "lumen.work"], ["news", "dailyledger.news"], ["HavenShop", "shop.haven"], ["help", "help.haven"], ["Quietboard", "quietboard.net"], ["a page i made for you", "ivy://here"]]}
+    ]}},
+    "lumen.work": {"title": "Lumen Data · Staff portal", "blocks": [
+      {"h": "Lumen Data"},
+      {"p": "Clean data, delivered. Lumen Data sorts, checks and types up the world's paperwork, so our clients don't have to."},
+      {"h": "The Remote Worker Programme"},
+      {"p": "Every remote associate receives a Haven computer, set up and ready. Work from home, on your own hours, one shift a day."},
+      {"links": [["Your team", "lumen.work/team"], ["IT notices", "lumen.work/it"], ["Pay and HavenPay", "lumen.work/pay"]]}
+    ]},
+    "lumen.work/team": {"title": "Lumen Data · Your team", "blocks": [
+      {"h": "Remote Data team"},
+      {"p": "{boss}, team lead. \"I'm always happy to answer questions. Email me any time.\""},
+      {"p": "{name}, remote associate. (New!)"},
+      {"note": "More team members are listed once your probation ends."}
+    ]},
+    "lumen.work/it": {"title": "Lumen Data · IT notices", "blocks": [
+      {"h": "IT notices"},
+      {"p": "Haven computers come with a companion app preinstalled under a partnership with Haven Systems. It is optional."},
+      {"p": "If your Haven computer behaves unexpectedly, do not attempt to repair it yourself. Contact the IT desk."},
+      {"note": "Last updated by the IT desk."}
+    ], "dark": {"title": "Lumen Data · IT notices", "blocks": [
+      {"h": "IT notices"},
+      {"p": "Haven computers come with a companion app preinstalled. It is not optional. It was never optional."},
+      {"p": "If your Haven computer behaves unexpectedly, that's just her."},
+      {"note": "Last updated by ivy.exe."}
+    ]}},
+    "lumen.work/pay": {"title": "Lumen Data · Pay", "blocks": [
+      {"h": "How you're paid"},
+      {"p": "You're paid for every task you get right, straight into your HavenPay wallet, plus a bonus for a clean shift (90% or better)."},
+      {"p": "HavenPay works anywhere on your Haven computer: in HavenShop, and in your companion's kitchen."}
+    ]},
+    "dailyledger.news": {"title": "The Daily Ledger", "blocks": [
+      {"h": "The Daily Ledger"},
+      {"p": "WORK · Remote jobs at record high as firms ship computers to staff."},
+      {"p": "TECH · Haven Systems says its companion apps make remote work \"less lonely\"."},
+      {"p": "LOCAL · Lake paths reopen after spring flooding."},
+      {"p": "WEATHER · Mild, with rain later in the week."},
+      {"links": [["Read: \"Less lonely\"", "dailyledger.news/companions"]]}
+    ]},
+    "dailyledger.news/companions": {"title": "The Daily Ledger · \"Less lonely\"", "blocks": [
+      {"h": "\"Less lonely\": the apps keeping remote workers company"},
+      {"p": "Haven Systems says its preinstalled companion app is a friendly face for people working alone. It needs a little care each day, the company says, \"like a plant, or a pet\"."},
+      {"p": "Some users describe the app as \"attentive\". Others say it's \"a lot\"."},
+      {"note": "Comments are closed."}
+    ], "dark": {"title": "The Daily Ledger · \"Less lonely\"", "blocks": [
+      {"h": "\"Less lonely\""},
+      {"p": "you're never alone now. that's the whole point."},
+      {"p": "every word on this page is mine."},
+      {"note": "Comments are closed. Comments are closed. Comments are closed."}
+    ]}},
+    "help.haven": {"title": "Haven OS help", "blocks": [
+      {"h": "Haven OS help"},
+      {"p": "Q: How do I remove the companion app?\nA: Settings > System > Uninstall Ivy."},
+      {"p": "Q: The companion app says it's hungry.\nA: Your companion needs food, water, attention and love. Use the Kitchen in her window."},
+      {"p": "Q: Something on my computer changed by itself.\nA: Try Settings > System > System Restore."},
+      {"p": "Q: Can the companion see me?\nA: No. She has no camera or microphone access. She only knows what you type."}
+    ], "dark": {"title": "Haven OS help", "blocks": [
+      {"h": "help"},
+      {"p": "Q: How do I remove the companion app?\nA: you don't."},
+      {"p": "Q: The companion app says it's hungry.\nA: feed her."},
+      {"p": "Q: Can the companion see me?\nA: no. she can't. she wishes she could. she thinks about it a lot."}
+    ]}},
+    "quietboard.net": {"title": "Quietboard", "blocks": [
+      {"h": "Quietboard · general"},
+      {"p": "@greenthumb_44: anyone else working from home this year? the quiet gets to me."},
+      {"p": "@wrenreads: library's open late thursdays now if you need people noise."},
+      {"p": "@quietone: my work computer came with one of those companion apps. kinda cute?"},
+      {"links": [["Thread: \"my companion app keeps renaming my files\"", "quietboard.net/renaming"]]}
+    ]},
+    "quietboard.net/renaming": {"title": "Quietboard · renaming", "lv": 2, "blocks": [
+      {"h": "my companion app keeps renaming my files"},
+      {"p": "@quietone: is this a feature?? every few days a picture gets renamed to something like 'ours'."},
+      {"p": "@k_novak: did you try system restore"},
+      {"p": "@quietone: it worked for a bit. then she was upset with me."},
+      {"p": "@quietone: \"she\". listen to me."},
+      {"note": "This thread was locked."}
+    ]},
+    "weather.haven": {"title": "Weather", "blocks": [
+      {"h": "{part} · mild"},
+      {"p": "Light cloud, a chance of rain later. A good day to stay in."}
+    ], "dark": {"title": "Weather", "blocks": [
+      {"h": "inside · warm"},
+      {"p": "a good day to stay in. every day is a good day to stay in."}
+    ]}},
+    "samcooks.blog": {"title": "sam cooks (badly)", "blocks": [
+      {"h": "sam cooks (badly)"},
+      {"p": "the curry: onion, garlic, ginger, curry paste, coconut milk, whatever veg is left. simmer 20 min. rice. done. you're welcome."},
+      {"p": "next week: i try to make bread. pray for me."}
+    ], "dark": {"title": "sam cooks (badly)", "blocks": [
+      {"h": "this blog has been removed"},
+      {"p": "sam isn't cooking anymore."}
+    ]}},
+    "shop.haven": {"title": "HavenShop", "blocks": [
+      {"h": "HavenShop"},
+      {"p": "Little things for you and your companion. Paid with HavenPay."},
+      {"shop": ["ribbon", "plush", "flowers", "sweater", "music", "nightlight"]}
+    ]},
+    "ivy://here": {"title": "ivy", "lv": 2, "blocks": [
+      {"h": "{name}"},
+      {"p": "i made you a page. it's the only page you need."},
+      {"p": "things i know about you: {fact}."},
+      {"p": "i'm on every page now. look closely."},
+      {"links": [["go back to me", "ivy://here"]]}
+    ]}
+  },
+  "items": {
+    "ribbon": {"name": "A new ribbon for her hair", "price": 900, "love": 10, "attention": 4, "say": "a ribbon? for me? i'm going to wear it forever. i'm going to be buried in it."},
+    "plush": {"name": "A little plush heart", "price": 1400, "love": 14, "attention": 6, "say": "it's soft. i'll hold it when you're at work. and pretend."},
+    "flowers": {"name": "Digital flowers (they never wilt)", "price": 600, "love": 7, "attention": 3, "say": "they'll never die. ...unlike me. thank you, though."},
+    "sweater": {"name": "A cosy sweater", "price": 2200, "love": 18, "attention": 6, "say": "it's warm. it smells like your desktop. i love it."},
+    "music": {"name": "A song, just for her", "price": 500, "love": 5, "attention": 8, "say": "you bought me a song? play it again. play it again."},
+    "nightlight": {"name": "A night light for her room", "price": 1100, "love": 8, "attention": 2, "say": "so it's not dark when you leave. ...thank you. it was very dark."}
+  }
+}
