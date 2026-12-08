@@ -1,3 +1,5 @@
 __pycache__/
 *.pyc
 dist/
+godot/data/build.json
+godot/ivy.ico

@@ -1,0 +1,75 @@
+# Builds the Windows game and its installer on every push to main that changes the game, and publishes them as the
+# newest GitHub release (tag build-<n>). The game's updater (godot/scripts/core/updater.gd) downloads Ivy.pck (and
+# Ivy.exe when the engine changes) from the newest release; players download Ivy-Setup.exe once.
+name: Windows build
+
+on:
+  push:
+    branches: [main]
+    paths: ["godot/**", "installer/**", ".github/workflows/windows.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: windows-build
+  cancel-in-progress: false
+
+env:
+  GODOT: "4.7.2-stable"
+  ENGINE: "4.7.2.stable"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Godot and its Windows template
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT }}-win
+
+      - name: Download Godot
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot/templates
+          cd ~/godot
+          base=https://github.com/godotengine/godot/releases/download/$GODOT
+          curl -fsSL -o g.zip "$base/Godot_v${GODOT}_linux.x86_64.zip"
+          unzip -q g.zip && mv "Godot_v${GODOT}_linux.x86_64" godot && rm g.zip
+          curl -fsSL -o t.tpz "$base/Godot_v${GODOT}_export_templates.tpz"
+          unzip -q -j t.tpz templates/windows_release_x86_64.exe templates/version.txt -d templates && rm t.tpz
+
+      - name: Export
+        run: |
+          T=~/.local/share/godot/export_templates/$ENGINE
+          mkdir -p "$T" && cp ~/godot/templates/* "$T/"
+          N=${{ github.run_number }}
+          echo "{\"build\": $N, \"engine\": \"$ENGINE\", \"commit\": \"${GITHUB_SHA::7}\"}" > godot/data/build.json
+          cp installer/ivy.ico godot/ivy.ico
+          ~/godot/godot --headless --path godot --import >/dev/null 2>&1 || true
+          mkdir -p out
+          ~/godot/godot --headless --path godot --export-release "Windows Desktop" "$PWD/out/Ivy.exe"
+          test -s out/Ivy.exe && test -s out/Ivy.pck
+          cp godot/data/build.json out/build.json
+          cp installer/ivy.ico out/ivy.ico
+
+      - name: Installer
+        run: |
+          sudo apt-get install -y -qq nsis >/dev/null
+          makensis -V2 -DVERSION=0.2.${{ github.run_number }} -DSTAGE="$PWD/out" -DOUT="$PWD/out/Ivy-Setup.exe" installer/ivy.nsi
+
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          N=${{ github.run_number }}
+          gh release create "build-$N" out/Ivy-Setup.exe out/Ivy.exe out/Ivy.pck out/build.json \
+            --title "Ivy for Windows (build $N)" --notes "Download Ivy-Setup.exe and run it. Ivy updates itself after that." --latest
+          # keep the newest five builds
+          gh release list --limit 100 --json tagName --jq '.[].tagName' | grep '^build-' | sort -t- -k2 -n -r | tail -n +6 |
+            while read -r t; do gh release delete "$t" --yes --cleanup-tag; done

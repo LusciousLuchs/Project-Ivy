@@ -32,7 +32,12 @@ func _start() -> void:
 	Mind.load_cfg()
 	Mind.probe()
 	var test := OS.get_environment("IVY_TEST")   # developer screenshots: "name" skips boot and setup
+	var up := Updater.new()   # the Windows build: a newer build is installed during boot
+	add_child(up)
+	up.check()
 	if test == "": await _bios(saved)
+	await up.settled(3.0)
+	if up.state == "found": await _updating(up)
 	if saved.is_empty() and test != "": Game.s = Game.new_state(test)
 	elif saved.is_empty():
 		var legacy := Game.old_save()
@@ -121,6 +126,35 @@ func _bios(saved: Dictionary) -> void:
 	name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	cc.add_child(Look.vbox(16, [heart, name, _spinner()]))
 	await wait(0.6 if _skip else 1.7)
+
+## Haven "installs updates": the real game downloading its newest build. Restarts into it, or boots on if it fails.
+func _updating(up: Updater) -> void:
+	var bg := _screen(Color("#1c1430"))
+	var cc := CenterContainer.new()
+	cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg.add_child(cc)
+	var pct := Look.label("Installing updates 0%", 22, Color.WHITE, true)
+	pct.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var sub := Look.label("Don't turn off your computer.", 14, Color("#c9bfe0"))
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	cc.add_child(Look.vbox(16, [_spinner(), pct, sub]))
+	var t := Timer.new()
+	t.wait_time = 0.1
+	t.autostart = true
+	t.timeout.connect(func(): pct.text = "Installing updates %d%%" % int(up.progress * 100))
+	bg.add_child(t)
+	if not await up.download():
+		t.stop()
+		pct.text = "Updates couldn't be installed"
+		sub.text = "Haven will try again next time."
+		await wait(1.5)
+		return
+	t.stop()
+	pct.text = "Restarting..."
+	sub.text = ""
+	await wait(0.8)
+	up.apply()
+	await get_tree().create_timer(30.0).timeout   # quitting
 
 func _spinner() -> Control:
 	var s := Control.new()
