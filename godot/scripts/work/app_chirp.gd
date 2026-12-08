@@ -160,8 +160,7 @@ static func render() -> void:
 		if group and not mine:
 			var p := person(str(m.from))
 			v.add_child(Look.label(str(p.name), 12, Color(str(p.color)), true))
-		var txt := Look.wrap(str(m.text), 14, Color.WHITE if mine or m.get("forged") else null)
-		txt.custom_minimum_size.x = 0
+		var txt := Look.fit(str(m.text), 300, 14, Color.WHITE if mine or m.get("forged") else null)
 		v.add_child(txt)
 		v.add_child(Look.label(msg_time(int(m.at)), 10, Color(1, 1, 1, 0.7) if mine or m.get("forged") else Look.c.dim))
 		bub.add_child(v)

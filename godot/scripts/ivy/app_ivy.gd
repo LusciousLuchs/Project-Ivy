@@ -109,7 +109,7 @@ static func _build(win: Win) -> void:
 	stage.add_child(box)
 	vn = Look.wrap(Voice.log[-1].text if Voice.log.size() else "...", 17)
 	vn.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var logb := Look.button("log", func(): show_log(), "Flat")
+	var logb := Look.button("Conversation", func(): show_log(), "Flat")
 	logb.add_theme_font_size_override("font_size", 11)
 	logb.size_flags_horizontal = Control.SIZE_SHRINK_END
 	box.add_child(Look.margin([10, 0, 0, 0], Look.vbox(0, [vn, logb])))
@@ -234,7 +234,7 @@ static func submit(raw: String) -> void:
 	var possessed := _possessed >= 0
 	_possessed = -1
 	if is_instance_valid(input): input.text = ""
-	Voice.log.append({"who": "you", "text": text})
+	Voice.add("you", text)
 	Game.push_chat("user", text)
 	Game.remember(text)
 	Game.bump("attention", 5)
@@ -315,20 +315,69 @@ static func ask_help() -> void:
 	if r.i != 1 or str(r.value).strip_edges() == "": return
 	if not Companion.help(str(r.value)): Companion.say("HELP_UNKNOWN", "curious")
 
-static func show_log() -> void:
-	var win := os().open({"app": "ivylog", "title": "Conversation", "icon": "ivy", "w": 460, "h": 520})
-	var rt := RichTextLabel.new()
-	rt.bbcode_enabled = true
-	rt.selection_enabled = true
-	rt.scroll_following = true
-	Look.grow(rt)
-	var lines := []
-	for x in Voice.log.slice(-60):
-		var who: String = "Ivy" if x.who == "ivy" else str(Game.s.player.name)
-		var col: String = Look.c.accent.to_html(false) if x.who == "ivy" else "5c8dd6"
-		lines.append("[b][color=#%s]%s[/color][/b] %s" % [col, who, str(x.text).replace("[", "[lb]")])
-	rt.text = "\n\n".join(lines)
-	win.body.add_child(Look.margin(12, rt))
+## the whole conversation with her, kept from day to day; new lines arrive as they're said
+static func show_log() -> Win:
+	var ex := os().find("ivylog")
+	if ex:
+		ex.restore()
+		os().focus(ex)
+		return ex
+	var win := os().open({"app": "ivylog", "title": "Conversation with Ivy", "icon": "ivy", "w": 480, "h": 560})
+	var list := Look.vbox(8)
+	var sc := Look.scroll(Look.margin([12, 14, 12, 14], list))
+	win.body.add_child(sc)
+	var last_day := [-1]
+	var to_end := func():
+		await win.get_tree().process_frame
+		if is_instance_valid(sc): sc.scroll_vertical = int(sc.get_v_scroll_bar().max_value)
+	var add := func(e: Dictionary):
+		if not is_instance_valid(list): return
+		var d := int(e.get("day", 0))
+		if d != last_day[0] and d > 0:
+			last_day[0] = d
+			var dl := Look.label("Day %d" % d, 12, Look.c.dim, true)
+			dl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			list.add_child(dl)
+		var mine: bool = e.get("who", "ivy") != "ivy"
+		var bub := PanelContainer.new()
+		bub.add_theme_stylebox_override("panel", Look.box(Look.c.accent if mine else Look.c.panel2, 14, 10))
+		var bv := Look.vbox(2)
+		bv.add_child(Look.fit(str(e.get("text", "")), 330, 14, Color.WHITE if mine else null))
+		if e.has("at"):
+			var t := Time.get_datetime_dict_from_unix_time(int(e.at) + int(Time.get_time_zone_from_system().bias) * 60)
+			bv.add_child(Look.label("%02d:%02d" % [t.hour, t.minute], 10, Color(1, 1, 1, 0.75) if mine else Look.c.dim))
+		bub.add_child(bv)
+		var row := HBoxContainer.new()
+		var gap := Control.new()
+		gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if mine:
+			row.add_child(gap)
+			row.add_child(bub)
+		else:
+			row.add_child(Look.icon_rect("ivy", 26))
+			row.add_child(bub)
+			row.add_child(gap)
+		list.add_child(row)
+		to_end.call()
+	for e in Voice.log: add.call(e)
+	if Voice.log.is_empty():
+		var none := Look.label("Nothing yet. Say hello!", 13, Look.c.dim)
+		none.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		list.add_child(none)
+	Voice.logged.connect(add)
+	win.closed.connect(func(): Voice.logged.disconnect(add))
+	var talk := Look.panel("Bar")
+	var inp := Look.field("Message Ivy...", 400)
+	Look.grow(inp, false)
+	var send := func(_t = null):
+		var t := inp.text
+		inp.text = ""
+		submit(t)
+	inp.text_submitted.connect(send)
+	talk.add_child(Look.margin(4, Look.hbox(8, [inp, Look.button("Send", send, "Primary")])))
+	win.body.add_child(talk)
+	inp.call_deferred("grab_focus")
+	return win
 
 # ---------------------------------------------------------------- being with her
 static func cooldown(k: String, ms: int) -> bool:

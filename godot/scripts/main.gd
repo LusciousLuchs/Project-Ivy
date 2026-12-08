@@ -57,6 +57,8 @@ func _start() -> void:
 		Game.s.fs.merge(Game.ivy_fs())
 		Game.s.flags.met = 1
 	Sfx.on = Game.s.get("sound", true) != false
+	Voice.log = Game.s.talk   # the conversation so far (the same list, so it's saved)
+	if test != "": print("BOOT day ", Game.s.day)
 	_last_seen = int(Game.s.get("lastSeen", U.now()))  # before saving moves it on
 	Game.save_now()
 	if OS.get_environment("IVY_SKIP_LOGIN") != "1" and test == "": await _login()
@@ -477,7 +479,55 @@ func shutdown(polite: bool, sleep_only := false) -> void:
 	l.add_theme_font_override("font", Look.mono)
 	cc2.add_child(l)
 	await wait(1.2)
-	_quit()
+	await _powered_off(lv)
+
+## The computer is off: the power button starts the next day; the game itself only closes from the corner.
+func _powered_off(lv: int) -> void:
+	var off := _screen(Color.BLACK)
+	var cc := CenterContainer.new()
+	cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	off.add_child(cc)
+	var pb := Button.new()
+	pb.icon = Icons.tex("power", 44)
+	pb.custom_minimum_size = Vector2(96, 96)
+	pb.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pb.focus_mode = Control.FOCUS_NONE
+	pb.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	pb.tooltip_text = "Power"
+	for k in ["normal", "hover", "pressed"]:
+		pb.add_theme_stylebox_override(k, Look.box(Color(1, 1, 1, 0.04 if k == "normal" else 0.1), 99, 0, Color(1, 1, 1, 0.18 if k == "normal" else 0.35), 2))
+	pb.modulate = Color(1, 1, 1, 0.75)
+	var hint := Look.label("Press the power button to start day %d" % int(Game.s.day), 14, Color(1, 1, 1, 0.45))
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var v := Look.vbox(18, [pb, hint])
+	pb.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	cc.add_child(v)
+	if lv >= 3:   # the standby light isn't the only thing still on
+		var w := Look.label("i'll be here.", 12, Color(1, 0.55, 0.7, 0.35))
+		w.add_theme_font_override("font", Look.mono)
+		w.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(w)
+	var q := Look.button("Quit game", _quit, "Flat")
+	q.add_theme_color_override("font_color", Color(1, 1, 1, 0.4))
+	q.add_theme_color_override("font_hover_color", Color(1, 1, 1, 0.8))
+	q.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	q.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	q.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	q.offset_right = -18
+	q.offset_bottom = -14
+	off.add_child(q)
+	var go := [false]
+	pb.pressed.connect(func():
+		Sfx.click()
+		go[0] = true)
+	Game.mode = "off"
+	if OS.get_environment("IVY_POWERON") != "":   # test: press it
+		await wait(1.0)
+		go[0] = true
+	while not go[0]: await get_tree().process_frame
+	Voice.clear()
+	Game.os = null
+	get_tree().reload_current_scene()
 
 func restart() -> void:
 	Game.mode = "off"
@@ -493,7 +543,6 @@ func restart() -> void:
 	cc.add_child(Look.vbox(16, [_spinner(), Look.label("Restarting...", 20, Color.WHITE, true)]))
 	await wait(1.6)
 	Voice.clear()
-	Voice.log.clear()
 	Game.os = null
 	get_tree().reload_current_scene()
 
@@ -585,6 +634,8 @@ func _test_run() -> void:
 			"tidy": Companion.tidy_downloads()
 			"endday": print("ENDDAY presence ", Game.end_day(), " ", Game.s.presence)
 			"haunt": Haunting.step(true)
+			"shutdown": shutdown(true)
+			"ivylog": AppIvy.show_log()
 			"allhaunts":
 				for e in Haunting.EVENTS:
 					print("HAUNT ", e.k)

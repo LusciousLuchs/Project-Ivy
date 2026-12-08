@@ -208,6 +208,17 @@ static func wrap(text: String, size := 15, col = null) -> Label:
 	l.custom_minimum_size.x = 40
 	return l
 
+## wrapped text that's as wide as it needs to be, up to maxw (a chat bubble's text: a plain wrapped label in a
+## container that shrinks it gets squeezed to one letter a line)
+static func fit(text: String, maxw: float, size := 15, col = null) -> Label:
+	var l: Label = Look.wrap(text, size, col)
+	var w := 0.0
+	var f: Font = ThemeDB.fallback_font
+	if font != null: f = font
+	for line in text.split("\n"): w = max(w, f.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x)
+	l.custom_minimum_size.x = clampf(ceil(w) + 4, 24.0, maxw)
+	return l
+
 static func button(text: String, cb: Callable, variant := "") -> Button:
 	var b := Button.new()
 	b.text = text

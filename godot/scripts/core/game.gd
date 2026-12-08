@@ -94,7 +94,7 @@ func new_state(name: String, legacy = null) -> Dictionary:
 		"stats": {"love": 75.0, "attention": 70.0},
 		"attachment": 5.0, "presence": 0.0, "procs": 1,
 		"memory": {"facts": [], "said": [], "asked": {}, "flat": {"sus": 0.0, "recent": [], "heard": {}}},
-		"chat": [], "diary": [], "visits": [],
+		"chat": [], "talk": [], "diary": [], "visits": [],
 		"fs": home_fs(), "bin": [],
 		"notes": [{"id": 1, "title": "shopping", "body": "oat milk\neggs\nthe good bread\nbatteries?"}],
 		"chirp": {"stage": 0, "next": t + 4 * U.MIN, "unread": 0, "blocked": false, "msgs": [

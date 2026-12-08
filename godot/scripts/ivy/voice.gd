@@ -3,6 +3,7 @@ extends Node
 ## the mascot and anything else showing her listen to these signals.
 
 signal line_started(text: String, face: String)
+signal logged(entry: Dictionary)   ## a line added to the conversation (hers or yours)
 signal typed(shown: String)
 signal line_done
 signal face_changed(face: String)
@@ -10,7 +11,7 @@ signal talking(on: bool)
 
 var q: Array = []
 var busy := false
-var log: Array = []      ## {who, text}
+var log: Array = []      ## {who, text, day, at}: the conversation, kept in the save (Game.s.talk)
 var listeners := 0        ## open text boxes that show her lines (else the mascot does)
 var _face_timer: SceneTreeTimer
 
@@ -29,6 +30,13 @@ func say(text, face_ := "", opt := {}) -> void:
 	if not busy: _pump()
 	while not item.done: await get_tree().process_frame
 
+## add a line to the conversation
+func add(who: String, text: String) -> void:
+	var e := {"who": who, "text": text, "day": int(Game.s.get("day", 1)) if not Game.s.is_empty() else 1, "at": U.now()}
+	log.append(e)
+	while log.size() > 300: log.pop_front()
+	logged.emit(e)
+
 func clear() -> void:
 	for x in q: x.done = true
 	q.clear()
@@ -39,8 +47,7 @@ func _pump() -> void:
 		var it: Dictionary = q.pop_front()
 		var text: String = it.text
 		if it.face != "": face(it.face)
-		log.append({"who": "ivy", "text": text})
-		if log.size() > 200: log.pop_front()
+		add("ivy", text)
 		if it.opt.get("chat", true): Game.push_chat("assistant", text)
 		line_started.emit(text, it.face)
 		talking.emit(true)
