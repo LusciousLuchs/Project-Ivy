@@ -276,7 +276,8 @@ static func _case(t: Dictionary) -> void:
 	acc.append(HSeparator.new())
 	acc.append(Look.label("RECENT CHARGES", 12, Look.c.dim, true))
 	for h in t.history:
-		var l := Look.label("%s   %s   $%s" % [h.date, h.what, str(h.amount)], 13, Look.c.bad if h.get("note") == "refund" else null)
+		var amt := str(h.amount)
+		var l := Look.label("%s   %s   %s" % [h.date, h.what, ("-$" + amt.substr(1)) if amt.begins_with("-") else "$" + amt], 13, Look.c.bad if h.get("note") == "refund" else null)
 		l.add_theme_font_override("font", Look.mono)
 		acc.append(l)
 	var rec := _paper(acc)

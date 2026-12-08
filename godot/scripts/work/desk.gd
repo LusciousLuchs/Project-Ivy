@@ -30,7 +30,8 @@ static func chat_send(t: Dictionary, text: String) -> void:
 		if _re(str(p), text):
 			hit = true
 			break
-	if not hit and Mind.on: hit = await _judge(c, t, text)
+	# a second opinion from her mind, only for a real attempt (vague "sorted it" never counts)
+	if not hit and Mind.on and text.split(" ", false).size() >= 6: hit = await _judge(c, t, text)
 	var line := ""
 	if hit:
 		line = str(steps[step].say)
@@ -48,20 +49,20 @@ static func chat_send(t: Dictionary, text: String) -> void:
 		if int(t.patience) <= 0:
 			line = "forget it. I'll take my business elsewhere."
 			t.done = true
-	if Mind.on: line = await _voice(c, t, line)
+	if Mind.on and not hit and not t.done: line = await _voice(c, t, line)   # what they need stays scripted; only the frustration is improvised
 	t.log.append({"who": "them", "text": line})
 
 static func _judge(c: Dictionary, t: Dictionary, text: String) -> bool:
 	var ideal: String = c.ideal[clampi(int(t.step), 0, c.ideal.size() - 1)]
 	var sys := "You judge one message from a customer-support agent. Answer only JSON: {\"done\": true|false}."
-	var q := "Policy: %s\nWhat the agent should do now (in their own words, any phrasing): \"%s\"\nThe agent wrote: \"%s\"\nDid the agent's message do that? Be fair to different wording, strict about the substance." % [c.policy, ideal, text]
+	var q := "Policy: %s\nWhat the agent should do now (in their own words, any phrasing): \"%s\"\nThe agent wrote: \"%s\"\nDid the agent's message do that specific thing? Be fair to different wording, strict about the substance. Vague messages (like 'done', 'I fixed it', 'sorted') don't count." % [c.policy, ideal, text]
 	var r := await Mind.chat([{"role": "user", "content": q}], {"system": sys, "json": true, "max": 30, "temperature": 0.0})
 	var j = JSON.parse_string(r) if r != "" else null
 	return j is Dictionary and bool(j.get("done", false))
 
 static func _voice(c: Dictionary, t: Dictionary, meant: String) -> String:
 	var hist := "\n".join(t.log.slice(-6).map(func(m): return ("Agent: " if m.who == "you" else "You: ") + str(m.text)))
-	var sys := "You are %s, a customer of Lumen (a cloud and photo-printing company) in a support chat. Your situation: %s Mood: %s. Write ONE short chat message, lowercase-casual, no greeting, never mention being an AI. Say what you're told to get across, in your own words, and stay in character." % [t.customer, c.facts, ["calm", "a bit annoyed", "angry"][clampi(int(c.get("mood", 0)), 0, 2)]]
+	var sys := "You are %s, a customer of Lumen (a cloud and photo-printing company) in a support chat. Your situation: %s Mood: %s. Write ONE short chat message, lowercase-casual, no greeting, never mention being an AI. The agent hasn't helped you yet: you're still waiting. Say what you're told to get across, in your own words, and stay in character. Never thank them, never give new details." % [t.customer, c.facts, ["cheerful", "calm", "a bit annoyed", "angry"][clampi(1 - int(c.get("mood", 0)), 0, 3)]]
 	var q := "The chat so far:\n%s\n\nYour next message must get this across: \"%s\" (keep any numbers, names or addresses exactly)." % [hist, meant]
 	var r := (await Mind.chat([{"role": "user", "content": q}], {"system": sys, "max": 70, "temperature": 0.7})).strip_edges().trim_prefix("You:").strip_edges()
 	return r if r.length() > 1 and r.length() < 300 else meant
@@ -182,7 +183,7 @@ static func heard(text: String) -> bool:
 		return true
 	if given == null and waiting and Mind.on: given = await _classify_ai(t, text)
 	if given == null:
-		if _re("\\b(help|what do you think|you decide|no idea|idk|not sure|which)\\b", text):
+		if _re("\\b(help|what do you think|what should i|you decide|no idea|idk|not sure|which)\\b", text):
 			var a := ask(t)
 			Voice.say(a.text, "smile" if Game.level() < 3 else "stare")
 			return true
@@ -239,7 +240,7 @@ static func _classify_ai(t: Dictionary, text: String):
 		"match": opts = ["same", "different"]
 		"entry": opts = ["submit", "fix"]
 		"case": opts = ["approve"] + Work.d().case.reasons.keys().map(func(k): return "deny:" + k)
-	var sys := "You map a short instruction to one option. Answer only JSON: {\"pick\": \"<option or none>\"}."
+	var sys := "You map a short instruction about a work ticket to one option. Answer only JSON: {\"pick\": \"<option or none>\"}. If the instruction doesn't clearly choose one of the options, answer none."
 	var r := await Mind.chat([{"role": "user", "content": "Options: %s\nInstruction: \"%s\"" % [", ".join(opts), text]}], {"system": sys, "json": true, "max": 30, "temperature": 0.0})
 	var j = JSON.parse_string(r) if r != "" else null
 	if not (j is Dictionary): return null

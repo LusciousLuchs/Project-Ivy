@@ -127,7 +127,7 @@ static func make_chat() -> Dictionary:
 	used.append(c.id)
 	Game.s.work.chatsSeen = used
 	return {"type": "chat", "chat": c.id, "customer": c.customer if str(c.get("customer", "")) != "" else _fake_name(), "step": 0,
-		"patience": 3 + int(c.get("mood", 0)), "breach": "", "done": false, "helped": false, "log": [{"who": "them", "text": c.opening}]}
+		"patience": max(2, 4 + int(c.get("mood", 0))), "breach": "", "done": false, "helped": false, "log": [{"who": "them", "text": c.opening}]}
 
 static func chat_def(t: Dictionary) -> Dictionary:
 	for c in d().get("chats", []):

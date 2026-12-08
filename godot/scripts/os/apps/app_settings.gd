@@ -55,7 +55,7 @@ static func p(t: String, dim := false) -> void: main_.add_child(Look.wrap(t, 14,
 static func _personalise() -> void:
 	var s := Game.s
 	h("Wallpaper")
-	var walls := [["meadow", "Meadow", "#bfe6c4", "#8fd0ea"], ["dusk", "Dusk", "#f6b8a0", "#8a79c9"], ["sakura", "Sakura", "#ffd6e6", "#f2a7c3"], ["night", "Night sky", "#2a2f5c", "#10142e"]]
+	var walls := [["meadow", "Breeze", "#1b72b8", "#55c2ee"], ["dusk", "Dusk", "#86366f", "#f2995b"], ["sakura", "Sakura", "#f4c3da", "#b96aa8"], ["night", "Night sky", "#162a55", "#02040a"]]
 	var g := GridContainer.new()
 	g.columns = 4
 	g.add_theme_constant_override("h_separation", 10)

@@ -244,9 +244,11 @@ static func _ai_reply(k: String, who: String) -> String:
 		who_txt = "You are %s, %s's team lead at %s (remote data and customer support team). Brisk, friendly, busy. Lumen wants everyone using Ivy Assist (the Ivy Companion app's work features) and you push it whenever it fits." % [Work.boss_name(), me, Work.company()]
 	else:
 		who_txt = "You are %s, %s's coworker at %s, remote, on the #%s team chat. %s." % [p.name, me, Work.company(), str(Story.d().get("team", {}).get("channel", "remote-data")), str(p.get("_note", "friendly"))]
-	var sys: String = who_txt + " Everyone at the company has the Ivy Companion desktop app. " + ivy_seen + " Write ONE short chat message like a real coworker in a work chat (1-2 sentences, casual, lowercase is fine, no greeting unless it fits, no name prefix). You're a person, not an assistant: never offer help like a support bot, never say "let me know if you need anything". Only use details from the chat; never invent facts about " + me + "'s life. Never say you are an AI."
+	var sys: String = who_txt + " Everyone at the company has the Ivy Companion desktop app. " + ivy_seen + " Write ONE short chat message like a real coworker in a work chat (1-2 sentences, casual, lowercase is fine, no greeting unless it fits, no name prefix). You're a person, not an assistant: never offer help like a support bot, never say things like let me know if you need anything. Only use details from the chat; never invent facts about " + me + "'s life. Never say you are an AI."
 	var r := (await Mind.chat([{"role": "user", "content": "The chat so far:\n%s\n\nWrite %s's next message." % [hist, p.name]}], {"system": sys, "max": 70, "temperature": 0.8})).strip_edges()
 	r = RegEx.create_from_string("^(?i)(%s|%s)\\s*:\\s*" % [str(p.name), str(p.name).split(" ")[0]]).sub(r, "").strip_edges().trim_prefix("\"").trim_suffix("\"")
+	var cut := RegEx.create_from_string("^(.+?[.!?])\\s+(.+?[.!?])(\\s|$)").search(r)   # two sentences at most
+	if cut and r.length() > 160: r = cut.get_string(1) + " " + cut.get_string(2)
 	if OS.get_environment("IVY_TEST") != "": print("AICHAT ", who, ": ", r)
 	return r if r.length() > 1 and r.length() < 280 else ""
 

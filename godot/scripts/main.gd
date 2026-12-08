@@ -117,27 +117,49 @@ func _bios(saved: Dictionary) -> void:
 		v.add_child(l)
 		if not _skip: await wait(randf_range(0.12, 0.32) if ln != "" else 0.2)
 	await wait(0.1 if _skip else 0.5)
-	var bg := _screen()
-	bg.add_child(_gradient(Color("#ffd6e8"), Color("#d9ccff")))
+	# the splash, Plasma-style: dark, the logo, the name, a thin bar filling
+	var cc := _logo_screen(str(saved.get("os", "Haven OS")), 112)
+	var bar := _thin_bar(Color("#e93d6e") if lv >= 3 else Color("#3daee9"))
+	cc.get_child(0).add_child(bar)
+	var t := 0.6 if _skip else 1.7
+	create_tween().tween_property(bar, "value", 100.0, t).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	await wait(t + 0.15)
+
+## a dark Plasma screen with the Haven logo and a line of text under it; returns the centring container
+func _logo_screen(text: String, px := 96) -> CenterContainer:
+	var bg := _screen(Color("#0f1113"))
+	bg.add_child(_gradient(Color("#1d2125"), Color("#0b0c0e")))
 	var cc := CenterContainer.new()
 	cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bg.add_child(cc)
-	var heart := Look.icon_rect("start", 90)
-	heart.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	var name := Look.label(str(saved.get("os", "Haven OS")), 34, Color.WHITE, true)
+	var logo := Look.icon_rect("haven", px)
+	logo.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var name := Look.label(text, 22, Color("#eff0f1"))
 	name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	cc.add_child(Look.vbox(16, [heart, name, _spinner()]))
-	await wait(0.6 if _skip else 1.7)
+	var v := Look.vbox(18, [logo, name])
+	cc.add_child(v)
+	return cc
+
+## Plasma's splash progress: a hairline groove that fills
+func _thin_bar(col: Color) -> ProgressBar:
+	var bar := ProgressBar.new()
+	bar.show_percentage = false
+	bar.custom_minimum_size = Vector2(200, 4)
+	bar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	bar.add_theme_stylebox_override("background", Look.box(Color(1, 1, 1, 0.14), 2, 0))
+	bar.add_theme_stylebox_override("fill", Look.box(col, 2, 0))
+	return bar
 
 ## Haven "installs updates": the real game downloading its newest build. Restarts into it, or boots on if it fails.
 func _updating(up: Updater) -> void:
-	var bg := _screen(Color("#1c1430"))
+	var bg := _screen(Color("#0f1113"))
+	bg.add_child(_gradient(Color("#1d2125"), Color("#0b0c0e")))
 	var cc := CenterContainer.new()
 	cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bg.add_child(cc)
-	var pct := Look.label("Installing updates 0%", 22, Color.WHITE, true)
+	var pct := Look.label("Installing updates 0%", 22, Color("#eff0f1"))
 	pct.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var sub := Look.label("Don't turn off your computer.", 14, Color("#c9bfe0"))
+	var sub := Look.label("Don't turn off your computer.", 14, Color("#a1a9b1"))
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	cc.add_child(Look.vbox(16, [_spinner(), pct, sub]))
 	var t := Timer.new()
@@ -160,12 +182,16 @@ func _updating(up: Updater) -> void:
 
 func _spinner() -> Control:
 	var s := Control.new()
-	s.custom_minimum_size = Vector2(34, 34)
+	s.custom_minimum_size = Vector2(36, 36)
 	s.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	s.draw.connect(func():
-		var a := Time.get_ticks_msec() / 1000.0 * TAU
-		s.draw_arc(Vector2(17, 17), 14, 0, TAU, 32, Color(1, 1, 1, 0.33), 4, true)
-		s.draw_arc(Vector2(17, 17), 14, a, a + 1.4, 16, Color.WHITE, 4, true))
+	s.draw.connect(func():   # Breeze's busy indicator: a thin arc going round a faint ring
+		var a := Time.get_ticks_msec() / 1000.0 * TAU * 0.8
+		var ring := PackedVector2Array()
+		var arc := PackedVector2Array()
+		for i in 49: ring.append(Vector2(18, 18) + Vector2.from_angle(TAU * i / 48.0) * 14)
+		for i in 21: arc.append(Vector2(18, 18) + Vector2.from_angle(a + 1.9 * i / 20.0) * 14)
+		s.draw_polyline(ring, Color(1, 1, 1, 0.14), 2.5, true)
+		s.draw_polyline(arc, Color("#eff0f1"), 2.5, true))
 	var t := Timer.new()
 	t.wait_time = 0.03
 	t.autostart = true
@@ -175,7 +201,14 @@ func _spinner() -> Control:
 
 func _card_screen() -> VBoxContainer:
 	var bg := _screen()
-	bg.add_child(_gradient(Color("#ffe0ee"), Color("#d1f3e3")))
+	var wl := Wall.new()
+	wl.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg.add_child(wl)
+	wl.setup("meadow", 0)
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.18)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg.add_child(dim)
 	var cc := CenterContainer.new()
 	cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bg.add_child(cc)
@@ -248,49 +281,170 @@ func _setup(legacy: Dictionary) -> Dictionary:
 		st.day = 1
 	return st
 
+## the wallpaper, blurred and darkened, behind the sign-in screen
+const BLUR := """shader_type canvas_item;
+uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
+uniform float radius = 22.0;
+uniform vec4 tint : source_color = vec4(0.0, 0.0, 0.0, 0.3);
+void fragment() {
+	vec3 acc = vec3(0.0);
+	float wsum = 0.0;
+	for (int i = 0; i < 48; i++) {
+		float r = sqrt((float(i) + 0.5) / 48.0) * radius;
+		float a = float(i) * 2.39996;
+		float w = exp(-2.0 * r * r / (radius * radius));
+		acc += textureLod(screen_tex, SCREEN_UV + vec2(cos(a), sin(a)) * r * SCREEN_PIXEL_SIZE, 2.0).rgb * w;
+		wsum += w;
+	}
+	COLOR = vec4(mix(acc / wsum, tint.rgb, tint.a), 1.0);
+}
+"""
+
+## the sign-in screen, SDDM's Breeze theme: a big clock, a round avatar, the password, the power buttons
 func _login() -> void:
 	var s := Game.s
 	var lv := Game.level()
 	var bg := _screen()
-	if lv >= 4: bg.color = Color("#14060f")
-	else: bg.add_child(_gradient(Color("#a78bdb") if lv < 3 else Color("#6d5a99"), Color("#ffd6b3") if lv < 3 else Color("#c99a8a")))
-	var clk := Look.label(U.clock(), 64, Color.WHITE, true)
-	clk.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	clk.offset_top = 70
-	clk.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	bg.add_child(clk)
+	var wl := Wall.new()
+	wl.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg.add_child(wl)
+	wl.setup("her" if lv >= 4 else str(s.get("wallpaper", "meadow")), lv)
+	var blur := ColorRect.new()
+	blur.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var sh := Shader.new()
+	sh.code = BLUR
+	var mat := ShaderMaterial.new()
+	mat.shader = sh
+	mat.set_shader_parameter("tint", Color(0.08, 0.0, 0.03, 0.6) if lv >= 4 else Color(0, 0, 0, 0.3))
+	blur.material = mat
+	bg.add_child(blur)
+	var shadow := func(l: Label) -> Label:
+		l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.45))
+		l.add_theme_constant_override("shadow_offset_y", 1)
+		l.add_theme_constant_override("shadow_outline_size", 6)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		return l
+	# the clock and the date
+	var clk: Label = shadow.call(Look.label(U.clock(), 76, Color.WHITE))
+	var date: Label = shadow.call(Look.label(U.date_text(), 20, Color(1, 1, 1, 0.92)))
+	var top := Look.vbox(0, [clk, date])
+	top.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	top.offset_top = 64
+	top.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	bg.add_child(top)
+	# who signs in
 	var cc := CenterContainer.new()
 	cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	cc.offset_top = 90
 	bg.add_child(cc)
-	var v := Look.vbox(12)
+	var v := Look.vbox(14)
 	cc.add_child(v)
 	var av := PanelContainer.new()
-	av.custom_minimum_size = Vector2(120, 120)
+	av.custom_minimum_size = Vector2(124, 124)
 	av.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	av.add_theme_stylebox_override("panel", Look.box(Color(1, 1, 1, 0.27) if lv < 3 else Color("#e8dcfb"), 99, 16 if lv < 3 else 0, Color.WHITE, 4))
+	av.add_theme_stylebox_override("panel", Look.box(Color("#3daee9") if lv < 3 else Color("#e8dcfb"), 99, 0))
 	av.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
 	if lv >= 3:
 		var p := Portrait.new("face", false)
 		av.add_child(p)
 		p.set_face("stare" if lv >= 4 else "smile")
 	else:
-		av.add_child(Look.icon_rect("user", 88))
-	v.add_child(av)
-	v.add_child(_center(Look.label(("%s (ivy's)" % s.player.name) if lv >= 4 else str(s.player.name), 24, Color.WHITE, true)))
+		var u := Look.icon_rect("user", 84)
+		u.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		u.size_flags_vertical = Control.SIZE_SHRINK_END
+		av.add_child(u)
+	var ring := Control.new()   # a thin white ring round the picture
+	ring.custom_minimum_size = av.custom_minimum_size
+	ring.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ring.draw.connect(func(): ring.draw_circle(ring.size / 2, 62, Color(1, 1, 1, 0.85), false, 2.0, true))
+	var avs := Control.new()
+	avs.custom_minimum_size = av.custom_minimum_size
+	avs.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	av.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ring.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	avs.add_child(av)
+	avs.add_child(ring)
+	v.add_child(avs)
+	v.add_child(shadow.call(Look.label(("%s (ivy's)" % s.player.name) if lv >= 4 else str(s.player.name), 24, Color.WHITE)))
 	var pw := Look.field("Password (anything)", 40)
 	pw.secret = true
-	pw.custom_minimum_size.x = 260
-	pw.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(pw)
+	pw.custom_minimum_size = Vector2(250, 34)
 	var done := [false]
 	var go := func(_t = null):
 		Sfx.chime()
 		done[0] = true
 	pw.text_submitted.connect(go)
-	var b := Look.button("Sign in", go, "Primary")
-	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	v.add_child(b)
+	var b := Look.button("", go, "Primary")
+	b.icon = Icons.sym("go", 18, Color.WHITE)
+	b.tooltip_text = "Sign in"
+	b.custom_minimum_size = Vector2(34, 34)
+	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	for k in ["normal", "hover", "pressed", "hover_pressed"]:
+		var st: StyleBoxFlat = b.get_theme_stylebox(k).duplicate()
+		st.set_corner_radius_all(17)
+		st.set_content_margin_all(0)
+		b.add_theme_stylebox_override(k, st)
+	var row := Look.hbox(8, [pw, b])
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_child(row)
 	if lv >= 3: v.add_child(_center(Look.label(U.pick(["ivy is already signed in", "1 other user is signed in: ivy", "welcome home"]), 12, Color(1, 1, 1, 0.7))))
+	# Sleep, Restart, Shut down
+	var acts := Look.hbox(26)
+	acts.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	acts.offset_bottom = -26
+	acts.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	acts.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	bg.add_child(acts)
+	var sleep := ColorRect.new()
+	for spec in [["Sleep", "sleep"], ["Restart", "restart"], ["Shut down", "shutdown"]]:
+		var kind: String = spec[1]
+		var ab := Button.new()
+		ab.flat = true
+		ab.focus_mode = Control.FOCUS_NONE
+		ab.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		ab.custom_minimum_size = Vector2(76, 70)
+		for st in ["normal", "hover", "pressed", "hover_pressed", "focus"]: ab.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+		var circ := PanelContainer.new()
+		circ.custom_minimum_size = Vector2(40, 40)
+		circ.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		circ.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		circ.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+		circ.set_meta("a", 0.12)
+		circ.draw.connect(func():   # drawn by hand: a round translucent StyleBoxFlat shows seams
+			var r := circ.size.x / 2.0
+			circ.draw_circle(circ.size / 2, r - 0.5, Color(1, 1, 1, circ.get_meta("a")), true, -1.0, true)
+			circ.draw_circle(circ.size / 2, r - 0.5, Color(1, 1, 1, 0.3), false, 1.0, true))
+		var ic := TextureRect.new()
+		ic.texture = Icons.sym(kind, 20, Color.WHITE)
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		circ.add_child(ic)
+		var lab: Label = shadow.call(Look.label(spec[0], 13, Color.WHITE))
+		var col := Look.vbox(6, [circ, lab])
+		col.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ab.add_child(col)
+		ab.mouse_entered.connect(func(): circ.set_meta("a", 0.26); circ.queue_redraw())
+		ab.mouse_exited.connect(func(): circ.set_meta("a", 0.12); circ.queue_redraw())
+		ab.pressed.connect(func():
+			Sfx.click()
+			if kind == "sleep": sleep.visible = true   # the screen goes dark until you touch something
+			elif kind == "restart": get_tree().reload_current_scene()
+			else: _quit())
+		acts.add_child(ab)
+	sleep.color = Color.BLACK
+	sleep.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	sleep.visible = false
+	sleep.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed: sleep.visible = false)
+	bg.add_child(sleep)
+	var tick := Timer.new()
+	tick.wait_time = 1.0
+	tick.autostart = true
+	tick.timeout.connect(func():
+		clk.text = U.clock()
+		date.text = U.date_text())
+	bg.add_child(tick)
 	pw.call_deferred("grab_focus")
 	while not done[0]: await get_tree().process_frame
 	var tw := create_tween()
@@ -366,6 +520,7 @@ func _tick() -> void:
 	if Game.busy > 0: return
 	Companion.tick()
 	if not Game.ivy_here(): return
+	if Desk.waiting and Game.level() < 3: _next_idle = max(_next_idle, t + 20000)   # she's asked about a ticket: no small talk over it
 	if here and t > _next_idle and not Voice.busy and not Game.thinking and not Game.spending:
 		if Game.level() < 2 and not Companion.setting("chat"):
 			_next_idle = t + 60000
@@ -464,12 +619,8 @@ func shutdown(polite: bool, sleep_only := false) -> void:
 	Game.save_now()
 	os.close_all()
 	os.show_mascot(false)
-	var bg := _screen()
-	bg.add_child(_gradient(Color("#ffd6e8"), Color("#d9ccff")))
-	var cc := CenterContainer.new()
-	cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	bg.add_child(cc)
-	cc.add_child(Look.vbox(16, [_spinner(), Look.label("Going to sleep..." if sleep_only else "Shutting down...", 20, Color.WHITE, true)]))
+	var cc := _logo_screen("Going to sleep..." if sleep_only else "Shutting down...", 84)
+	cc.get_child(0).add_child(_spinner())
 	await wait(1.8)
 	var b2 := _screen(Color.BLACK)
 	var cc2 := CenterContainer.new()
@@ -494,8 +645,20 @@ func _powered_off(lv: int) -> void:
 	pb.focus_mode = Control.FOCUS_NONE
 	pb.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	pb.tooltip_text = "Power"
-	for k in ["normal", "hover", "pressed"]:
-		pb.add_theme_stylebox_override(k, Look.box(Color(1, 1, 1, 0.04 if k == "normal" else 0.1), 99, 0, Color(1, 1, 1, 0.18 if k == "normal" else 0.35), 2))
+	for k in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+		pb.add_theme_stylebox_override(k, StyleBoxEmpty.new())
+	var ring := Control.new()   # drawn by hand: a round translucent StyleBoxFlat shows seams
+	ring.show_behind_parent = true
+	ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ring.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ring.draw.connect(func():
+		var on := pb.is_hovered()
+		var r := minf(ring.size.x, ring.size.y) / 2.0 - 1.0
+		ring.draw_circle(ring.size / 2, r, Color(1, 1, 1, 0.1 if on else 0.04), true, -1.0, true)
+		ring.draw_circle(ring.size / 2, r, Color(1, 1, 1, 0.35 if on else 0.18), false, 2.0, true))
+	pb.add_child(ring)
+	pb.mouse_entered.connect(ring.queue_redraw)
+	pb.mouse_exited.connect(ring.queue_redraw)
 	pb.modulate = Color(1, 1, 1, 0.75)
 	var hint := Look.label("Press the power button to start day %d" % int(Game.s.day), 14, Color(1, 1, 1, 0.45))
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -535,12 +698,8 @@ func restart() -> void:
 	Game.save_now()
 	os.close_all()
 	os.show_mascot(false)
-	var bg := _screen()
-	bg.add_child(_gradient(Color("#ffd6e8"), Color("#d9ccff")))
-	var cc := CenterContainer.new()
-	cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	bg.add_child(cc)
-	cc.add_child(Look.vbox(16, [_spinner(), Look.label("Restarting...", 20, Color.WHITE, true)]))
+	var cc := _logo_screen("Restarting...", 84)
+	cc.get_child(0).add_child(_spinner())
 	await wait(1.6)
 	Voice.clear()
 	Game.os = null
@@ -674,7 +833,7 @@ func _test_run() -> void:
 							"sort": said = "put it in " + str(t2.answer).to_lower() + " please"
 							"review": said = "remove that" if t2.answer == "remove" else "it's fine, leave it up"
 							"match": said = "those are the same person" if t2.answer == "same" else "nope, different people"
-							"entry": said = "looks right, submit it" if t2.ivyForm == t2.form else "no, there's a typo"
+							"entry": said = "looks right, submit it" if t2.get("ivyForm", t2.form) == t2.form else "no, there's a typo"
 							"case": said = "approve it" if t2.answer == "approve" else "deny, " + {"amount": "the amount's off", "name": "wrong name", "dob": "birthday doesn't match", "refunded": "it was already refunded", "email": "the email isn't theirs", "missing": "that charge doesn't exist"}[t2.flaw]
 						print("SAY ", t2.type, ": ", said)
 						AppIvy.submit(said)
@@ -684,6 +843,10 @@ func _test_run() -> void:
 							tries += 1
 					print("TICKET ", t2.type, " right=", t2.get("right"))
 				AppWork.render()
+			"startmenu": os.toggle_start(true)
+			"toast": os.toast("Mail", "Lumen Data: Welcome to the team! Your first shift starts whenever you're ready.", "mail")
+			"dialog": os.dialog(str(Game.s.os), "You haven't done today's shift. Shut down and end the day anyway?", ["Cancel", "End the day"], {"icon": "power"})
+			"maxwin": if os.top: os.top.toggle_max()
 			"allhaunts":
 				for e in Haunting.EVENTS:
 					print("HAUNT ", e.k)
