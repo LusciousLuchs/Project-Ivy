@@ -9,15 +9,18 @@
 #   ./install.sh --yes      ask nothing: take the usual answers
 #   ./install.sh --update   only refresh the game's files (what `ivy` runs when there's an update)
 #   ./install.sh --remove   remove Ivy (asks whether to erase her save too)
+# Or with nothing downloaded first:
+#   curl -fsSL https://raw.githubusercontent.com/LusciousLuchs/Project-Ivy/main/install.sh | bash
 set -euo pipefail
+{ # read to the end before running anything (it may be piped in)
 
 SMALL_MODEL="gemma3:4b"
 BIG_MODEL="mistral-nemo"
 OLD_SMALL="llama3.2:3b"   # the small mind before; moved on to SMALL_MODEL
-REPO_URL="https://github.com/LusciousLuchs/Project-Ivy.git"
+REPO_URL="${IVY_REPO:-https://github.com/LusciousLuchs/Project-Ivy.git}"
 BRANCH="main"
 
-SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SRC="$(cd "$(dirname "${BASH_SOURCE[0]:-.}")" && pwd)"
 DATA="${XDG_DATA_HOME:-$HOME/.local/share}"
 DEST="$DATA/ivy-game"
 BIN="$HOME/.local/bin"
@@ -65,6 +68,12 @@ pick() {  # pick "question" usual -> the answer
   read -r a <&3 || a=""
   echo "${a:-$2}"
 }
+GET=""; SERVE=""
+cleanup() {
+  if [[ -n "$SERVE" ]]; then kill "$SERVE" 2>/dev/null || true; fi
+  if [[ -n "$GET" ]]; then rm -rf -- "$GET"; fi
+}
+trap cleanup EXIT
 gb() { awk -v k="$1" 'BEGIN { printf "%.1f GB", k / 1048576 }'; }   # KB -> "1.2 GB"
 
 # ---------------------------------------------------------------- removing
@@ -157,6 +166,13 @@ fi
 
 # ---------------------------------------------------------------- 2. the game
 step "Copying the game"
+if [[ ! -f "$SRC/ivy.py" || ! -d "$SRC/game" ]]; then   # run on its own: fetch the rest
+  say "Downloading Ivy..."
+  GET="$(mktemp -d)"
+  GIT_TERMINAL_PROMPT=0 git clone -q --depth 1 --branch "$BRANCH" "$REPO_URL" "$GET/ivy" </dev/null \
+    || die "Couldn't download Ivy from GitHub. Check the connection and try again."
+  SRC="$GET/ivy"
+fi
 mkdir -p "$DEST" "$BIN" "$APPS"
 rm -rf -- "$DEST/game.new"
 cp -r "$SRC/game" "$DEST/game.new"
@@ -290,7 +306,6 @@ if [[ $AI == 1 ]]; then
   export OLLAMA_HOST="127.0.0.1:$PORT" OLLAMA_MODELS="$DEST/models"
   HOME="$DEST/ollama-home" "$OLLAMA" serve >"$DEST/ollama-home/install.log" 2>&1 &
   SERVE=$!
-  trap 'kill $SERVE 2>/dev/null || true' EXIT
   for _ in $(seq 1 80); do
     curl --silent --fail "http://127.0.0.1:$PORT/api/version" >/dev/null 2>&1 && break
     kill -0 $SERVE 2>/dev/null || break
@@ -312,7 +327,7 @@ if [[ $AI == 1 ]]; then
   fi
   kill $SERVE 2>/dev/null || true
   wait $SERVE 2>/dev/null || true
-  trap - EXIT
+  SERVE=""
   unset OLLAMA_HOST OLLAMA_MODELS
 fi
 
@@ -422,3 +437,4 @@ if [[ -n "$TTY" && -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]] && ask "Start Ivy no
   IVY_NO_UPDATE=1 "$BIN/ivy" >/dev/null
 fi
 exit 0
+}
