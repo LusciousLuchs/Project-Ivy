@@ -23,6 +23,7 @@ func face(f: String) -> void:
 ## say a line; await it to wait until she's finished
 func say(text, face_ := "", opt := {}) -> void:
 	if text == null or str(text) == "": return
+	if not opt.get("force", false) and not Game.ivy_here(): return
 	var item := {"text": str(text), "face": face_, "opt": opt, "done": false}
 	q.append(item)
 	if not busy: _pump()
@@ -56,6 +57,12 @@ func _pump() -> void:
 			await get_tree().create_timer(it.opt.get("hold", 1100 + text.length() * 30) / 1000.0).timeout
 		it.done = true
 	busy = false
+
+## a face for a moment only, then back to what it was (something that shouldn't be there)
+func flash_face(f: String, sec := 0.18) -> void:
+	face_changed.emit("!" + f)
+	await get_tree().create_timer(sec).timeout
+	face_changed.emit("!" + Mind.mood_face())
 
 ## say something after a moment, without making the caller wait
 func say_later(sec: float, text, face_ := "") -> void:

@@ -88,7 +88,7 @@ static func go(url: String, push := true) -> void:
 		var hid := Look.label(U.pick(["i'm here too", "{name} ♡", "look at me instead", "she was here"]).replace("{name}", str(s.player.name)), 11, Look.c.accent)
 		hid.modulate.a = 0.45
 		page.add_child(hid)
-	if url == "samcooks.blog" and lv >= 1 and U.chance(0.6):
+	if url == "samcooks.blog" and lv >= 2 and Game.ivy_here() and U.chance(0.6):
 		await os().wait(1.4)
 		Voice.say(U.pick(Lines.d.JEALOUS), "pout" if lv < 3 else "yandere")
 	Game.save_soon()
@@ -112,8 +112,8 @@ static func _shop(ids: Array) -> void:
 
 static func _buy(it: Dictionary, lbl: Label) -> void:
 	var s := Game.s
-	if not s.alive or s.flags.get("uninstalled"):
-		os().toast("HavenShop", "There's no one to give it to.", "wallet")
+	if not s.ivy.installed:
+		os().toast("HavenShop", "These are items for Ivy Companion. Install Ivy from the Software Center first.", "wallet")
 		return
 	if not Game.spend(int(it.price), "HavenShop: " + str(it.name)):
 		Sfx.wrong()
@@ -126,12 +126,12 @@ static func _buy(it: Dictionary, lbl: Label) -> void:
 	if not s.has("gifts"): s.gifts = []
 	s.gifts.append({"name": it.name, "at": U.now()})
 	Game.save_soon()
-	Voice.say(it.say if Game.level() < 3 else U.pick(["you bought me something. so you do think about me when you're not here.", "a gift. i'll keep it next to the others. next to your files. next to you."]), "love" if Game.level() < 3 else "yandere")
+	Voice.say(U.fill(it.say, Mind.ctx()) if Game.level() < 3 else U.pick(["you bought me something. so you do think about me when you're not here.", "a gift. i'll keep it next to the others. next to your files. next to you."]), "love" if Game.level() < 3 else "yandere")
 
 ## a horror event: she opens a page, or makes one
 static func ivy_page() -> void:
 	var lv := Game.level()
 	var w := open("ivy://here" if lv >= 2 else d().home)
-	os().toast("Web", "ivy.exe opened a page.", "web")
+	os().toast("Web", "A page opened.", "web")
 	await os().wait(1.6)
 	Voice.say(U.pick(["i made a page. it's about you.", "do you like my website?", "it's the only page you need now."]), "playful" if lv < 3 else "yandere")

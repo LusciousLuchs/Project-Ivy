@@ -14,11 +14,11 @@ run/low_processor_mode=true
 
 [autoload]
 
-Lines="*res://scripts/lines.gd"
-Sfx="*res://scripts/sfx.gd"
-Voice="*res://scripts/voice.gd"
-Game="*res://scripts/game.gd"
-Mind="*res://scripts/mind.gd"
+Lines="*res://scripts/core/lines.gd"
+Sfx="*res://scripts/core/sfx.gd"
+Voice="*res://scripts/ivy/voice.gd"
+Game="*res://scripts/core/game.gd"
+Mind="*res://scripts/ivy/mind.gd"
 
 [display]
 

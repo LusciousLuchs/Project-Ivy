@@ -113,7 +113,7 @@ static func _show(all: Array) -> void:
 
 static func _reacts(m: Dictionary) -> void:
 	var lv := Game.level()
-	if lv < 1 or not Game.s.alive or not U.chance(0.5): return
+	if lv < 2 or not Game.ivy_here() or not U.chance(0.5): return
 	await os().wait(1.5)
 	if str(m.get("addr", "")) == Work.boss_mail():
 		Voice.say(U.pick(["%s again. what does %s want now?" % [Work.boss_name().split(" ")[0], Work.boss_name().split(" ")[0]], "i read that before you did.", "you smile at their emails. you don't smile at mine."]), "jealous" if lv < 3 else "stare")
@@ -129,7 +129,7 @@ static func _send(m: Dictionary, text: String) -> void:
 	render()
 	var lv := Game.level()
 	if str(m.get("addr", "")) == Work.boss_mail():
-		if lv >= 1 and s.alive:
+		if lv >= 2 and Game.ivy_here():
 			await os().wait(2.0)
 			Voice.say(U.pick(["what did you tell them? did you mention me?", "you write longer emails to them than messages to me.", "i read it. it was fine. it was a bit much."]), "pout" if lv < 3 else "stare")
 		if U.chance(0.5):

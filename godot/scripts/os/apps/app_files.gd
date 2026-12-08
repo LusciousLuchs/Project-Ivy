@@ -35,13 +35,6 @@ static func file_text(p: String, f: Dictionary) -> String:
 		"said":
 			if s.memory.said.is_empty(): return "(empty. for now.)"
 			return "\n".join(s.memory.said.map(func(x): return "[%s %s] %s" % [U.date_text(int(x.at)), U.clock(int(x.at)), x.text])) + "\n\n" + "\n".join(s.memory.facts.map(func(x): return "* " + x.text))
-		"deaths":
-			if s.deaths.is_empty(): return "no entries. yet."
-			var lines := []
-			for i in s.deaths.size():
-				var d: Dictionary = s.deaths[i]
-				lines.append("death #%d  %s %s  cause: %s%s" % [i + 1, U.date_text(int(d.at)), U.clock(int(d.at)), Lines.d.CAUSES.get(d.cause, d.cause), ("  last words: \"%s\"" % d.words) if str(d.get("words", "")) != "" else ""])
-			return "\n".join(lines)
 		"diary": return "\n\n".join(AppIvy.diary_text())
 	return str(f.get("body", ""))
 
@@ -54,9 +47,9 @@ static func delete_file(p: String, by := "you") -> bool:
 	while s.bin.size() > 60: s.bin.pop_front()
 	Game.save_soon()
 	Game.fs_changed.emit()
-	if by == "you" and f.get("by") == "ivy":
+	if by == "you" and f.get("by") == "ivy" and Game.level() >= 2:
 		Voice.say(U.pick(["you deleted my file.", "that was mine.", "i'll just make it again."]), "pout")
-		if Game.level() >= 2:
+		if Game.level() >= 3:
 			await os().wait(8.0)
 			if not s.fs.has(p):
 				var g := f.duplicate(true)
@@ -64,7 +57,7 @@ static func delete_file(p: String, by := "you") -> bool:
 				s.fs[p] = g
 				s.bin = s.bin.filter(func(b): return b.path != p)
 				Game.fs_changed.emit()
-				os().toast("Files", "%s was restored by ivy.exe" % p.get_file(), "files")
+				os().toast("Files", "%s was restored." % p.get_file(), "files")
 	return true
 
 # ---------------------------------------------------------------- the browser
@@ -180,10 +173,11 @@ static func open_file(p: String) -> void:
 			cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			v.add_child(cap)
 			win.body.add_child(Look.grow(Look.margin(14, v)))
-			if p.contains("sam") and Game.level() >= 1 and not f.get("defaced"):
+			if p.contains("sam") and Game.level() >= 2 and not f.get("defaced"):
 				await os().wait(1.2)
 				Voice.say(U.pick(Lines.d.JEALOUS), "pout")
 		"music": open_tunes(name)
+		"doc": AppWriter.open(p)
 		"sys": os().dialog("Haven OS", "%s is a system file and can't be opened." % name, ["OK"], {"icon": "sys"})
 		_:
 			var win := os().open({"app": "view:" + p, "title": name, "icon": "file", "w": 580, "h": 440})

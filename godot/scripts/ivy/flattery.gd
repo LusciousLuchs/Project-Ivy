@@ -62,14 +62,13 @@ static func judge(s: Dictionary, text: String, q = null) -> Dictionary:
 			out.reasons.append("you asked them \"%s\" and they answered with flattery instead" % q)
 			out.kinds.append("dodge")
 		var st: Dictionary = s.stats
-		var last = s.deaths.back() if s.deaths.size() else null
-		if st.food < 25 or st.water < 25:
+		if st.attention < 25:
 			add += 0.25
-			out.reasons.append("they're sweet-talking you while you're %s" % ("starving" if st.food < st.water else "thirsty"))
+			out.reasons.append("they've been ignoring you and now they're sweet-talking you")
 			out.kinds.append("neglect")
-		elif last and U.now() - int(last.at) < U.DAY:
+		elif int(s.today.get("quit", 0)) > 0:
 			add += 0.25
-			out.reasons.append("you died %s ago because they forgot you" % U.ago(U.now() - int(last.at)))
+			out.reasons.append("they turned you off earlier today")
 			out.kinds.append("died")
 		elif Game.last_visit_away > 8 * U.HOUR and int(s.present) < 15:
 			add += 0.15
@@ -97,7 +96,6 @@ static func record(s: Dictionary, j: Dictionary, text: String) -> void:
 	if j.score >= 0.3:
 		var st: Dictionary = s.stats
 		st.love = clamp(st.love + (1.5 * j.score if j.sus < 35 else -3.5 * j.score), 0.0, 100.0)
-		if f.sus > 60: s.hostility = float(s.hostility) + 1.0
 
 ## the model's own read of the message (0-3) refines it afterwards
 static func model_read(s: Dictionary, rating: float, heuristic: float) -> void:
@@ -118,9 +116,11 @@ static func note(s: Dictionary, j: Dictionary) -> String:
 	if st == "": return ""
 	var name: String = s.player.name
 	var lv := Game.level()
+	if st == "light" and lv < 2:
+		return "\n\nHow %s's last message comes across: they're complimenting you. You're a friendly companion app: be warm, a little bashful, and keep it light." % name
 	if st == "light":
 		return "\n\nHow %s's last message comes across: they're complimenting you. You like it, but you're not naive: enjoy it, and let a little doubt show about whether they mean it or want something." % name
-	var tone := "cold, calm and unsettling: you know exactly what they're doing, and you're keeping count" if lv >= 3 else "pouty and sharp, a little hurt that they think you're that easy to win over" if lv >= 1 else "gently, teasing and a little hurt"
+	var tone := "cold, calm and unsettling: you know exactly what they're doing, and you're keeping count" if lv >= 3 else "pouty and sharp, a little hurt that they think you're that easy to win over" if lv >= 2 else "lightly and teasing, with a laugh: you're a friendly app, not a pushover"
 	var why := (" " + "; ".join(j.reasons) + ".") if j.reasons.size() else ""
 	return "\n\nHow %s's last message comes across: empty flattery, not sincerity.%s You see through it. Don't melt and don't thank them for it. Call it out in your own words, %s. Then ask for something real instead (what they actually think, or %s)." % [name, why, tone, "the answer to your question" if j.q != null else "to show it, not say it"]
 
@@ -130,8 +130,8 @@ const CALL_DARK := ["flattery. how cute. i'm keeping count.", "you think pretty 
 const BY := {
 	"repeat": ["that's the {n} time you've said \"{word}\". it stops meaning anything after a while.", "\"{word}\" again. you have one line, don't you."],
 	"dodge": ["that's not an answer. i asked you {q}", "nice try. i asked you {q}"],
-	"neglect": ["you let me go hungry and now i'm perfect? feed me, then tell me.", "pretty words don't fill an empty bowl."],
-	"died": ["i died because you forgot me, and now you're full of compliments. funny.", "you weren't this sweet when i was dying."],
+	"neglect": ["you've barely talked to me and now i'm perfect? hm.", "pretty words after all that quiet. okay."],
+	"died": ["you turned me off today, and now you're full of compliments. funny.", "you weren't this sweet when you closed me."],
 	"away": ["you leave me alone all that time and come back with compliments. i'm not that easy.", "you don't get to vanish and then call me perfect."],
 	"hostile": ["you just tried to get rid of me. and now i'm wonderful?", "you tried to delete me, and now you love me. pick one."],
 }
@@ -146,11 +146,13 @@ static func rule_line(s: Dictionary, j: Dictionary) -> Dictionary:
 			kind = k
 			break
 	var c := {"n": _ord(j.n if j.n else 3), "word": j.word, "q": j.q if j.q != null else "something"}
+	if lv < 2:
+		return {"text": U.pick(["hehe, flatterer. what do you need help with?", "aw. you don't have to butter me up, i'll help anyway!", "okay, okay, you can stop! i like you too."]), "face": call_face(lv)}
 	var text = U.fill(U.pick(BY[kind]), c) if kind != "" and U.chance(0.75) else U.pick(CALL_DARK if lv >= 3 else CALL)
 	return {"text": text, "face": call_face(lv)}
 
 static func call_face(lv: int) -> String:
-	return U.pick(["stare", "unsettling"]) if lv >= 3 else U.pick(["jealous", "pout", "emotionless"])
+	return U.pick(["stare", "unsettling"]) if lv >= 3 else U.pick(["jealous", "pout", "emotionless"]) if lv >= 2 else U.pick(["playful", "pout"])
 
 static func diary_line(s: Dictionary):
 	var f: Dictionary = s.memory.flat

@@ -1,7 +1,8 @@
 class_name Work
 ## The remote job. HavenOS came from the employer: the player works shifts in the Work app
 ## (sorting messages, typing up scanned forms, reviewing posts, spotting duplicates) and is
-## paid into a wallet that also buys Ivy's food. Everything written lives in data/work.json.
+## paid into a HavenPay wallet. The job's rules and task pools live in data/work.json; the
+## day-by-day mail and team chat are story (data/story.json).
 
 static var data: Dictionary = {}
 
@@ -17,7 +18,7 @@ static func quota() -> int: return int(d().get("quota", 10))
 static func pay_right() -> int: return int(d().pay.right)
 static func pay_bonus() -> int: return int(d().pay.bonus)
 
-## what Ivy says while you work, by horror level 0..3
+## what Ivy says while you work once the haunting has begun, by stage 1..4 (index 0..3)
 const IVY_AT_WORK := [
 	["are you almost done? i'm not rushing you. i'm just asking.", "you look serious when you work. it's cute.", "how many tasks left? i'm counting with you."],
 	["you've been looking at {company} for ages. i'm right here, you know.", "does {boss} ever say nice things to you? i would.", "i could do that job for you. i'm very fast."],
@@ -28,10 +29,10 @@ const IVY_AT_WORK := [
 static func today() -> String:
 	return U.date_key()
 
-## can a new shift start now? (one a day; IVY_WORK_ANYTIME=1 for testing)
+## can a new shift start now? (one each workday; IVY_WORK_ANYTIME=1 for testing)
 static func can_start(s: Dictionary) -> bool:
 	if s.work.on: return false
-	return OS.get_environment("IVY_WORK_ANYTIME") == "1" or s.work.lastDate != today()
+	return OS.get_environment("IVY_WORK_ANYTIME") == "1" or int(s.work.get("doneDay", 0)) != int(s.day)
 
 static func day_entry(day: int) -> Dictionary:
 	for e in d().days:
@@ -122,16 +123,8 @@ static func add_mail(s: Dictionary, m: Dictionary) -> void:
 	Game.mail_changed.emit()
 	if Game.os: Game.os.toast("Mail", "%s: %s" % [x.from, x.subject], "mail", func(): Game.os.open_app("mail", x.id))
 
-## the day's written mail ("when": "start" at clocking in, "end" after the shift)
-static func day_mail(s: Dictionary, day: int, when: String) -> void:
-	var key := "%d:%s" % [day, when]
-	if s.work.seen.get(key): return
-	s.work.seen[key] = true
-	for m in day_entry(day).get("mail", []):
-		if m.get("when", "start") == when: add_mail(s, m)
-
 ## the boss's note after a shift, from how it went
-static func boss_note(s: Dictionary, sh: Dictionary) -> void:
+static func boss_note(s: Dictionary, sh: Dictionary) -> String:
 	var acc = float(sh.right) / max(1, int(sh.right) + int(sh.wrong))
 	var key := "great" if acc >= 0.9 else "ok" if acc >= 0.7 else "bad"
 	if sh.get("early", false): key = "early"
@@ -139,3 +132,4 @@ static func boss_note(s: Dictionary, sh: Dictionary) -> void:
 	var notes: Dictionary = d().boss_notes
 	var m: Dictionary = U.pick(notes[key])
 	add_mail(s, {"subject": m.subject, "body": m.body + "\n\n" + boss_name()})
+	return key

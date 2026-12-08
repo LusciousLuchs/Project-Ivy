@@ -1,0 +1,20 @@
+{
+ "_help": "The Software Center's listings. 'required' apps can't be removed. 'reviews' are what other people say (for Ivy: other employees' perfectly normal Ivys).",
+ "apps": [
+  {"id": "ivy", "name": "Ivy Companion", "by": "{publisher}", "size": "184 MB", "stars": 4.7, "tag": "Recommended by Lumen Data",
+   "blurb": "Your friendly desktop companion. Ivy reminds you about shifts and deadlines, nudges you to take breaks, tidies your Downloads, helps you find your way around Haven OS, and says good morning. She's pretty good company, too.",
+   "features": ["Shift and deadline reminders", "Break reminders", "Tidies your Downloads folder", "Help with Haven OS: just ask", "A friendly chat whenever you want one", "Quit any time from the Start menu"],
+   "reviews": [["Dana O.", 5, "she reminds me to drink water more than my mum does. 10/10"], ["Theo P.", 4, "Useful. Slightly too cheerful before 9am."], ["Priya N.", 5, "the downloads tidying alone is worth it"], ["marcus_k", 3, "Fine. I turned the chatting off and kept the reminders."], ["jen", 5, "my ivy says good morning every day and honestly it helps"]]},
+  {"id": "writer", "name": "Writer", "by": "Haven Systems", "size": "38 MB", "stars": 4.2, "blurb": "Write and edit documents. Saves to your Documents folder.", "features": ["Documents with titles", "Word count", "Saves as you type"], "reviews": [["Theo P.", 4, "it's a word processor. it processes words."]]},
+  {"id": "notes", "name": "Notes", "by": "Haven Systems", "size": "6 MB", "stars": 4.4, "blurb": "Quick notes for yourself.", "features": ["Saves as you type"], "reviews": []},
+  {"id": "mines", "name": "Mines", "by": "Haven Systems", "size": "2 MB", "stars": 4.8, "blurb": "The classic. Clear the field without hitting a mine. For your breaks only, obviously.", "features": ["Three sizes", "Best times"], "reviews": [["Dana O.", 5, "do NOT tell the boss"], ["Priya N.", 5, "my break reminders are now mines reminders"]]},
+  {"id": "web", "name": "Web", "by": "Haven Systems", "size": "52 MB", "stars": 3.9, "blurb": "Browse Haven's network.", "features": [], "reviews": []},
+  {"id": "term", "name": "Terminal", "by": "Haven Systems", "size": "3 MB", "stars": 4.0, "blurb": "A command line for people who like command lines.", "features": [], "reviews": []},
+  {"id": "work", "name": "Work", "by": "Lumen Data", "size": "71 MB", "stars": 3.1, "required": true, "blurb": "Clock in, do your tasks, get paid. Required by your employer.", "features": [], "reviews": []},
+  {"id": "mail", "name": "Mail", "by": "Haven Systems", "size": "22 MB", "stars": 4.1, "required": true, "blurb": "Your work email.", "features": [], "reviews": []},
+  {"id": "chirp", "name": "Chirp", "by": "Chirp Inc.", "size": "64 MB", "stars": 3.7, "required": true, "blurb": "Team chat. Required by your employer.", "features": [], "reviews": []},
+  {"id": "files", "name": "Files", "by": "Haven Systems", "size": "9 MB", "stars": 4.3, "required": true, "blurb": "Your files and folders.", "features": [], "reviews": []},
+  {"id": "settings", "name": "Settings", "by": "Haven Systems", "size": "11 MB", "stars": 4.0, "required": true, "blurb": "", "features": [], "reviews": []},
+  {"id": "task", "name": "Task Manager", "by": "Haven Systems", "size": "4 MB", "stars": 4.0, "required": true, "blurb": "", "features": [], "reviews": []}
+ ]
+}

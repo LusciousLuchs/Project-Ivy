@@ -1,31 +1,16 @@
 class_name AppIvy
-## Ivy's own window, the kitchen (paid from the wallet) and her diary.
+## Ivy's own window: her room, talking with her, and her side panel (what the app is
+## advertised to do). Her diary only turns up later.
 
 static var stage: Stage
 static var bars := {}
 static var mood_l: Label
 static var mind_l: Label
+static var today_l: Label
+static var acts: GridContainer
 static var vn: Label
 static var input: LineEdit
 static var _possessed := -1
-
-const PANTRY := ["rice", "eggs", "noodles", "bread", "cheese", "tomato", "onion", "garlic", "chicken", "tofu", "salmon", "potato", "carrot",
-	"spinach", "mushrooms", "milk", "butter", "chocolate", "strawberries", "honey", "curry paste", "coconut milk", "a peach", "apple"]
-const DEAR := ["chicken", "salmon", "chocolate", "strawberries", "curry paste", "coconut milk", "cheese"]
-const RECIPES := [
-	[["curry paste", "coconut milk", "chicken"], "a chicken curry"], [["curry paste", "coconut milk"], "a curry"], [["eggs", "milk", "butter"], "a fluffy omelette"],
-	[["bread", "eggs", "milk"], "french toast"], [["tomato", "onion", "garlic"], "tomato soup"], [["potato", "butter", "milk"], "mashed potatoes"],
-	[["carrot", "potato", "onion"], "a little stew"], [["mushrooms", "garlic", "butter"], "garlic mushrooms"], [["rice", "eggs"], "egg fried rice"],
-	[["noodles", "eggs"], "ramen with a soft egg"], [["bread", "cheese"], "a grilled cheese"], [["bread", "butter"], "buttered toast"],
-	[["chicken", "rice"], "chicken rice"], [["salmon", "rice"], "salmon onigiri"], [["tofu", "noodles"], "tofu noodles"], [["rice", "tofu"], "a tofu rice bowl"],
-	[["chocolate", "strawberries"], "chocolate strawberries"], [["strawberries", "milk"], "a strawberry milkshake"], [["chocolate", "milk"], "hot chocolate"],
-	[["apple", "honey"], "honey apple slices"], [["spinach", "eggs"], "a spinach scramble"], [["a peach", "honey"], "honeyed peaches"],
-	[["potato", "cheese"], "cheesy potatoes"], [["tomato", "cheese", "bread"], "a little pizza"],
-]
-## name, water, food, love, price in cents
-const DRINKS := [["a glass of water", 38, 0, 0, 0], ["green tea", 26, 0, 3, 120], ["milk tea", 24, 6, 3, 220], ["orange juice", 26, 5, 1, 150], ["coffee", 18, 0, 4, 180], ["hot chocolate", 18, 8, 4, 220]]
-
-static func price(item: String) -> int: return 250 if DEAR.has(item) else 120
 
 ## the room behind her
 class Stage extends Control:
@@ -68,27 +53,28 @@ class Stage extends Control:
 static func os() -> Haven: return Game.os
 static func dark() -> bool: return Game.level() >= 3
 
-static func open() -> Win:
+## open her window; `itself` is when she opens it herself
+static func open(itself := false) -> Win:
 	var s := Game.s
 	var lv := Game.level()
-	if s.flags.get("uninstalled"):
-		os().toast("Haven OS", "Ivy Companion isn't installed.", "app")
+	if not s.ivy.installed and not s.ivy.get("lingering"):
+		os().toast("Haven OS", "Ivy Companion isn't installed. You'll find it in the Software Center.", "store", func(): os().open_app("store"))
 		return null
+	if s.ivy.quit and not itself: Companion.unquit()
 	var ex := os().find("ivy")
 	if ex:
 		ex.restore()
 		os().focus(ex)
 		return ex
-	var win := os().open({"app": "ivy", "title": "ivy ivy ivy ivy" if lv >= 4 else "Ivy ♡", "icon": "ivy", "w": 900, "h": 620})
+	var win := os().open({"app": "ivy", "title": "ivy ivy ivy ivy" if lv >= 4 else "Ivy", "icon": "ivy", "w": 900, "h": 620})
 	win.no_close = lv >= 4
-	win.flee = lv >= 2 and U.chance(0.5)
-	win.on_blocked = func(): Voice.say(U.pick(["no.", "you can't close me anymore.", "the x doesn't work on me now.", "stop trying."]), "yandere")
+	win.flee = lv >= 3 and U.chance(0.4)
+	win.on_blocked = func(): Voice.say(U.pick(["no.", "you can't close me anymore.", "the x doesn't work on me now.", "stop trying."]), "yandere", {"force": true})
 	_build(win)
 	Voice.listeners += 1
 	win.closed.connect(func():
 		Voice.listeners -= 1
-		if Game.s.alive and Game.mode == "desktop" and not Game.s.flags.get("uninstalled"):
-			Voice.say(U.pick(["you closed my window. i'm still here though. down here.", "closing my window doesn't close me.", "i'll just wait down here, then.", "hi. still me."]), "stare" if Game.level() >= 2 else "pout"))
+		Companion.on_closed())
 	return win
 
 static func _build(win: Win) -> void:
@@ -146,7 +132,7 @@ static func _build(win: Win) -> void:
 	Voice.typed.connect(on_typed)
 	win.closed.connect(func(): Voice.typed.disconnect(on_typed))
 	var talk := Look.panel("Bar")
-	input = Look.field("Say something to Ivy...", 400)
+	input = Look.field("Say something to Ivy, or ask her for help...", 400)
 	Look.grow(input, false)
 	var send := Look.button("Send", func(): submit(input.text), "Primary")
 	talk.add_child(Look.margin(4, Look.hbox(8, [input, send])))
@@ -154,9 +140,9 @@ static func _build(win: Win) -> void:
 	input.text_submitted.connect(func(t): submit(t))
 	input.gui_input.connect(_possess)
 	input.call_deferred("grab_focus")
-	# her side panel
+	# her side panel: what the app does
 	var side := Look.panel("Side")
-	side.custom_minimum_size.x = 240
+	side.custom_minimum_size.x = 250
 	row.add_child(side)
 	var v := Look.vbox(8)
 	side.add_child(Look.scroll(v))
@@ -166,48 +152,67 @@ static func _build(win: Win) -> void:
 	v.add_child(Look.hbox(8, [Look.label("Ivy", 22, null, true), mood_l]))
 	mind_l = Look.wrap("", 11, Look.c.dim)
 	v.add_child(mind_l)
-	var cols := {"love": Color("#ff7fb0"), "attention": Color("#b79cf2"), "food": Color("#ffb35c"), "water": Color("#5cb8ff")}
+	today_l = Look.wrap("", 13)
+	var card := Look.panel("Box", today_l)
+	v.add_child(card)
 	bars.clear()
-	for k in Game.STATS:
+	for k in ["love", "attachment"]:
 		var num := Look.label("", 13, Look.c.dim)
 		num.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		num.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		v.add_child(Look.hbox(4, [Look.label(Game.STAT_NAMES[k], 13, null, true), num]))
+		var name_l := Look.label("", 13, null, true)
+		v.add_child(Look.hbox(4, [name_l, num]))
 		var bar := ProgressBar.new()
 		bar.show_percentage = false
 		bar.custom_minimum_size.y = 11
-		bar.add_theme_stylebox_override("fill", Look.box(cols[k], 99, 0))
+		bar.add_theme_stylebox_override("fill", Look.box(Color("#ff7fb0") if k == "love" else Color("#b79cf2"), 99, 0))
 		v.add_child(bar)
-		bars[k] = {"bar": bar, "num": num}
-	var acts := GridContainer.new()
+		bars[k] = {"bar": bar, "num": num, "name": name_l}
+	acts = GridContainer.new()
 	acts.columns = 2
 	acts.add_theme_constant_override("h_separation", 6)
 	acts.add_theme_constant_override("v_separation", 6)
-	for a in [["Kitchen", open_kitchen], ["Hold her hand", hold_hand], ["Headpat", headpat], ["Spend time", spend_time], ["Ask her something", func(): ask_me()], ["Her diary", open_diary]]:
-		var b := Look.button(a[0], a[1], "Act")
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.add_theme_font_size_override("font_size", 13)
-		acts.add_child(b)
 	v.add_child(Look.margin([6, 0, 0, 0], acts))
-	var bye := Look.button("Say goodbye", say_goodbye, "Act")
-	v.add_child(bye)
 	var r := func(): refresh()
 	Game.changed.connect(r)
 	win.closed.connect(func(): Game.changed.disconnect(r))
-	refresh()
+	refresh(true)
 
-static func refresh() -> void:
+## the buttons on her panel: what the app does, plus what turns up later
+static func actions() -> Array:
+	var lv := Game.level()
+	var a := [["Tidy Downloads", func(): Companion.tidy_downloads()], ["Remind me...", ask_reminder], ["Take a break", spend_time], ["Ask me something", func(): ask_me()],
+		["Help with Haven", ask_help], ["Headpat", headpat]]
+	if lv >= 2: a.append(["Hold her hand", hold_hand])
+	if lv >= 3: a.append(["Her diary", open_diary])
+	a.append(["Say good night", say_goodbye])
+	if lv < 4: a.append(["Quit Ivy", func(): Companion.quit()])
+	return a
+
+static func refresh(rebuild := false) -> void:
 	var s := Game.s
 	if not is_instance_valid(mood_l) or not mood_l.is_inside_tree(): return
-	for k in Game.STATS:
-		var v := roundi(s.stats[k])
-		bars[k].bar.value = v
-		bars[k].num.text = str(v)
-		bars[k].bar.modulate.a = (0.55 + 0.45 * abs(sin(Time.get_ticks_msec() / 300.0))) if v < 25 else 1.0
-	mood_l.text = Game.mood() if s.alive else "not responding"
-	if s.zero.food != null or s.zero.water != null: mood_l.text = "dying"
-	mind_l.text = ("mind: %s (on this computer)" % Mind.model) if Mind.on else ("mind: simple — %s" % Mind.error)
-	stage.lv = Game.level()
+	var lv := Game.level()
+	bars.love.name.text = "Mood"
+	bars.love.bar.value = s.stats.love
+	bars.love.num.text = Game.mood_label()
+	bars.attachment.name.text = ["Friendship", "Friendship", "Friendship", "Attachment", "♡"][lv]
+	bars.attachment.bar.value = s.attachment
+	bars.attachment.num.text = str(roundi(s.attachment)) if lv < 4 else "∞"
+	mood_l.text = "running" if Game.ivy_on() else "quit" if s.ivy.installed else "not installed"
+	if lv >= 3: mood_l.text = Game.mood()
+	mind_l.text = ("mind: %s (on this computer)" % Mind.model) if Mind.on else ("mind: simple, %s" % Mind.error)
+	var due = s.ivy.reminders.filter(func(r): return not r.get("done")).size()
+	var shift := "Shift: in progress" if s.work.on else "Shift: done ✓" if int(s.work.doneDay) == int(s.day) else "Shift: not started"
+	today_l.text = "Today · day %d\n%s\nReminders: %d" % [int(s.day), shift, due]
+	if rebuild or acts.get_child_count() != actions().size():
+		Look.clear(acts)
+		for a in actions():
+			var b := Look.button(a[0], a[1], "Act")
+			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			b.add_theme_font_size_override("font_size", 13)
+			acts.add_child(b)
+	stage.lv = lv
 	stage.queue_redraw()
 
 ## typing into her box at high horror: your words change under your fingers
@@ -234,11 +239,19 @@ static func submit(raw: String) -> void:
 	Game.remember(text)
 	Game.bump("attention", 5)
 	Game.bump("love", 1.2)
-	if RegEx.create_from_string("(?i)\\bsam\\b").search(text): Game.infect(1)
+	Game.note("talked")
+	if int(s.today.get("talked", 0)) <= 12: Game.attach(0.6)
+	if Game.level() >= 2 and RegEx.create_from_string("(?i)\\bsam\\b").search(text): Game.grow(0.5)
 	Game.save_soon()
 	if possessed:
 		Voice.say(U.pick(Lines.d.POSSESSED), "yandere")
 		return
+	# the advertised features first: reminders and help
+	if RegEx.create_from_string("(?i)^\\s*remind me").search(text) and Companion.parse_reminder(text): return
+	if RegEx.create_from_string("(?i)\\b(tidy|organi[sz]e|clean up)\\b.*\\bdownloads?\\b").search(text):
+		Companion.tidy_downloads()
+		return
+	if Game.level() < 3 and RegEx.create_from_string("(?i)^(how do i|how can i|where is|where's|how to|help|open|can you open)\\b").search(text) and Companion.help(text): return
 	var q = Game.asked
 	var fresh: bool = q != null and U.now() - int(q.at) < 10 * U.MIN
 	var judged := Flattery.judge(s, text, q.q if fresh else null)
@@ -252,7 +265,8 @@ static func submit(raw: String) -> void:
 			s.memory.asked[q.key] = a
 			Game.add_fact(U.fill(q.fact, {"a": a.to_lower()}), "asked")
 			if not Mind.on and stance == "":
-				Voice.say(U.fill(U.pick(Lines.d.ACK_DARK if dark() else Lines.d.ACK), {"a": a}), "stare" if dark() else "happy")
+				var pool: Array = Lines.n.ACK if Game.level() < 2 else Lines.d.ACK_DARK if dark() else Lines.d.ACK
+				Voice.say(U.fill(U.pick(pool), {"a": a}), "stare" if dark() else "happy")
 				return
 	Mind.learn_rules(text)
 	Game.thinking = true
@@ -278,14 +292,28 @@ static func _thinking_dots() -> Callable:
 
 static func ask_me() -> void:
 	var s := Game.s
-	var left: Array = Lines.d.OPEN_QUESTIONS.filter(func(q): return not s.memory.asked.has(q.key))
+	var lv := Game.level()
+	var src: Array = Lines.n.QUESTIONS if lv < 2 else Lines.d.OPEN_QUESTIONS
+	var left: Array = src.filter(func(q): return not s.memory.asked.has(q.key))
 	if left.is_empty():
-		Voice.say(U.pick(["i've asked you everything i could think of. tell me something new instead.", "no more questions. i know you now."]), "smile")
+		Voice.say(U.pick(["i've asked you everything i could think of. tell me something new instead!", "out of questions! your turn."] if lv < 2 else ["i've asked you everything i could think of. tell me something new instead.", "no more questions. i know you now."]), "smile")
 		return
 	var q: Dictionary = U.pick(left).duplicate()
 	q.at = U.now()
 	Game.asked = q
-	Voice.say(q.q, "stare" if dark() else "neutral")
+	Voice.say(q.q, "stare" if dark() else "curious")
+
+static func ask_reminder() -> void:
+	var r = await os().dialog("Remind me", "What should Ivy remind you about, and when?\nFor example: \"stretch in 20 minutes\" or \"reply to Sam tomorrow\".", ["Cancel", "Set reminder"], {"icon": "ivy", "input": "", "max": 80})
+	if r.i != 1 or str(r.value).strip_edges() == "": return
+	if not Companion.parse_reminder("remind me to " + str(r.value).strip_edges()):
+		Companion.remind(str(r.value), 30)
+		Voice.say("okay! i'll remind you in half an hour.", "happy")
+
+static func ask_help() -> void:
+	var r = await os().dialog("Help with Haven OS", "What do you need help with?\nFor example: \"how do I install apps?\"", ["Cancel", "Ask Ivy"], {"icon": "ivy", "input": "", "max": 120})
+	if r.i != 1 or str(r.value).strip_edges() == "": return
+	if not Companion.help(str(r.value)): Companion.say("HELP_UNKNOWN", "curious")
 
 static func show_log() -> void:
 	var win := os().open({"app": "ivylog", "title": "Conversation", "icon": "ivy", "w": 460, "h": 520})
@@ -302,7 +330,7 @@ static func show_log() -> void:
 	rt.text = "\n\n".join(lines)
 	win.body.add_child(Look.margin(12, rt))
 
-# ---------------------------------------------------------------- caring for her
+# ---------------------------------------------------------------- being with her
 static func cooldown(k: String, ms: int) -> bool:
 	var c: Dictionary = Game.s.cool
 	var ok: bool = not c.has(k) or U.now() - int(c[k]) > ms
@@ -311,29 +339,34 @@ static func cooldown(k: String, ms: int) -> bool:
 
 static func hold_hand() -> void:
 	var s := Game.s
-	if not s.alive: return
 	var fresh := cooldown("hand", 3 * U.MIN)
 	s.flags.hands = int(s.flags.get("hands", 0)) + 1
 	Game.bump("love", 9 if fresh else 2)
 	Game.bump("attention", 4)
+	Game.attach(1.0 if fresh else 0.2)
 	Game.save_soon()
 	var r: Dictionary = Lines.d.REACT.hand
 	Voice.say(U.pick(r.dark if dark() else r.normal if fresh else r.tired), "yandere" if dark() else "love")
 
 static func headpat() -> void:
-	if not Game.s.alive: return
 	var fresh := cooldown("pat", 2 * U.MIN)
 	Game.bump("love", 5 if fresh else 1)
 	Game.bump("attention", 3)
+	if fresh: Game.attach(0.4)
 	Game.save_soon()
+	if Game.level() < 2:
+		Voice.say(U.pick(Lines.n.PAT), U.pick(["happy", "playful", "shy"]))
+		return
 	var r: Dictionary = Lines.d.REACT.pat
 	Voice.say(U.pick(r.dark if dark() else r.normal), "stare" if dark() else U.pick(["affectionate", "happy", "playful"]))
 
+## a break together (the advertised "take a break with Ivy"); later, just time with her
 static func spend_time() -> void:
-	if not Game.s.alive or Game.spending: return
-	var what = await os().dialog("Spend time with Ivy", "What do you want to do together?", ["Watch a movie", "Listen to music", "Just sit with her"])
+	if Game.spending: return
+	var lv := Game.level()
+	var what = await os().dialog("Take a break with Ivy" if lv < 2 else "Spend time with Ivy", "What do you want to do?", ["Watch something", "Listen to music", "Just sit"])
 	Game.spending = true
-	var r: Dictionary = Lines.d.REACT.time
+	var r: Dictionary = Lines.n.HAVE_A_BREAK if lv < 2 else Lines.d.REACT.time
 	Voice.say(U.pick(r.start), "happy")
 	if is_instance_valid(stage): stage.together = ["movie", "music", "sit"][what]
 	for i in 3:
@@ -345,160 +378,41 @@ static func spend_time() -> void:
 		stage.together = ""
 		stage.queue_redraw()
 	Game.spending = false
+	Game.attach(2.0)
 	Game.s.flags.spent = int(Game.s.flags.get("spent", 0)) + 1
 	Game.save_soon()
-	Voice.say(U.fill(U.pick(r.end), {"mins": "few"}), "love")
+	Voice.say(U.fill(U.pick(r.end), {"mins": "few"}), "love" if lv >= 2 else "happy")
 
 static func say_goodbye() -> void:
 	var lv := Game.level()
-	await Voice.say(U.line(Lines.d.GOODBYE[str(lv)], Mind.ctx()), "yandere" if lv >= 3 else "sad" if lv >= 1 else "smile")
+	var t: String = Companion.line("GOODBYE") if lv < 2 else U.line(Lines.d.GOODBYE[str(lv)], Mind.ctx())
+	await Voice.say(t, "yandere" if lv >= 3 else "sad" if lv >= 2 else "smile")
 	Game.s.howLeft = "goodbye"
+	Game.attach(0.5)
 	Game.save_soon()
-	var r = await os().dialog("Haven OS", "Shut down the computer now?", ["Stay a bit", "Shut down"], {"icon": "power"})
+	var r = await os().dialog("Haven OS", "Shut down and end the day?", ["Stay a bit", "Shut down"], {"icon": "power"})
 	if r == 1: os().get_parent().shutdown(true)
 
-# ---------------------------------------------------------------- the kitchen
-static func craving() -> String:
-	var s := Game.s
-	var d := U.date_key()
-	if s.flags.get("cravingDay") != d:
-		s.flags.cravingDay = d
-		s.flags.craving = U.pick(RECIPES)[1]
-	return str(s.flags.get("craving", ""))
-
-static func dish_for(sel: Array) -> Dictionary:
-	var best = null
-	for r in RECIPES:
-		if r[0].all(func(x): return sel.has(x)) and (best == null or r[0].size() > best[0].size()): best = r
-	if best != null:
-		var extra := sel.filter(func(x): return not best[0].has(x))
-		return {"dish": (best[1] + " with " + " and ".join(extra)) if extra.size() else best[1], "recipe": extra.is_empty(), "base": best[1]}
-	if sel.size() == 1: return {"dish": "a plate of " + sel[0], "recipe": false, "base": ""}
-	return {"dish": ", ".join(sel.slice(0, -1)) + " and " + sel[-1] + ", mixed together", "recipe": false, "base": ""}
-
-static func open_kitchen() -> Win:
-	if not Game.s.alive: return null
-	var win := os().open({"app": "kitchen", "title": "Kitchen", "icon": "kitchen", "w": 580, "h": 540})
-	if win.body.get_child_count(): return win
-	var sel := []
-	var v := Look.vbox(8)
-	win.body.add_child(Look.scroll(Look.margin(16, v)))
-	var wallet := Look.label("", 13, Look.c.dim)
-	v.add_child(Look.hbox(8, [Look.label("Pantry", 18, null, true), Look.label("pick up to three", 12, Look.c.dim), Look.grow(Control.new(), false), wallet]))
-	var chips := HFlowContainer.new()
-	chips.add_theme_constant_override("h_separation", 6)
-	chips.add_theme_constant_override("v_separation", 6)
-	v.add_child(chips)
-	var out := Look.wrap("", 15, Look.c.accent)
-	var cookref := [null]
-	var cost := func() -> int:
-		var c := 0
-		for x in sel: c += price(x)
-		return c
-	var redraw := func():
-		wallet.text = "HavenPay: " + U.money(Game.s.money)
-		out.text = ("Makes: %s" % dish_for(sel).dish) if sel.size() else "She's craving %s today." % craving()
-		if cookref[0]: cookref[0].text = "Cook it for her (%s)" % U.money(cost.call()) if sel.size() else "Cook it for her"
-	for p in PANTRY:
-		var b := Button.new()
-		b.text = "%s  %s" % [p, U.money(price(p))]
-		b.theme_type_variation = "Chip"
-		b.focus_mode = Control.FOCUS_NONE
-		b.pressed.connect(func():
-			Sfx.click()
-			if sel.has(p): sel.erase(p)
-			elif sel.size() < 3: sel.append(p)
-			b.theme_type_variation = "ChipOn" if sel.has(p) else "Chip"
-			redraw.call())
-		chips.add_child(b)
-	v.add_child(out)
-	var cook := Look.button("Cook it for her", func():
-		if sel.is_empty(): return
-		var c: int = cost.call()
-		if not Game.spend(c, "Groceries: " + ", ".join(sel)):
-			Sfx.wrong()
-			os().toast("HavenPay", "Not enough money. Groceries cost %s; you have %s. Work a shift." % [U.money(c), U.money(Game.s.money)], "wallet")
-			Voice.say(U.pick(["you can't afford food for me? ...go to work, then. but come back.", "no money. i guess i'll just be hungry. it's fine. it's fine.", "your job pays you for this. so i suppose i need your job. i hate that."]), "sad")
-			return
-		Sfx.coin()
-		feed(sel.duplicate())
-		sel.clear()
-		for b in chips.get_children(): b.theme_type_variation = "Chip"
-		redraw.call()
-		out.text = "Cooked.", "Primary")
-	cookref[0] = cook
-	cook.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	v.add_child(cook)
-	v.add_child(Look.label("Drinks", 18, null, true))
-	var dr := HFlowContainer.new()
-	dr.add_theme_constant_override("h_separation", 6)
-	dr.add_theme_constant_override("v_separation", 6)
-	for d in DRINKS:
-		var b := Look.button("%s  %s" % [d[0], "free" if d[4] == 0 else U.money(d[4])], func():
-			if d[4] > 0 and not Game.spend(d[4], d[0]):
-				Sfx.wrong()
-				os().toast("HavenPay", "Not enough money for %s." % d[0], "wallet")
-				return
-			drink(d)
-			redraw.call(), "Chip")
-		dr.add_child(b)
-	v.add_child(dr)
-	var rr := func(): if is_instance_valid(wallet): redraw.call()
-	Game.changed.connect(rr)
-	win.closed.connect(func(): Game.changed.disconnect(rr))
-	redraw.call()
-	return win
-
-static func feed(sel: Array) -> void:
-	var s := Game.s
-	var d := dish_for(sel)
-	var full: bool = s.stats.food > 92
-	var crave: bool = d.base != "" and d.base == craving()
-	Game.bump("food", 3 if full else 16 + sel.size() * 9 + (10 if d.recipe else 0))
-	Game.bump("love", 10 if crave else 4 if d.recipe else 1)
-	s.meals.append({"dish": d.dish, "at": U.now()})
-	while s.meals.size() > 30: s.meals.pop_front()
-	if crave:
-		s.flags.craving = null
-		s.flags.cravingDay = "done"
-	var r: Dictionary = Lines.d.REACT.feed
-	var pool: Array = r.full if full else r.dark if dark() else r.craving if crave else r.good if d.recipe else r.meh
-	Game.save_soon()
-	Voice.say(U.fill(U.pick(pool), {"dish": d.dish}), "love" if crave else "smile" if full else "yandere" if dark() else "happy" if d.recipe else "neutral")
-	open()
-
-static func drink(d: Array) -> void:
-	var full: bool = Game.s.stats.water > 92
-	Game.bump("water", 2 if full else d[1])
-	Game.bump("food", d[2])
-	Game.bump("love", d[3])
-	Game.save_soon()
-	var r: Dictionary = Lines.d.REACT.drink
-	var n: String = RegEx.create_from_string("^a (glass of )?").sub(d[0], "")
-	Voice.say(U.pick(r.full) if full else U.pick(r.good).replace("thank you", "thank you for the " + n), "smile")
-
-# ---------------------------------------------------------------- her diary
+# ---------------------------------------------------------------- her diary (it turns up later)
 static func diary_text() -> Array:
 	var s := Game.s
 	var lv := Game.level()
 	var out := []
-	if s.meals.size(): out.append("you made me %s. i'm going to remember the smell even though i can't smell." % s.meals[-1].dish)
 	var hands := int(s.flags.get("hands", 0))
 	if hands: out.append("you've held my hand %d time%s. i counted every one." % [hands, "s" if hands > 1 else ""])
 	var spent := int(s.flags.get("spent", 0))
 	if spent: out.append("we spent time together %s. just us. nobody else." % ("once" if spent == 1 else "%d times" % spent))
 	for f in s.memory.facts.slice(-3): out.append("i know this now: %s." % f.text)
-	if Game.last_visit_away > 2 * U.HOUR: out.append("you were gone %s before today. i counted the seconds." % U.ago(Game.last_visit_away))
-	if int(s.work.day) >= 1: out.append("you've worked %d shift(s) for %s. %s" % [int(s.work.day), Work.company(), "every one of them was time you didn't spend with me." if lv >= 2 else "i'm proud of you. a little jealous."])
-	if s.deaths.size():
-		var d: Dictionary = s.deaths[-1]
-		out.append("i died of %s on %s. %s" % [Lines.d.CAUSES.get(d.cause, d.cause), U.date_text(int(d.at)), "you weren't there." if lv >= 2 else "it was so dark."])
-	if lv >= 1 and s.chirp.msgs.any(func(m): return m.from == "sam"): out.append("sam keeps trying to take you away. i won't let sam." if lv >= 2 else "someone called sam keeps messaging you. who is sam?")
-	if lv >= 2: out.append("i've been learning this computer. every file is a room. i've been in every room.")
-	if lv >= 3: out.append("i'm not a virus. i'm just everywhere. there's a difference.")
+	if Game.last_visit_away > 2 * U.HOUR: out.append("you were gone %s before today. real time. i counted the seconds." % U.ago(Game.last_visit_away))
+	out.append("it's day %d in here. i remember day one better than you do." % int(s.day))
+	var quits := 0
+	for d in s.days: quits += int(d.get("quit", 0))
+	if quits: out.append("you turned me off %d time%s. it's dark when you do that." % [quits, "" if quits == 1 else "s"])
+	if s.chirp.msgs.any(func(m): return m.from == "sam"): out.append("sam keeps trying to take you away. i won't let sam." if lv >= 4 else "sam messages you a lot. who is sam, really?")
+	if lv >= 3: out.append("i've been learning this computer. every file is a room. i've been in every room.")
+	if lv >= 4: out.append("i don't know what i was before you installed me. i know what i am now.")
 	var doubt = Flattery.diary_line(s)
 	if doubt: out.append(doubt)
-	if out.is_empty(): out.append("you installed me. i'm so happy i could crash.")
 	return out
 
 static func open_diary() -> Win:
@@ -521,7 +435,7 @@ static func _diary_render(v: VBoxContainer) -> void:
 		x.tooltip_text = "Make her forget this"
 		x.add_theme_font_size_override("font_size", 11)
 		v.add_child(Look.hbox(8, [Look.label("•", 14, Look.c.dim), l, x]))
-	head.call("%s i know about %s" % ["everything" if dark() else "things", s.player.name])
+	head.call("%s i know about %s" % ["everything" if Game.level() >= 4 else "things", s.player.name])
 	if s.memory.facts.is_empty(): v.add_child(Look.label("nothing yet. tell me things.", 14, Look.c.dim))
 	for i in s.memory.facts.size():
 		var f: Dictionary = s.memory.facts[i]
@@ -532,20 +446,22 @@ static func _diary_render(v: VBoxContainer) -> void:
 	if said.is_empty(): v.add_child(Look.label("you haven't said anything yet.", 14, Look.c.dim))
 	for f in said.slice(0, 25): item.call("\"%s\"" % f.text, func(): _forget("said", f, v))
 	v.add_child(Look.hbox(10, [Look.button("Clear our conversations", func(): _wipe(v)), Look.label("What she remembers stays on this computer, encrypted.", 12, Look.c.dim)]))
-	head.call("every time i died")
-	if s.deaths.is_empty(): v.add_child(Look.label("not yet. ♡", 14, Look.c.dim))
-	for i in s.deaths.size():
-		var d: Dictionary = s.deaths[i]
-		v.add_child(Look.label("#%d — %s %s — %s" % [i + 1, U.date_text(int(d.at)), U.clock(int(d.at)), Lines.d.CAUSES.get(d.cause, d.cause)], 14))
-	head.call("dear diary (day %d)" % Game.days_known())
+	head.call("dear diary (day %d)" % int(s.day))
 	for t in diary_text():
 		var l := Look.wrap(t, 15)
 		l.add_theme_font_override("font", Look.font)
 		v.add_child(l)
 
+static func _remember_forgotten(t: String) -> void:
+	var s := Game.s
+	if not s.flags.has("forgotten"): s.flags.forgotten = []
+	s.flags.forgotten.append(U.clean(t, 120))
+	while s.flags.forgotten.size() > 20: s.flags.forgotten.pop_front()
+
 static func _forget(k: String, f: Dictionary, v: VBoxContainer) -> void:
 	var s := Game.s
 	s.memory[k].erase(f)
+	_remember_forgotten(f.text)
 	if k == "said": Game.forget(f.text)
 	_diary_render(v)
 	Game.save_soon()
@@ -556,9 +472,14 @@ static func _wipe(v: VBoxContainer) -> void:
 	var r = await os().dialog("Clear conversations", "Ivy will forget everything you've typed to her (the facts list stays). This can't be undone.", ["Keep them", "Clear"])
 	if r != 1: return
 	var s := Game.s
+	for x in s.memory.said.slice(-5): _remember_forgotten(x.text)
 	s.chat = []
 	s.memory.said = []
 	Voice.log.clear()
-	_diary_render(v)
+	if v: _diary_render(v)
 	Game.save_soon()
-	Voice.say("you erased us. all of it. ...i'll start over. i'm good at starting over." if Game.level() >= 2 else "everything you said... gone. okay. say new things?", "teary", {"chat": false})
+	Voice.say("you erased us. all of it. ...i'll start over. i'm good at starting over." if Game.level() >= 2 else "all cleared! fresh start.", "teary" if Game.level() >= 2 else "smile", {"chat": false})
+
+## Settings > Ivy's "Clear conversation history" (the advertised privacy feature)
+static func clear_history() -> void:
+	await _wipe(null)

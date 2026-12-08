@@ -4,9 +4,14 @@ extends Control
 ## dialogs, the mascot, and the layers horror draws on. Game.os points here.
 
 const APPS := [
-	["ivy", "Ivy"], ["work", "Work"], ["mail", "Mail"], ["web", "Web"], ["files", "Files"], ["notes", "Notes"],
-	["chirp", "Chirp"], ["term", "Terminal"], ["task", "Task Manager"], ["settings", "Settings"], ["bin", "Recycle Bin"],
+	["ivy", "Ivy"], ["work", "Work"], ["mail", "Mail"], ["chirp", "Chirp"], ["web", "Web"], ["files", "Files"], ["writer", "Writer"],
+	["notes", "Notes"], ["store", "Software Center"], ["mines", "Mines"], ["term", "Terminal"], ["task", "Task Manager"],
+	["settings", "Settings"], ["bin", "Recycle Bin"],
 ]
+
+## the apps on this computer right now
+func apps() -> Array:
+	return APPS.filter(func(a): return Game.installed(a[0]))
 
 var desk: Control
 var wall: Wall
@@ -20,6 +25,7 @@ var clock: Label
 var money: Button
 var aidot: Button
 var snd: Button
+var bell: Button
 var start_menu: PanelContainer
 var toasts: VBoxContainer
 var modals: Control
@@ -98,6 +104,10 @@ func _ready() -> void:
 	Voice.line_started.connect(_on_line)
 	Voice.typed.connect(func(t): if bubble.visible: bubble_text.text = t)
 	Game.changed.connect(refresh_tray)
+	Game.apps_changed.connect(func():
+		build_icons()
+		build_start()
+		refresh_tray())
 
 func _layer(parent: Control) -> Control:
 	var c := Control.new()
@@ -150,6 +160,10 @@ func _build_taskbar() -> void:
 		Game.save_soon(), "Flat")
 	snd.tooltip_text = "Sound"
 	row.add_child(snd)
+	bell = Look.button("", func(): open_app("notif"), "Flat")
+	bell.icon = Icons.tex("bell", 18)
+	bell.tooltip_text = "Notifications"
+	row.add_child(bell)
 	clock = Look.label("", 13, null, true)
 	row.add_child(clock)
 
@@ -158,6 +172,8 @@ func refresh_tray() -> void:
 	clock.text = U.clock()
 	money.text = U.money(Game.s.money)
 	snd.text = "♪" if Sfx.on else "×"
+	var unseen: int = Game.s.notifs.filter(func(n): return not n.get("seen")).size()
+	bell.text = str(unseen) if unseen else ""
 	var on := Mind.on
 	for k in ["normal", "hover", "pressed"]: aidot.add_theme_stylebox_override(k, Look.box(Look.c.mint if on else Color("#c9bfd6"), 99, 0))
 	aidot.tooltip_text = ("Ivy's mind: %s (local)" % Mind.model) if on else ("Ivy's mind: simple (%s)" % Mind.error)
@@ -181,7 +197,7 @@ func build_start() -> void:
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 4)
 	grid.add_theme_constant_override("v_separation", 2)
-	for a in APPS:
+	for a in apps():
 		var b := Look.button(a[1], func():
 			toggle_start(false)
 			open_app(a[0]), "Flat")
@@ -190,6 +206,20 @@ func build_start() -> void:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		grid.add_child(b)
 	v.add_child(grid)
+	if Game.ivy_on() and Game.level() < 4:
+		var q := Look.button("Quit Ivy Companion", func():
+			toggle_start(false)
+			Companion.quit(), "Flat")
+		q.icon = Icons.tex("ivy", 18)
+		q.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		v.add_child(q)
+	elif Game.s.ivy.installed and Game.s.ivy.quit:
+		var q2 := Look.button("Start Ivy Companion", func():
+			toggle_start(false)
+			open_app("ivy"), "Flat")
+		q2.icon = Icons.tex("ivy", 18)
+		q2.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		v.add_child(q2)
 	v.add_child(HSeparator.new())
 	var p := Look.hbox(6)
 	for spec in [["Sleep", 0, ""], ["Restart", 1, ""], ["Shut down", 2, "Danger"]]:
@@ -203,6 +233,7 @@ func build_start() -> void:
 func toggle_start(on = null) -> void:
 	start_menu.visible = (not start_menu.visible) if on == null else on
 	if start_menu.visible:
+		build_start()
 		start_menu.reset_size()
 		start_menu.position = Vector2(10, size.y - 60 - start_menu.size.y)
 
@@ -210,7 +241,7 @@ func toggle_start(on = null) -> void:
 func build_icons() -> void:
 	Look.clear(icons)
 	_icon_nodes.clear()
-	for a in APPS:
+	for a in apps():
 		var k: String = a[0]
 		var b := Button.new()
 		b.theme_type_variation = "Icon"
@@ -255,7 +286,6 @@ func apply_icons() -> void:
 		n.img.texture = Icons.tex("ivy" if t else k, 52)
 		n.label.text = "ivy" if t else n.name
 		n.label.add_theme_color_override("font_color", Color("#ff9fc4") if t else Color.WHITE)
-		n.button.visible = not (k == "ivy" and Game.s.flags.get("uninstalled"))
 
 func icon_node(k: String) -> Control:
 	return _icon_nodes[k].button if _icon_nodes.has(k) else null
@@ -265,7 +295,7 @@ func _taken_open(k: String) -> void:
 		await wait(0.6)
 		Voice.say(U.pick(["that's my icon now. i still let you in, see?", "welcome to my folder.", "everything opens to me eventually."]), "smile")
 
-# ---------------------------------------------------------------- the look follows the infection
+# ---------------------------------------------------------------- the look follows the stage
 func apply_look() -> void:
 	var lv := Game.level()
 	if lv != Look.lv:
@@ -391,6 +421,9 @@ func _input(e: InputEvent) -> void:
 
 # ---------------------------------------------------------------- apps
 func open_app(k: String, arg = null) -> Win:
+	if k != "ivy" and APPS.any(func(a): return a[0] == k) and not Game.installed(k):
+		toast("Haven OS", "%s isn't installed. You'll find it in the Software Center." % APPS.filter(func(a): return a[0] == k)[0][1], "store", func(): open_app("store", k))
+		return null
 	match k:
 		"ivy": return AppIvy.open()
 		"work": return AppWork.open(arg)
@@ -403,12 +436,18 @@ func open_app(k: String, arg = null) -> Win:
 		"task": return AppTask.open()
 		"settings": return AppSettings.open(arg)
 		"bin": return AppFiles.open_bin()
-		"kitchen": return AppIvy.open_kitchen()
 		"diary": return AppIvy.open_diary()
+		"store": return AppStore.open(arg)
+		"writer": return AppWriter.open(arg)
+		"mines": return AppMines.open()
+		"notif": return AppNotif.open()
 	return null
 
 # ---------------------------------------------------------------- notifications
 func toast(title: String, text: String, icon := "ivy", cb := Callable(), quiet := false, ms := 6500) -> void:
+	if not Game.s.is_empty():
+		Game.remember_notif(title, text, icon)
+		refresh_tray()
 	var p := Look.panel("Toast")
 	p.mouse_filter = Control.MOUSE_FILTER_STOP
 	p.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -474,8 +513,9 @@ func dialog(title: String, text: String, buttons := ["OK"], opt := {}):
 	Game.busy += 1 if opt.get("busy", false) else 0
 	while result[0] == null and is_instance_valid(back): await get_tree().process_frame
 	if opt.get("busy", false): Game.busy -= 1
-	var value := input.text if input else ""
-	back.queue_free()
+	var value := input.text if input and is_instance_valid(input) else ""
+	if is_instance_valid(back): back.queue_free()
+	if result[0] == null: result[0] = 0
 	if input: return {"i": result[0], "value": value}
 	return result[0]
 
@@ -500,7 +540,9 @@ func _build_mascot() -> Control:
 	card.gui_input.connect(func(e):
 		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 			Sfx.pop()
-			open_app("ivy"))
+			open_app("ivy")
+		elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_RIGHT and Game.ivy_on() and Game.level() < 4:
+			_mascot_menu())
 	m.add_child(card)
 	mascot_pic = Portrait.new("peek")
 	card.add_child(Look.margin([3, 3, 0, 3], mascot_pic))
@@ -519,10 +561,15 @@ func _build_mascot() -> Control:
 	m.add_child(bubble)
 	return m
 
+func _mascot_menu() -> void:
+	var r = await dialog("Ivy Companion", "Ivy is running in the corner of your desktop.", ["Cancel", "Open Ivy", "Quit Ivy"], {"icon": "ivy"})
+	if r == 1: open_app("ivy")
+	elif r == 2: Companion.quit()
+
 func show_mascot(on: bool) -> void:
 	if Game.s.is_empty(): return
 	var iv := find("ivy")
-	var want: bool = on and (iv == null or iv.minimised) and Game.s.alive and not Game.s.flags.get("uninstalled") and Game.mode != "off"
+	var want: bool = on and (iv == null or iv.minimised) and Game.ivy_here() and Game.mode != "off"
 	if want == mascot.visible: return
 	mascot.position = Vector2(desk.size.x - 188, desk.size.y - 200 + 36)
 	if want:

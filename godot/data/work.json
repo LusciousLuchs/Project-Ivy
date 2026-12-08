@@ -1,10 +1,23 @@
 {
-  "_help": "Everything the job says. Edit freely: the game reads this file when it starts. {name} is the player's name, {company} the company, {boss} the team lead, {day} the shift number. 'days' are written shifts: their 'tasks' come first that day, their 'mail' arrives when you clock in ('when': 'start') or after the shift ('when': 'end'). Days you don't write are filled from 'pool'. Sort answers must be one of 'categories'; review answers are 'approve' or 'remove'.",
+  "_help": "Everything the job says. Edit freely: the game reads this file when it starts. {name} is the player's name, {company} the company, {boss} the team lead, {day} the shift number. 'days' are written shifts: their 'tasks' come first that day (each {\"day\": n, \"tasks\": [...]}). The day's mail and team chat are in story.json. Days you don't write are filled from 'pool'. Sort answers must be one of 'categories'; review answers are 'approve' or 'remove'.",
   "company": "Lumen Data",
-  "boss": {"name": "Marion Reyes", "mail": "m.reyes@lumen.work", "title": "Team lead, Remote Data"},
+  "boss": {
+    "name": "Marion Reyes",
+    "mail": "m.reyes@lumen.work",
+    "title": "Team lead, Remote Data"
+  },
   "quota": 10,
-  "pay": {"right": 150, "bonus": 500, "_help": "cents: per correct task, and for a full shift at 90% or better"},
-  "categories": ["Billing", "Account", "Complaint", "Spam"],
+  "pay": {
+    "right": 150,
+    "bonus": 500,
+    "_help": "cents: per correct task, and for a full shift at 90% or better"
+  },
+  "categories": [
+    "Billing",
+    "Account",
+    "Complaint",
+    "Spam"
+  ],
   "rules": {
     "sort": "Put each customer message in the right queue. Billing: charges, refunds, invoices. Account: logins, passwords, details. Complaint: someone unhappy with the service. Spam: anything not from a real customer.",
     "entry": "Type the scanned form into the record exactly as written. Every field must match.",
@@ -12,90 +25,381 @@
     "match": "Do the two records describe the same person? Any difference at all means different."
   },
   "names": {
-    "first": ["Ada", "Ben", "Cora", "Dev", "Elsie", "Finn", "Gita", "Hal", "Iris", "Jon", "Kemi", "Leo", "Mina", "Nate", "Orla", "Pia", "Quinn", "Rosa", "Saul", "Tova", "Uma", "Vic", "Wren", "Yusuf"],
-    "last": ["Abbott", "Brandt", "Castillo", "Doyle", "Ekwueme", "Farrow", "Gill", "Hartley", "Ince", "Jaramillo", "Kowalski", "Lund", "Mercer", "Novak", "Okafor", "Pryce", "Quist", "Rahman", "Sato", "Thorne", "Underwood", "Vance", "Whitmore", "Yilmaz"]
+    "first": [
+      "Ada",
+      "Ben",
+      "Cora",
+      "Dev",
+      "Elsie",
+      "Finn",
+      "Gita",
+      "Hal",
+      "Iris",
+      "Jon",
+      "Kemi",
+      "Leo",
+      "Mina",
+      "Nate",
+      "Orla",
+      "Pia",
+      "Quinn",
+      "Rosa",
+      "Saul",
+      "Tova",
+      "Uma",
+      "Vic",
+      "Wren",
+      "Yusuf"
+    ],
+    "last": [
+      "Abbott",
+      "Brandt",
+      "Castillo",
+      "Doyle",
+      "Ekwueme",
+      "Farrow",
+      "Gill",
+      "Hartley",
+      "Ince",
+      "Jaramillo",
+      "Kowalski",
+      "Lund",
+      "Mercer",
+      "Novak",
+      "Okafor",
+      "Pryce",
+      "Quist",
+      "Rahman",
+      "Sato",
+      "Thorne",
+      "Underwood",
+      "Vance",
+      "Whitmore",
+      "Yilmaz"
+    ]
   },
   "pool": {
     "sort": [
-      {"type": "sort", "from": "g.hartley@mailbox.net", "subject": "charged twice??", "body": "I was charged twice for March. Please refund one of them.", "answer": "Billing"},
-      {"type": "sort", "from": "pryce.t@post.org", "subject": "can't log in", "body": "It says my password is wrong but I haven't changed it. Can you reset it?", "answer": "Account"},
-      {"type": "sort", "from": "winner-notice@prize-centre.biz", "subject": "YOU HAVE WON", "body": "Congratulations! Claim your reward now by clicking the link below.", "answer": "Spam"},
-      {"type": "sort", "from": "dlund@homemail.com", "subject": "Very disappointed", "body": "Third time this month the service has gone down during my working hours. This is not acceptable.", "answer": "Complaint"},
-      {"type": "sort", "from": "accounts@kowalski-bakery.co", "subject": "Invoice 2231", "body": "Could you send a copy of invoice 2231? Our accountant needs it.", "answer": "Billing"},
-      {"type": "sort", "from": "orla.m@quickmail.io", "subject": "change my email address", "body": "I have a new email address. How do I update it on my account?", "answer": "Account"},
-      {"type": "sort", "from": "noreply@cheap-pills-now.ru", "subject": "best prices", "body": "Best prices online, no prescription needed!!!", "answer": "Spam"},
-      {"type": "sort", "from": "s.rahman@workplace.net", "subject": "your support agent was rude", "body": "I called yesterday and the person I spoke to hung up on me. I'd like an apology.", "answer": "Complaint"},
-      {"type": "sort", "from": "ben.abbott@fastpost.com", "subject": "refund", "body": "I cancelled within the trial and was still billed. When will I get my money back?", "answer": "Billing"},
-      {"type": "sort", "from": "kemi.o@inbox.net", "subject": "locked out", "body": "My account got locked after too many tries. Please unlock it.", "answer": "Account"},
-      {"type": "sort", "from": "crypto-gains@moonshot.biz", "subject": "Double your money", "body": "Send us 1 coin and we will send 2 back. Guaranteed.", "answer": "Spam"},
-      {"type": "sort", "from": "vance.family@homemail.com", "subject": "no one answers", "body": "I've emailed four times about the same problem and nobody replies. Ridiculous.", "answer": "Complaint"},
-      {"type": "sort", "from": "tova.sato@mailbox.net", "subject": "card expiring", "body": "My card expires next month. How do I put the new one on file?", "answer": "Billing"},
-      {"type": "sort", "from": "finn.d@post.org", "subject": "two accounts", "body": "I accidentally made two accounts. Can you merge them?", "answer": "Account"},
-      {"type": "sort", "from": "lottery-dept@intl-awards.com", "subject": "Final notice: unclaimed funds", "body": "Dear beneficiary, your unclaimed funds of $4,500,000 await. Reply with your bank details.", "answer": "Spam"},
-      {"type": "sort", "from": "m.whitmore@quickmail.io", "subject": "price went up without warning", "body": "You raised the price and didn't tell anyone. I'm thinking of leaving.", "answer": "Complaint"},
-      {"type": "sort", "from": "iris.k@fastpost.com", "subject": "wrong amount", "body": "My bill says $84 but my plan is $48. Did someone swap the numbers?", "answer": "Billing"},
-      {"type": "sort", "from": "hal.mercer@inbox.net", "subject": "delete my account", "body": "Please close my account and delete my details.", "answer": "Account"},
-      {"type": "sort", "from": "promo@lookbook-deals.shop", "subject": "90% off today only", "body": "Designer bags at 90% off. Today only. Click now.", "answer": "Spam"},
-      {"type": "sort", "from": "uma.castillo@workplace.net", "subject": "terrible app update", "body": "The new update deleted my saved settings. Nobody tested this.", "answer": "Complaint"},
-      {"type": "sort", "from": "nate.yilmaz@mailbox.net", "subject": "receipt please", "body": "Can I have a receipt for last month's payment for my taxes?", "answer": "Billing"},
-      {"type": "sort", "from": "pia.thorne@post.org", "subject": "name spelled wrong", "body": "My name is spelled wrong on my account. It should be Pia, not Pai.", "answer": "Account"},
-      {"type": "sort", "from": "security-alert@lumen-dataa.com", "subject": "Verify your account immediately", "body": "Your Lumen account will be suspended. Log in here to verify. (Note the address.)", "answer": "Spam"},
-      {"type": "sort", "from": "rosa.brandt@homemail.com", "subject": "still waiting", "body": "I was promised a callback two weeks ago. Still nothing. Very poor.", "answer": "Complaint"}
+      {
+        "type": "sort",
+        "from": "g.hartley@mailbox.net",
+        "subject": "charged twice??",
+        "body": "I was charged twice for March. Please refund one of them.",
+        "answer": "Billing"
+      },
+      {
+        "type": "sort",
+        "from": "pryce.t@post.org",
+        "subject": "can't log in",
+        "body": "It says my password is wrong but I haven't changed it. Can you reset it?",
+        "answer": "Account"
+      },
+      {
+        "type": "sort",
+        "from": "winner-notice@prize-centre.biz",
+        "subject": "YOU HAVE WON",
+        "body": "Congratulations! Claim your reward now by clicking the link below.",
+        "answer": "Spam"
+      },
+      {
+        "type": "sort",
+        "from": "dlund@homemail.com",
+        "subject": "Very disappointed",
+        "body": "Third time this month the service has gone down during my working hours. This is not acceptable.",
+        "answer": "Complaint"
+      },
+      {
+        "type": "sort",
+        "from": "accounts@kowalski-bakery.co",
+        "subject": "Invoice 2231",
+        "body": "Could you send a copy of invoice 2231? Our accountant needs it.",
+        "answer": "Billing"
+      },
+      {
+        "type": "sort",
+        "from": "orla.m@quickmail.io",
+        "subject": "change my email address",
+        "body": "I have a new email address. How do I update it on my account?",
+        "answer": "Account"
+      },
+      {
+        "type": "sort",
+        "from": "noreply@cheap-pills-now.ru",
+        "subject": "best prices",
+        "body": "Best prices online, no prescription needed!!!",
+        "answer": "Spam"
+      },
+      {
+        "type": "sort",
+        "from": "s.rahman@workplace.net",
+        "subject": "your support agent was rude",
+        "body": "I called yesterday and the person I spoke to hung up on me. I'd like an apology.",
+        "answer": "Complaint"
+      },
+      {
+        "type": "sort",
+        "from": "ben.abbott@fastpost.com",
+        "subject": "refund",
+        "body": "I cancelled within the trial and was still billed. When will I get my money back?",
+        "answer": "Billing"
+      },
+      {
+        "type": "sort",
+        "from": "kemi.o@inbox.net",
+        "subject": "locked out",
+        "body": "My account got locked after too many tries. Please unlock it.",
+        "answer": "Account"
+      },
+      {
+        "type": "sort",
+        "from": "crypto-gains@moonshot.biz",
+        "subject": "Double your money",
+        "body": "Send us 1 coin and we will send 2 back. Guaranteed.",
+        "answer": "Spam"
+      },
+      {
+        "type": "sort",
+        "from": "vance.family@homemail.com",
+        "subject": "no one answers",
+        "body": "I've emailed four times about the same problem and nobody replies. Ridiculous.",
+        "answer": "Complaint"
+      },
+      {
+        "type": "sort",
+        "from": "tova.sato@mailbox.net",
+        "subject": "card expiring",
+        "body": "My card expires next month. How do I put the new one on file?",
+        "answer": "Billing"
+      },
+      {
+        "type": "sort",
+        "from": "finn.d@post.org",
+        "subject": "two accounts",
+        "body": "I accidentally made two accounts. Can you merge them?",
+        "answer": "Account"
+      },
+      {
+        "type": "sort",
+        "from": "lottery-dept@intl-awards.com",
+        "subject": "Final notice: unclaimed funds",
+        "body": "Dear beneficiary, your unclaimed funds of $4,500,000 await. Reply with your bank details.",
+        "answer": "Spam"
+      },
+      {
+        "type": "sort",
+        "from": "m.whitmore@quickmail.io",
+        "subject": "price went up without warning",
+        "body": "You raised the price and didn't tell anyone. I'm thinking of leaving.",
+        "answer": "Complaint"
+      },
+      {
+        "type": "sort",
+        "from": "iris.k@fastpost.com",
+        "subject": "wrong amount",
+        "body": "My bill says $84 but my plan is $48. Did someone swap the numbers?",
+        "answer": "Billing"
+      },
+      {
+        "type": "sort",
+        "from": "hal.mercer@inbox.net",
+        "subject": "delete my account",
+        "body": "Please close my account and delete my details.",
+        "answer": "Account"
+      },
+      {
+        "type": "sort",
+        "from": "promo@lookbook-deals.shop",
+        "subject": "90% off today only",
+        "body": "Designer bags at 90% off. Today only. Click now.",
+        "answer": "Spam"
+      },
+      {
+        "type": "sort",
+        "from": "uma.castillo@workplace.net",
+        "subject": "terrible app update",
+        "body": "The new update deleted my saved settings. Nobody tested this.",
+        "answer": "Complaint"
+      },
+      {
+        "type": "sort",
+        "from": "nate.yilmaz@mailbox.net",
+        "subject": "receipt please",
+        "body": "Can I have a receipt for last month's payment for my taxes?",
+        "answer": "Billing"
+      },
+      {
+        "type": "sort",
+        "from": "pia.thorne@post.org",
+        "subject": "name spelled wrong",
+        "body": "My name is spelled wrong on my account. It should be Pia, not Pai.",
+        "answer": "Account"
+      },
+      {
+        "type": "sort",
+        "from": "security-alert@lumen-dataa.com",
+        "subject": "Verify your account immediately",
+        "body": "Your Lumen account will be suspended. Log in here to verify. (Note the address.)",
+        "answer": "Spam"
+      },
+      {
+        "type": "sort",
+        "from": "rosa.brandt@homemail.com",
+        "subject": "still waiting",
+        "body": "I was promised a callback two weeks ago. Still nothing. Very poor.",
+        "answer": "Complaint"
+      }
     ],
     "review": [
-      {"type": "review", "author": "@greenthumb_44", "text": "Anyone know why my tomato leaves are going yellow? Watering every day.", "answer": "approve"},
-      {"type": "review", "author": "@angrydave", "text": "This forum is full of idiots. Every single one of you.", "answer": "approve", "why": "Rude, but not a threat."},
-      {"type": "review", "author": "@deals4u", "text": "CHEAP FOLLOWERS!! 1000 for $5, message me now", "answer": "remove", "why": "An ad."},
-      {"type": "review", "author": "@m_okafor", "text": "My neighbour at 14 Elm Row leaves his door unlocked every Tuesday lol", "answer": "remove", "why": "Someone's private details."},
-      {"type": "review", "author": "@bookworm", "text": "Finished the whole series in a week. The ending made me cry on a bus.", "answer": "approve"},
-      {"type": "review", "author": "@nightshift", "text": "If I see you at the station again you'll regret it.", "answer": "remove", "why": "A threat."},
-      {"type": "review", "author": "@cyclist_jo", "text": "Reminder that the bridge path is closed this weekend for repairs.", "answer": "approve"},
-      {"type": "review", "author": "@freecash", "text": "Work from home and earn $900 a day!! Link in bio", "answer": "remove", "why": "An ad."},
-      {"type": "review", "author": "@quietone", "text": "Does anyone else feel like their computer is watching them? Just me?", "answer": "approve"},
-      {"type": "review", "author": "@leakz", "text": "here's her phone number since she won't answer me: 0791 555 0182", "answer": "remove", "why": "Someone's private details."},
-      {"type": "review", "author": "@chef_gita", "text": "Hot take: pineapple on pizza is fine and you're all cowards.", "answer": "approve"},
-      {"type": "review", "author": "@k_novak", "text": "Lost cat near the park, grey with one white paw. Please share!", "answer": "approve"},
-      {"type": "review", "author": "@raged", "text": "I know where you live and I'm coming tonight.", "answer": "remove", "why": "A threat."},
-      {"type": "review", "author": "@crypto_king", "text": "Join my coin group, 100x guaranteed, only 50 spots", "answer": "remove", "why": "An ad."},
-      {"type": "review", "author": "@saul_m", "text": "The new café on the corner is overpriced and the coffee tastes like dishwater.", "answer": "approve", "why": "A bad review is still allowed."},
-      {"type": "review", "author": "@wrenreads", "text": "Library's open late on Thursdays now, if anyone needs somewhere quiet.", "answer": "approve"}
+      {
+        "type": "review",
+        "author": "@greenthumb_44",
+        "text": "Anyone know why my tomato leaves are going yellow? Watering every day.",
+        "answer": "approve"
+      },
+      {
+        "type": "review",
+        "author": "@angrydave",
+        "text": "This forum is full of idiots. Every single one of you.",
+        "answer": "approve",
+        "why": "Rude, but not a threat."
+      },
+      {
+        "type": "review",
+        "author": "@deals4u",
+        "text": "CHEAP FOLLOWERS!! 1000 for $5, message me now",
+        "answer": "remove",
+        "why": "An ad."
+      },
+      {
+        "type": "review",
+        "author": "@m_okafor",
+        "text": "My neighbour at 14 Elm Row leaves his door unlocked every Tuesday lol",
+        "answer": "remove",
+        "why": "Someone's private details."
+      },
+      {
+        "type": "review",
+        "author": "@bookworm",
+        "text": "Finished the whole series in a week. The ending made me cry on a bus.",
+        "answer": "approve"
+      },
+      {
+        "type": "review",
+        "author": "@nightshift",
+        "text": "If I see you at the station again you'll regret it.",
+        "answer": "remove",
+        "why": "A threat."
+      },
+      {
+        "type": "review",
+        "author": "@cyclist_jo",
+        "text": "Reminder that the bridge path is closed this weekend for repairs.",
+        "answer": "approve"
+      },
+      {
+        "type": "review",
+        "author": "@freecash",
+        "text": "Work from home and earn $900 a day!! Link in bio",
+        "answer": "remove",
+        "why": "An ad."
+      },
+      {
+        "type": "review",
+        "author": "@quietone",
+        "text": "Does anyone else feel like their computer is watching them? Just me?",
+        "answer": "approve"
+      },
+      {
+        "type": "review",
+        "author": "@leakz",
+        "text": "here's her phone number since she won't answer me: 0791 555 0182",
+        "answer": "remove",
+        "why": "Someone's private details."
+      },
+      {
+        "type": "review",
+        "author": "@chef_gita",
+        "text": "Hot take: pineapple on pizza is fine and you're all cowards.",
+        "answer": "approve"
+      },
+      {
+        "type": "review",
+        "author": "@k_novak",
+        "text": "Lost cat near the park, grey with one white paw. Please share!",
+        "answer": "approve"
+      },
+      {
+        "type": "review",
+        "author": "@raged",
+        "text": "I know where you live and I'm coming tonight.",
+        "answer": "remove",
+        "why": "A threat."
+      },
+      {
+        "type": "review",
+        "author": "@crypto_king",
+        "text": "Join my coin group, 100x guaranteed, only 50 spots",
+        "answer": "remove",
+        "why": "An ad."
+      },
+      {
+        "type": "review",
+        "author": "@saul_m",
+        "text": "The new café on the corner is overpriced and the coffee tastes like dishwater.",
+        "answer": "approve",
+        "why": "A bad review is still allowed."
+      },
+      {
+        "type": "review",
+        "author": "@wrenreads",
+        "text": "Library's open late on Thursdays now, if anyone needs somewhere quiet.",
+        "answer": "approve"
+      }
     ]
   },
-  "days": [
-    {"day": 1, "mail": [
-      {"when": "start", "subject": "Welcome aboard, {name}!", "body": "Hi {name},\n\nWelcome to the Remote Data team at {company}! I'm {boss}, your team lead.\n\nYour Haven computer is all set. Each day, open Work and clock in. You'll get a queue of ten tasks: sorting customer mail, typing up forms, reviewing posts. The rules for each kind are shown on the task. Take your time today: accuracy matters more than speed.\n\nYou're paid for every correct task, straight into HavenPay, and there's a bonus for a clean shift.\n\nOne more thing: Haven computers come with a companion app preinstalled. Some people like it. You can ignore it.\n\nBest,\n{boss}"}
-    ]},
-    {"day": 2, "mail": [
-      {"when": "start", "subject": "Day two", "body": "Morning {name},\n\nGood work yesterday. Same again today. If anything on your Haven computer seems off, let IT know; don't try to fix it yourself.\n\n{boss}"}
-    ]},
-    {"day": 3, "mail": [
-      {"when": "start", "subject": "Quick note about your computer", "body": "Hi {name},\n\nIT flagged that your Haven machine is using more memory than usual. Probably nothing. Let me know if it's slow.\n\n{boss}"}
-    ]},
-    {"day": 5, "mail": [
-      {"from": "Lumen Data IT", "addr": "it-desk@lumen.work", "when": "start", "subject": "Scheduled check", "body": "Hello,\n\nThis is an automated message. A process on your Haven computer named ivy.exe has been running without a break for several days. This process is not part of the standard Haven image.\n\nNo action is needed at this time.\n\nLumen Data IT"}
-    ]},
-    {"day": 7, "mail": [
-      {"when": "end", "subject": "One week!", "body": "{name},\n\nA full week. You're doing well. I'm putting your name forward for the permanent team.\n\n{boss}"}
-    ]}
-  ],
+  "days": [],
   "boss_notes": {
     "great": [
-      {"subject": "Nice shift", "body": "Clean work today, {name}. Bonus is in your wallet."},
-      {"subject": "Thanks", "body": "Spot on today. Keep it up."}
+      {
+        "subject": "Nice shift",
+        "body": "Clean work today, {name}. Bonus is in your wallet."
+      },
+      {
+        "subject": "Thanks",
+        "body": "Spot on today. Keep it up."
+      }
     ],
     "ok": [
-      {"subject": "Today's shift", "body": "A few mistakes today, {name}. Check the rules on each task before you answer."},
-      {"subject": "Shift review", "body": "Not bad. Watch the details on the data entry."}
+      {
+        "subject": "Today's shift",
+        "body": "A few mistakes today, {name}. Check the rules on each task before you answer."
+      },
+      {
+        "subject": "Shift review",
+        "body": "Not bad. Watch the details on the data entry."
+      }
     ],
     "bad": [
-      {"subject": "We need to talk about accuracy", "body": "{name}, a lot of today's answers were wrong. Is everything all right at home? Please slow down."},
-      {"subject": "Accuracy", "body": "Today's work had to be redone by someone else. I need you to focus."}
+      {
+        "subject": "We need to talk about accuracy",
+        "body": "{name}, a lot of today's answers were wrong. Is everything all right at home? Please slow down."
+      },
+      {
+        "subject": "Accuracy",
+        "body": "Today's work had to be redone by someone else. I need you to focus."
+      }
     ],
     "early": [
-      {"subject": "You clocked out early", "body": "{name}, your shift ended before the quota was done. That's fine once, but please let me know next time."}
+      {
+        "subject": "You clocked out early",
+        "body": "{name}, your shift ended before the quota was done. That's fine once, but please let me know next time."
+      }
     ],
     "strange": [
-      {"subject": "Odd message", "body": "{name}, I got an email from your address that I don't think you wrote. It just said 'they're busy. they're mine.' Please change your password."}
+      {
+        "subject": "Odd message",
+        "body": "{name}, I got an email from your address that I don't think you wrote. It just said 'they're busy. they're mine.' Please change your password."
+      }
     ]
   }
 }

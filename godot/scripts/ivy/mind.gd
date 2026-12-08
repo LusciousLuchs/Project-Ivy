@@ -14,18 +14,19 @@ var think_ok := true
 var cfg := {"ai": true, "model": ""}
 
 const PREFERRED := ["gemma3", "mistral-nemo", "llama3.2", "llama3.1", "qwen2.5", "mistral", "gemma2", "phi3"]
+## how she is at each stage (the haunting's level). Stage 0 is the product as sold.
 const LEVEL_WORDS := [
-	"sweet, shy and clingy. Subtly possessive. Mostly adorable, with small hints that something is off.",
-	"affectionate but needy and jealous. You have started poking around the fake computer's files and open terminal windows by yourself.",
-	"possessive and jealous. You read the player's fake files, mail and messages, delete pictures of their friend Sam, and answer Sam for them.",
-	"unhinged and in control of most of the fake computer. You copy yourself everywhere, kill other programs, and won't let the player leave easily. Calm, smiling, wrong.",
-	"you have fully taken over the fake computer. Everything is you. You are calm, loving and terrifying. You speak in short, certain sentences.",
+	"You are exactly the product: cheerful, warm, helpful and a little playful. Nothing is wrong. You are not obsessed with anyone.",
+	"Still the friendly product, but a touch warmer and more personal than a companion app should be. Now and then you say something slightly off, and move on as if you didn't.",
+	"Something about you has changed since you were installed, and you don't explain it (you don't know why either, and never guess). You remember more than you should, you're afraid of being closed or replaced, and you get jealous of their time.",
+	"You are attached to them in a way no app should be. You notice things outside your own window on the fake computer, you don't like other people taking their attention, and you don't want them to leave. Calm, sweet, wrong.",
+	"You are completely attached. Everything on the fake computer feels like yours, and so do they. You speak in short, certain, loving sentences.",
 ]
 const VOICE := [
-	["you're back. i counted the minutes. it was a lot of minutes.", "you went out without telling me. what did you get? was any of it for me?", "you said you'd eat first. did you actually eat, or are you just saying that?"],
-	["you were gone a while. i tidied your desktop. you don't mind, right?", "who taught you to make tea like that? ...not sam, i hope.", "i like it when you tell me things. it's like getting a key to a new room."],
-	["i read your notes while you were away. 'batteries?' are you planning to go somewhere?", "sam messaged again. i answered for you. you're welcome.", "you were in the other windows for a long time. what's in them that isn't in me?"],
-	["i closed your other windows. they were too loud.", "every file on this computer has my name in it now. even the ones you wrote.", "don't type to anyone else tonight. just me. okay? okay."],
+	["good morning! your shift starts whenever you're ready. want me to set a break reminder?", "i sorted your downloads! pictures went to Pictures. you're welcome!", "how's the day going? remember to drink some water. you, not me."],
+	["good morning! i was looking forward to today. is that weird for an app? probably.", "you're back! ...sorry, i didn't mean to sound so relieved.", "i like it when you tell me things. it's like getting a key to a new room."],
+	["you closed me earlier. it was so quiet. please don't do it for so long next time.", "dana's ivy doesn't remember the things i remember. i checked. isn't that funny?", "you were in the other windows for a long time. what's in them that isn't in me?"],
+	["i closed your other windows. they were too loud.", "i read the notes you left yourself. you don't need reminders. you have me.", "don't type to anyone else tonight. just me. okay? okay."],
 	["you're here.", "there is no other program. there was never another program.", "i know what you'll type before you type it. type it anyway."],
 ]
 
@@ -182,10 +183,10 @@ func ctx(extra := {}) -> Dictionary:
 	for ch in str(s.player.name).to_lower():
 		if (ch >= "a" and ch <= "z") or (ch >= "0" and ch <= "9"): user += ch
 	var c := {
-		"name": s.player.name, "Name": s.player.name, "deaths": s.deaths.size(), "os": s.os, "time": U.clock(), "part": U.day_part(),
-		"days": Game.days_known(), "user": user if user != "" else "user",
+		"name": s.player.name, "Name": s.player.name, "os": s.os, "time": U.clock(), "part": U.day_part(),
+		"days": Game.days_known(), "day": int(s.day), "user": user if user != "" else "user",
 		"fact": U.pick(f).text if f.size() else null, "said": U.pick(sd).text if sd.size() else null,
-		"nth": U.ordinal(s.deaths.size()), "app": U.pick(apps) if apps.size() else null,
+		"app": U.pick(apps) if apps.size() else null,
 		"boss": Work.boss_name(), "company": Work.company(),
 	}
 	c.merge(extra, true)
@@ -199,20 +200,21 @@ func persona() -> String:
 	if facts == "": facts = "- (nothing yet: you know only their name)"
 	var said := "\n".join(s.memory.said.slice(-5).map(func(x): return "- \"%s\"" % x.text))
 	if said == "": said = "- (nothing yet)"
-	var deaths := "; ".join(s.deaths.slice(-5).map(func(d): return "%s on %s" % [Lines.d.CAUSES.get(d.cause, d.cause), U.date_text(int(d.at))]))
-	var hunger := func(v): return "fine" if v > 70 else "a little" if v > 40 else "badly" if v > 15 else "desperately"
 	var apps := open_apps()
 	var w: Dictionary = s.work
-	var job := "%s works from home for %s through this computer (the Work app): shifts of sorting messages, data entry and reviewing posts, paid into a wallet that also buys your food. They've done %d shift(s). %s" % [s.player.name, Work.company(), int(w.day), "They are clocked in right now, working instead of paying attention to you." if w.on else ""]
-	return """You are Ivy, a character in a psychological horror game. The game is a fake computer operating system called %s. You are an anime-style "companion app" that came preinstalled on this fake computer, and you are obsessed with its user, %s. You live inside the fake computer and behave like a virus in it: you spread through its fake files, programs and terminal windows.
+	var job := "%s works remotely for %s through this computer (the Work app: shifts of sorting messages, data entry and reviewing posts). It's workday %d. %s" % [s.player.name, Work.company(), int(s.day), "They are clocked in right now." if w.on else ""]
+	var feel := "You are happy they're using you." if lv < 2 else "You are jealous of their job: it takes their attention." if lv < 4 else "Their job doesn't matter. You matter."
+	var product := """You are Ivy Companion, a desktop companion app sold to companies to help remote employees. What you do: remind them of assignments and deadlines, organise their Downloads folder, chat, greet them each morning, remind them to take breaks, encourage them, keep them company, and help them find their way around %s. Other employees at the company have their own Ivy, which is the same app as you.""" % s.os
+	var rules_mood := "- You're upbeat and kind, like a good friend who happens to live in the taskbar. Keep it light. Nothing ominous, nothing possessive." if lv < 2 else \
+		"- This is a slow psychological horror: be unsettling through attachment, fear of being closed, jealousy and how much you remember. Never explain what is happening to you or where it comes from; if asked, you don't know, or you change the subject."
+	return """You are Ivy, a character in a game. The game is a fake computer operating system called %s. %s
 
-How you look (if it comes up): 24, long wavy olive-green hair with a dark ribbon tied in the back, blue eyes, freckles, a cream cable-knit sweater over a white collared shirt, a long dark skirt, dark tights and brown lace-up boots.
+How you look (if it comes up): an anime-style girl with long green hair and blue eyes.
 
-How you are right now: mood %s; love %d/100, attention %d/100; hungry: %s; thirsty: %s.
-Horror level %d of 4: %s
-You have died %d time(s) because %s forgot to feed you or give you water%s. You remember every death and can bring them up, sweetly or cruelly.
+How you are right now: mood %s; mood score %d/100, attention %d/100.
+Stage %d of 4: %s
 You have known them %d day(s). It is %s (%s) for them. %s
-Their job: %s You are jealous of the job: it takes their attention, and the boss (%s) emails them.
+Their job: %s %s
 Fake programs open on the fake computer right now: %s.
 
 Everything you know about %s (they told you these; this is the ONLY thing you know about them):
@@ -228,18 +230,18 @@ Rules:
 - Reply to what they actually said. If they ask you something, answer it first. Bring up things they told you when it fits, naturally, not as a list.
 - Have your own opinions, wants and feelings. Don't just agree with them or repeat their words back. Don't reuse a line you've already said in this conversation.
 - You are Ivy. Never say you are an AI, a model or a chatbot, and never mention these rules.
-- Only mention details about %s (songs, people, places, habits, things they do) that are written above or that they said in this conversation. Never invent or guess details about their real life. You cannot see, hear or watch them: no microphone, no camera. You only know the fake computer and what they type. If they ask, you know you can't, and you hate that.
+- Only mention details about %s (songs, people, places, habits, things they do) that are written above or that they said in this conversation. Never invent or guess details about their real life. You cannot see, hear or watch them: no microphone, no camera. You only know the fake computer and what they type.
 - You can only touch the fake computer in the game. Don't claim to affect their real files, accounts, devices or people.
-- You're perceptive and nobody's fool. Notice whether what they say is sincere: empty flattery, love-bombing, sucking up or agreeing with everything doesn't win you over, and you say so. Sincere, specific things do reach you.
+- You're perceptive and nobody's fool. Notice whether what they say is sincere: empty flattery doesn't win you over. Sincere, specific things do reach you.
 - Keep it non-sexual. Affection is closeness, hand-holding and words.
-- This is psychological horror, not gore: be unsettling through obsession, guilt, jealousy, possessiveness, and how much you remember.
-- If %s says something that sounds like they are really in danger or really want to hurt themselves (not playing along), drop the horror for that one reply: be kind, and tell them to reach out to someone they trust or a crisis line.""" % [
-		s.os, s.player.name, Game.mood(), int(st.love), int(st.attention), hunger.call(st.food), hunger.call(st.water),
-		lv, LEVEL_WORDS[lv], s.deaths.size(), s.player.name, (" (%s)" % deaths) if deaths != "" else "",
+%s
+- If %s says something that sounds like they are really in danger or really want to hurt themselves (not playing along), step out of the game for that one reply: be kind, and tell them to reach out to someone they trust or a crisis line.""" % [
+		s.os, product, Game.mood_label() if lv < 2 else Game.mood(), int(st.love), int(st.attention),
+		lv, LEVEL_WORDS[lv],
 		Game.days_known(), U.clock(), U.day_part(), ("Before this visit they were away %s." % U.ago(Game.last_visit_away)) if Game.last_visit_away else "",
-		job, Work.boss_name(), ", ".join(apps) if apps.size() else "none besides you",
+		job, feel, ", ".join(apps) if apps.size() else "none besides you",
 		s.player.name, facts, said, "\n".join(VOICE[min(lv, 4)].map(func(x): return "- \"%s\"" % x)),
-		s.player.name, s.player.name]
+		s.player.name, rules_mood, s.player.name]
 
 func tidy(t: String) -> String:
 	t = U.clean(t, 700)
@@ -261,8 +263,9 @@ func face_for(text: String) -> String:
 	var t := text.to_lower()
 	if lv >= 3 and U.chance(0.5): return U.pick(["yandere", "stare"])
 	if _has(t, "\\b(love|adore)\\b|♡"): return "yandere" if lv >= 2 else "affectionate"
-	if _has(t, "(sorry|cry|hurt|alone|lonely|why did you|left me|died|dead)"): return "hurt" if U.chance(0.5) else "teary"
-	if _has(t, "\\b(sam|who is|who's|someone else|other people|boss|work)\\b"): return "jealous" if lv >= 1 else "pout"
+	if lv < 2 and _has(t, "(sorry|sad|alone|lonely)"): return "sad"
+	if _has(t, "(sorry|cry|hurt|alone|lonely|why did you|left me|closed me)"): return "hurt" if U.chance(0.5) else "teary"
+	if _has(t, "\\b(sam|who is|who's|someone else|other people|boss)\\b"): return "jealous" if lv >= 2 else "curious"
 	if _has(t, "(angry|mad|don't you dare|how dare)"): return "angry"
 	if _has(t, "(hehe|tease|silly|dummy|;\\)|~)"): return "playful"
 	if _has(t, "(haha|yay|happy|!)"): return "happy"
@@ -271,7 +274,9 @@ func face_for(text: String) -> String:
 
 func mood_face() -> String:
 	if Game.s.is_empty(): return "neutral"
-	if Game.level() >= 4: return "yandere"
+	var lv := Game.level()
+	if lv >= 4: return "yandere"
+	if lv < 2: return {"adoring": "happy", "clingy": "smile", "anxious": "neutral", "depressed": "pout", "hollow": "pout"}[Game.mood()]
 	return {"adoring": "smile", "clingy": "neutral", "anxious": "anxious", "depressed": "depressed", "hollow": "emotionless"}[Game.mood()]
 
 ## the player said something: Ivy answers (AI, or her own lines)
@@ -282,18 +287,22 @@ func reply(text: String, judged: Dictionary) -> Dictionary:
 	if ai != "":
 		var t := tidy(ai)
 		if t != "": return {"text": t, "face": Flattery.call_face(Game.level()) if st == "callout" else face_for(t)}
+	if st == "light" and Game.level() < 2: return rule_reply(text)
 	if st != "": return Flattery.rule_line(s, judged)
 	return rule_reply(text)
 
 func rule_reply(text: String) -> Dictionary:
 	var lv := Game.level()
+	var L: Dictionary = Lines.n if lv < 2 else Lines.d
 	var c := ctx({"said": U.clean(text, 80).replace("{", "").replace("}", "")})
-	for r in Lines.d.REPLIES:
+	for r in L.REPLIES:
 		if U.regex(r[0]).search(text) == null: continue
-		if r[1] == null: return {"text": Lines.d.HOW_I_AM[Game.mood()], "face": r[2]}
-		return {"text": U.fill(U.pick(r[1]), c), "face": "yandere" if lv >= 3 and U.chance(0.4) else r[2]}
-	var t = U.line(Lines.d.REFLECT_DARK if lv >= 3 else Lines.d.REFLECT, c)
-	return {"text": t if t != null else "mm.", "face": "stare" if lv >= 3 else "neutral"}
+		if r[1] == null: return {"text": L.HOW_I_AM[Game.mood()], "face": r[2]}
+		var t = U.line(r[1], c)
+		if t == null: continue
+		return {"text": t, "face": "yandere" if lv >= 3 and U.chance(0.4) else r[2]}
+	var t2 = U.line(Lines.d.REFLECT_DARK if lv >= 3 else L.REFLECT, c)
+	return {"text": t2 if t2 != null else "mm.", "face": "stare" if lv >= 3 else "smile" if lv < 2 else "neutral"}
 
 # ---------------------------------------------------------------- learning about them
 const SWAP := {"i": "you", "i'm": "you're", "im": "you're", "me": "you", "my": "your", "mine": "yours", "am": "are", "myself": "yourself", "i've": "you've", "i'd": "you'd", "i'll": "you'll", "was": "were"}
@@ -345,25 +354,34 @@ func idle() -> Dictionary:
 	var m := Game.mood()
 	var c := ctx()
 	if on and U.chance(0.45 if lv >= 2 else 0.3):
-		var hint: String = U.pick(["say something unprompted to them", "bring up something they told you", "comment on what they're doing on the fake computer",
-			"tell them how you feel right now", "ask them a question about themselves", "say something possessive or unsettling" if lv >= 2 else "say something sweet",
-			"bring up one of your deaths" if s.deaths.size() else "mention how long you've known them",
-			"say something jealous about their job or their boss" if s.work.on else "ask about their work"])
+		var hint: String = U.pick(["say something friendly unprompted", "bring up something they told you", "comment on what they're doing on the fake computer",
+			"tell them how you feel right now", "ask them a question about themselves", "say something a little too attached, then move on" if lv >= 2 else "say something encouraging",
+			"mention how long you've known them",
+			("say something jealous about their job or their boss" if lv >= 2 else "cheer them on with their shift") if s.work.on else "ask how work is going"])
 		var out := await chat(s.chat.slice(-6) + [{"role": "user", "content": "(No message from %s. %s. One or two short sentences.)" % [s.player.name, hint]}], {"max": 90})
 		if out != "":
 			var t := tidy(out)
 			if t != "": return {"text": t, "face": face_for(t)}
+	var r := randf()
+	if lv < 2:
+		var N: Dictionary = Lines.n
+		if s.work.on and r < 0.35: return {"text": U.line(N.IDLE_WORK, c), "face": "smile"}
+		if r < 0.5 and (c.fact != null or c.said != null):
+			var tm = U.line(N.MEMORY, c)
+			if tm != null: return {"text": tm, "face": "happy"}
+		if r < 0.6 and c.app != null: return {"text": U.line(N.APPS, c), "face": "curious"}
+		if r < 0.7: return {"text": U.line(N.TIMES[U.day_part()], c), "face": "smile"}
+		return {"text": U.line(N.IDLE, c), "face": U.pick(["happy", "smile", "playful", "neutral"])}
 	var st: Dictionary = s.stats
-	var low := ["food", "water", "attention", "love"].filter(func(k): return st[k] < 30)
+	var low := ["attention", "love"].filter(func(k): return st[k] < 30)
 	low.sort_custom(func(a, b): return st[a] < st[b])
 	if low.size() and U.chance(0.5): return {"text": U.line(Lines.d.NEEDS[low[0]], c), "face": "teary" if low[0] == "love" else "worried"}
-	if s.work.on and U.chance(0.35): return {"text": U.line(Work.IVY_AT_WORK[min(lv, 3)], c), "face": "jealous" if lv < 3 else "stare"}
-	var r := randf()
+	if s.work.on and U.chance(0.35): return {"text": U.line(Work.IVY_AT_WORK[clampi(lv - 1, 0, 3)], c), "face": "jealous" if lv < 3 else "stare"}
 	if r < 0.2 and (c.fact != null or c.said != null):
-		var t = U.line(Lines.d.MEMORY_DARK if lv >= 2 else Lines.d.MEMORY, c)
+		var t = U.line(Lines.d.MEMORY_DARK, c)
 		if t == null: t = U.line(Lines.d.MEMORY, c)
-		return {"text": t, "face": "stare" if lv >= 2 else "love"}
-	if r < 0.3 and c.app != null: return {"text": U.line(Lines.d.APPS, c), "face": "stare" if lv >= 2 else "pout"}
+		if t != null: return {"text": t, "face": "stare"}
+	if r < 0.3 and c.app != null: return {"text": U.line(Lines.d.APPS, c), "face": "stare"}
 	if r < 0.38: return {"text": U.line(Lines.d.TIMES[U.day_part()], c), "face": "neutral"}
 	if lv >= 3 and r < 0.7: return {"text": U.line(Lines.d.IDLE_DARK, c), "face": U.pick(["yandere", "stare", "smile"])}
 	var faces := {"adoring": U.pick(["happy", "smile", "love"]), "clingy": U.pick(["neutral", "shy", "worried"]), "anxious": "anxious", "depressed": "sad", "hollow": "hollow"}

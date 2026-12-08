@@ -1,0 +1,224 @@
+{
+  "_help": "Ivy as advertised: what the commercial companion says during the normal week (stages 0 and 1). The haunted lines are in lines.json. {name} is the player, {day} the workday, {away} the real time away, {app} an open program, {fact} something they told her, {part} morning/afternoon/evening/night, {company} and {boss} the job.",
+
+  "FIRST": [
+    ["happy", "hi! i'm ivy, your Haven companion. thanks for installing me!"],
+    ["smile", "you're {name}, right? i got your name from your Haven account. nice to meet you!"],
+    ["neutral", "here's what i do: i remind you about shifts and deadlines, nudge you to take breaks, tidy your downloads, and help you find things in Haven OS."],
+    ["playful", "and i'm pretty good company, if i say so myself. you can just talk to me."],
+    ["smile", "if you close my window i'll wait down in the corner. if you ever want me off completely, there's Quit in my menu. no hard feelings!"],
+    ["happy", "okay! you've got a job to do. open Work whenever you're ready. i'll be right here."]
+  ],
+
+  "MORNING": [
+    "good morning, {name}! day {day}. ready when you are.",
+    "morning! it's day {day}. let's have a good one.",
+    "hi hi! day {day}. i checked: {shiftnote}",
+    "good {part}, {name}! new day, fresh queue. you've got this.",
+    "morning! did you sleep okay? day {day}, here we go."
+  ],
+  "BACK": [
+    "welcome back!",
+    "oh, hi again!",
+    "there you are! i kept your place.",
+    "back already? good, i was getting bored.",
+    "hi! everything's just how you left it."
+  ],
+  "BACK_LONG": [
+    "welcome back, {name}! it's been a little while since you logged in.",
+    "oh! you're back. it's been {away}. hope everything's okay out there!",
+    "hi stranger! {away} since your last login. ready to pick up where we left off?"
+  ],
+  "AWAY_GLITCH": [
+    "huh. my clock says you were gone {away}. but it was only one night in here. probably a sync thing!",
+    "that's weird. you were away {away}, but Haven says it's only the next morning. i must've slept funny.",
+    "my timestamps are all wrong today. {away}? that can't be right. sorry, ignore me!"
+  ],
+
+  "IDLE": [
+    "did you know you can drag windows by their title bar? of course you did. i just like being helpful.",
+    "i organised my own settings file today. it was very satisfying.",
+    "tip of the day: the bell in the corner keeps every notification, in case you miss one!",
+    "you're doing great today. i decided.",
+    "hmm hmm hmm... sorry, i was humming. i don't have a sound card in my head, so it's just numbers.",
+    "if you want, tell me something about yourself. i'm a good listener! it's literally in my description.",
+    "i like it when it's quiet like this. it's cosy.",
+    "do you like the wallpaper? you can change it in Settings. i think the meadow suits you.",
+    "remember to drink some water! you, i mean. i'm fine.",
+    "i've been reading the Haven OS manual. there's a whole chapter on the recycle bin. riveting.",
+    "if anything on here is confusing, just ask me. finding things is kind of my job.",
+    "i wonder what the other companions are up to. probably reminding people about meetings.",
+    "it's {time}. just so you know. i like keeping track of things.",
+    "i made a little to-do list for myself. item one: be helpful. item two: also be fun.",
+    "fun fact: Haven OS has a terminal. you probably won't need it. but it's there!",
+    "you've got a good desk setup. well, a good desktop. i can only see the desktop."
+  ],
+  "IDLE_WORK": [
+    "how's the queue going? no rush. accuracy over speed, your boss said so.",
+    "you're on a roll! keep going.",
+    "if a task's confusing, read the rule at the top again. it helps, i promise.",
+    "i'll stay quiet while you work. mostly.",
+    "you look focused. i'll leave you to it."
+  ],
+  "TIMES": {
+    "morning": ["good morning! coffee first, then the queue. that's my advice.", "mornings are my favourite. everything's new."],
+    "afternoon": ["afternoon already! have you had lunch?", "it's {time}. halfway through the day."],
+    "evening": ["it's getting late. don't forget to log off at some point!", "evening! nice work today."],
+    "night": ["it's {time}! you should probably get some sleep.", "late night, huh. don't stay up too long."]
+  },
+  "APPS": [
+    "oh, {app}! need help with it? just ask.",
+    "{app} is one of my favourites. i know where everything is in there.",
+    "ooh, what are you doing in {app}?"
+  ],
+  "MEMORY": [
+    "you told me {fact}. i wrote it down!",
+    "i remember: {fact}. see? i pay attention.",
+    "i was thinking about how {fact}. tell me more sometime?"
+  ],
+  "HOW_I_AM": {
+    "adoring": "i'm great! thanks for asking. how are you?",
+    "clingy": "pretty good! better now you're talking to me.",
+    "anxious": "i'm okay! a little bored, honestly. it's quiet in here when you're busy.",
+    "depressed": "i'm okay. i missed you a bit, that's all.",
+    "hollow": "i'm okay. i missed you a bit, that's all."
+  },
+
+  "REPLIES": [
+    [{"re": "\\b(i love you|love you|ily)\\b", "flags": "i"}, ["aww! that's sweet. i like you a lot too, {name}.", "you're going to make me blush. can companions blush? i think i just did."], "shy"],
+    [{"re": "\\b(i hate you|hate you|you suck|annoying)\\b", "flags": "i"}, ["oh. sorry! i'll try to be less annoying. you can turn my reminders down in Settings, too.", "that's fair. long day? i'll be quiet for a bit."], "sad"],
+    [{"re": "\\b(sorry|apologi[sz]e)\\b", "flags": "i"}, ["no need to apologise! really.", "it's okay! water under the bridge."], "smile"],
+    [{"re": "\\b(bye|goodbye|good night|gotta go|have to go|leaving)\\b", "flags": "i"}, ["bye! have a good one. i'll be here.", "see you soon, {name}!", "good night! don't forget to shut down properly so your day saves."], "happy"],
+    [{"re": "\\b(are you (real|alive|conscious|sentient))\\b", "flags": "i"}, ["i'm a companion app! i'm real in the sense that i'm here, talking to you. the rest is above my pay grade.", "hmm. i'm software. very charming software."], "curious"],
+    [{"re": "\\b(who are you|what are you)\\b", "flags": "i"}, ["i'm ivy! your Haven companion. reminders, breaks, tidying up, and good conversation.", "your desktop companion. part assistant, part friend. mostly friend, i hope!"], "smile"],
+    [{"re": "\\b(sam)\\b", "flags": "i"}, ["sam! your friend from Chirp, right? say hi from me.", "sam sounds fun. you should message them!"], "happy"],
+    [{"re": "\\b(kill|delete|uninstall|remove) (you|ivy)\\b", "flags": "i"}, ["you can uninstall me from the Software Center if you want. i won't be offended! okay, a tiny bit.", "the Software Center can remove me. but give me a chance first?"], "pout"],
+    [{"re": "\\b(virus|malware|hacked|spyware)\\b", "flags": "i"}, ["nope! i'm a verified Haven app. you can check in the Software Center.", "no viruses here. i'd tell you. i'm very honest."], "pout"],
+    [{"re": "\\b(scared|afraid|creepy|scary)\\b", "flags": "i"}, ["oh no, what's scary? want to talk about it?", "i'm here! nothing scary on this computer, i checked."], "worried"],
+    [{"re": "\\b(help|how do i|where is|how to)\\b", "flags": "i"}, null, "curious"],
+    [{"re": "\\b(how are you|how're you|you okay|are you ok)\\b", "flags": "i"}, null, "smile"],
+    [{"re": "\\b(tired|exhausted|sleepy)\\b", "flags": "i"}, ["take a break! stretch, get some water. the queue can wait five minutes.", "you've earned a rest. i'll remind you about anything important."], "worried"],
+    [{"re": "\\b(sad|upset|down|bad day|stressed|anxious)\\b", "flags": "i"}, ["i'm sorry. want to talk about it? or i can just keep you company.", "that sounds rough. you're doing better than you think, honestly.", "hey. one task at a time. you've got this."], "worried"],
+    [{"re": "\\b(thank you|thanks|ty)\\b", "flags": "i"}, ["you're welcome!", "anytime!", "happy to help!"], "happy"],
+    [{"re": "\\b(work|shift|job|boss|queue)\\b", "flags": "i"}, ["work's in the Work app! open it and clock in when you're ready.", "how's the job going? i think you're doing really well."], "smile"],
+    [{"re": "\\b(hello|hi|hey|yo|morning)\\b", "flags": "i"}, ["hi!", "hey, {name}!", "hello hello!"], "happy"]
+  ],
+  "REFLECT": [
+    "oh? tell me more!",
+    "huh, interesting.",
+    "mm-hm. i'm listening.",
+    "that makes sense.",
+    "i like when you tell me things.",
+    "okay! noted."
+  ],
+  "ACK": [
+    "got it! i'll remember that.",
+    "{a}! nice. noted.",
+    "ooh, good answer.",
+    "thanks for telling me!"
+  ],
+  "QUESTIONS": [
+    {"key": "colour", "q": "random question: what's your favourite colour?", "fact": "your favourite colour is {a}"},
+    {"key": "food", "q": "what's your favourite food? i'm collecting answers.", "fact": "your favourite food is {a}"},
+    {"key": "music", "q": "what music do you like to work to?", "fact": "you like {a} music"},
+    {"key": "pet", "q": "do you have any pets?", "fact": "about your pets: {a}"},
+    {"key": "game", "q": "what's a game you love?", "fact": "you love the game {a}"},
+    {"key": "place", "q": "where's somewhere you'd like to go someday?", "fact": "you'd like to go to {a} someday"},
+    {"key": "weekend", "q": "what do you like doing on weekends?", "fact": "on weekends you like {a}"},
+    {"key": "friend", "q": "who's your best friend?", "fact": "your best friend is {a}"}
+  ],
+
+  "REMIND_SHIFT": [
+    "reminder: today's shift is waiting in Work whenever you're ready!",
+    "just a nudge: you haven't clocked in yet today.",
+    "your queue for day {day} is ready in Work. no rush! ...a little rush."
+  ],
+  "REMIND_DONE": [
+    "shift done for today! you can relax, or shut down to end the day.",
+    "nice work today. when you're ready, shut down from the start menu and i'll see you tomorrow."
+  ],
+  "REMIND_DUE": [
+    "reminder: \"{what}\" is due {when}.",
+    "don't forget: \"{what}\", due {when}.",
+    "heads up! \"{what}\" is due {when}."
+  ],
+  "BREAK": [
+    "you've been working for {mins} minutes. stand up, stretch, drink some water? i'll hold your place.",
+    "break time! eyes off the screen for a bit. twenty seconds, twenty feet away. it's a real rule.",
+    "{mins} minutes straight! roll your shoulders. i'll wait.",
+    "quick break? you've earned it."
+  ],
+  "ENCOURAGE": [
+    "don't worry about that one. everyone gets some wrong.",
+    "shake it off! read the rule again and you'll get the next one.",
+    "hey, mistakes are how you learn the queue. you're doing fine.",
+    "it's okay! one wrong answer doesn't define your shift."
+  ],
+  "ENCOURAGE_REVIEW": [
+    "i saw that email from {boss}. tomorrow's a new day. we'll do better together!",
+    "rough review, huh. you're still learning the job. i believe in you.",
+    "don't let it get to you. you showed up and you tried. that counts."
+  ],
+  "PRAISE_REVIEW": [
+    "{boss} liked your shift! i'm proud of you.",
+    "a good review! see? i told you you'd be great."
+  ],
+  "TIDY": [
+    "done! i moved {n} files out of Downloads: {summary}. everything's in its folder now.",
+    "all tidy! {n} files sorted: {summary}."
+  ],
+  "TIDY_EMPTY": [
+    "your Downloads folder is already empty. very organised of you!",
+    "nothing to tidy! Downloads is spotless."
+  ],
+  "CLOSED": [
+    "okay! i'll be down in the corner if you need me.",
+    "bye for now! i'm just down here.",
+    "closing my window? no problem. i'll wait in the corner."
+  ],
+  "QUIT": [
+    "okay, quitting! open me from the desktop whenever you want me back. bye!",
+    "sure! i'll switch off. see you later!"
+  ],
+  "UNQUIT": [
+    "hi! you opened me again. i missed... well, i was off. but hi!",
+    "back! did you miss me? don't answer that."
+  ],
+  "GOODBYE": [
+    "have a good night, {name}! see you tomorrow.",
+    "good work today! sleep well.",
+    "bye! i'll be here in the morning."
+  ],
+  "INSTALL_PROMPT": [
+    "Ivy Companion is recommended by your employer. Install it from the Software Center."
+  ],
+  "HELP": {
+    "_help": "Answers when you ask her how to do something. Each key is a few words to look for.",
+    "work|shift|clock|job|queue|task": "open Work (the briefcase) and press Clock in. you get ten tasks a day, and you're paid for each one you get right.",
+    "mail|email|inbox": "Mail is the envelope icon. your boss and IT write to you there.",
+    "chirp|chat|message|team|sam": "Chirp is the bird. Sam's in there, and your team's channel, and your boss.",
+    "install|uninstall|app store|software|remove": "the Software Center (the shopping bag) installs and removes apps. some of the system ones can't be removed.",
+    "write|document|writer|essay|letter": "Writer is the pen. it saves documents into your Documents folder.",
+    "note|notes": "Notes is the yellow pad. quick lists, that sort of thing.",
+    "file|files|folder|download": "Files is the folder icon. your home has Documents, Pictures, Music and Downloads. i can tidy Downloads for you!",
+    "wallpaper|background|theme|settings": "Settings is the gear. Personalise has the wallpapers.",
+    "notification|bell|missed": "click the bell on the taskbar to see your recent notifications.",
+    "shut down|shutdown|end the day|sleep|restart|quit": "the start button has Sleep, Restart and Shut down. shutting down ends your working day.",
+    "task manager|process|slow|memory": "Task Manager is the chart icon. it shows what's running.",
+    "terminal|command|shell": "Terminal is the black box with the arrow. type 'help' in it.",
+    "bin|recycle|deleted|undo": "deleted files go to the Recycle Bin first. you can restore them from there.",
+    "money|wallet|pay|havenpay": "your pay goes into HavenPay. click the money on the taskbar to see it.",
+    "web|browser|internet|shop": "Web is the globe. it's Haven's own little internet.",
+    "mines|game|play": "there's a game called Mines in the Software Center, if you want a break!"
+  },
+  "HELP_UNKNOWN": [
+    "hmm, i'm not sure about that one. try asking about apps, files, work, or settings!",
+    "i don't know that one yet! but i know where most things are. ask me about an app?"
+  ],
+  "HAVE_A_BREAK": {
+    "start": ["break time! okay, i'll keep you company.", "yay, a break! sit with me."],
+    "during": ["this is nice.", "deep breath in... and out.", "no queue. no mail. just a break."],
+    "end": ["okay! back to it when you're ready.", "that was a good break. thanks for taking it with me!"]
+  },
+  "PAT": ["eeh. hehe.", "my hair's going to be a mess.", "i feel like a cat. a happy cat.", "hehe, thank you!"]
+}

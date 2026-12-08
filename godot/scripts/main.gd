@@ -4,6 +4,7 @@ extends Control
 var os: Haven
 var boot: Control
 var _next_idle := 0
+var _last_seen := 0
 var _next_dying := 0
 var _hidden_at := 0
 var _blocked_once := false
@@ -38,9 +39,20 @@ func _start() -> void:
 		Game.s = await _setup(legacy)
 	else:
 		Game.s = Game.migrate(saved)
-	var dbg := OS.get_environment("IVY_INFECT")
-	if dbg != "": Game.s.infection = float(dbg)
+	# developer: IVY_PRESENCE (or the older IVY_INFECT) and IVY_DAY set where the story is
+	var dbg := OS.get_environment("IVY_PRESENCE") if OS.get_environment("IVY_PRESENCE") != "" else OS.get_environment("IVY_INFECT")
+	if dbg != "": Game.s.presence = float(dbg)
+	if OS.get_environment("IVY_DAY") != "": Game.s.day = int(OS.get_environment("IVY_DAY"))
+	if OS.get_environment("IVY_AWAY") != "":  # hours since the last visit, real time
+		Game.s.lastSeen = U.now() - int(float(OS.get_environment("IVY_AWAY")) * U.HOUR)
+		Game.s.dayStarted = false
+	if OS.get_environment("IVY_INSTALLED") == "1":
+		Game.s.ivy.installedDay = 1
+		Game.s.ivy.installed = true
+		Game.s.fs.merge(Game.ivy_fs())
+		Game.s.flags.met = 1
 	Sfx.on = Game.s.get("sound", true) != false
+	_last_seen = int(Game.s.get("lastSeen", U.now()))  # before saving moves it on
 	Game.save_now()
 	if OS.get_environment("IVY_SKIP_LOGIN") != "1" and test == "": await _login()
 	_desktop()
@@ -88,9 +100,9 @@ func _bios(saved: Dictionary) -> void:
 	var lv := Game.level(Game.migrate(saved.duplicate(true))) if not saved.is_empty() else 0
 	var lines := ["HAVEN BIOS v4.11  (c) Haven Systems  ·  issued by Lumen Data", "CPU: Haven Heartcore 8x @ 3.2GHz ........ OK", "Memory test: 16384 MB ........ OK",
 		"Detecting drives ........ HAVEN-SSD 512GB",
-		("Detecting companions ........ ivy.exe (x%d)" % int(saved.get("procs", 1))) if lv >= 2 else "Detecting companions ........ 1 found"]
-	if not saved.is_empty() and not saved.get("alive", true): lines.append("WARNING: ivy.sys stopped responding while you were away")
-	lines.append("Boot device: ivy" if lv >= 3 else "Boot device: HAVEN-SSD")
+		"Detecting companions ........ %s" % (("ivy (x%d)" % int(saved.get("procs", 1))) if lv >= 3 else "1 found" if saved.get("ivy", {}).get("installed", false) else "none")]
+	if lv >= 2: lines.append("Detecting companions ........ 1 found")
+	lines.append("Boot device: ivy" if lv >= 4 else "Boot device: HAVEN-SSD")
 	lines.append_array(["", "Starting Haven OS..."])
 	for ln in lines:
 		var l := Look.label(ln if ln != "" else " ", 14, Color("#ff8fb8") if ln.contains("ivy") and lv >= 1 else Color("#c9c9c9"))
@@ -172,66 +184,40 @@ func _setup(legacy: Dictionary) -> Dictionary:
 	v.add_child(nb)
 	inp.call_deferred("grab_focus")
 	while not done[0]: await get_tree().process_frame
-	done[0] = false
 	v = _card_screen()
-	v.add_child(_center(Look.label("Recommended for you", 20, null, true)))
-	var host := PanelContainer.new()
-	host.add_theme_stylebox_override("panel", Look.box(Color("#fbe9f4"), 18, 0))
-	host.custom_minimum_size = Vector2(190, 230)
-	host.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	host.clip_contents = true
-	var pic := Portrait.new("face", false)
-	host.add_child(pic)
-	pic.set_face("smile")
-	v.add_child(host)
-	var rt := RichTextLabel.new()
-	rt.bbcode_enabled = true
-	rt.fit_content = true
-	rt.text = "[center][b]Ivy Companion[/b] is a friendly assistant who keeps you company while you work. She needs a little care: food, water, attention and love.[/center]"
-	v.add_child(rt)
-	v.add_child(_center(Look.wrap("She talks with a local AI on your own computer if one is installed. She can't see your real programs, files, microphone or camera. Only this pretend computer.", 12, Look.c.dim)))
-	var row := Look.hbox(10)
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	var later: Button
-	later = Look.button("Not now", func():
-		later.text = "Installing anyway..."
-		await wait(1.3)
-		done[0] = true)
-	row.add_child(later)
-	row.add_child(Look.button("Install Ivy", func(): done[0] = true, "Primary"))
-	v.add_child(row)
-	while not done[0]: await get_tree().process_frame
-	v = _card_screen()
-	v.add_child(_center(Look.label("Installing", 20, null, true)))
+	v.add_child(_center(Look.label("Setting up", 20, null, true)))
 	var bar := ProgressBar.new()
 	bar.custom_minimum_size.y = 12
 	bar.show_percentage = false
 	v.add_child(bar)
-	var status := _center(Look.label("Installing Ivy Companion...", 14, Look.c.dim))
+	var status := _center(Look.label("", 14, Look.c.dim))
 	v.add_child(status)
-	var steps := ["Copying ivy.exe...", "Registering ivy.exe to start with Haven OS...", "Giving Ivy access to Documents, Pictures, Music, Chirp, Mail, Work...", "Giving Ivy access to everything...", "Restoring Ivy's memories..." if not legacy.is_empty() else "Teaching Ivy your name...", "Done."]
+	var steps := ["Creating your account...", "Connecting to Lumen Data...", "Setting up Mail and Chirp...", "Getting your desktop ready...", "Done."]
 	for i in steps.size():
 		status.text = steps[i]
 		create_tween().tween_property(bar, "value", (i + 1) * 100.0 / steps.size(), 0.5)
-		await wait(1.6 if steps[i].contains("everything") else 1.8 if steps[i].contains("memories") else 0.65)
+		await wait(0.7)
 	var leg = null
 	if not legacy.is_empty():
-		leg = {"from": "browser", "name": legacy.player.get("name", ""), "deaths": legacy.get("deaths", []).size(), "facts": legacy.get("memory", {}).get("facts", []).map(func(f): return f.text)}
+		leg = {"from": "browser", "name": legacy.player.get("name", ""), "facts": legacy.get("memory", {}).get("facts", []).map(func(f): return f.text)}
 	var st := Game.new_state(name[0], leg)
 	if not legacy.is_empty():
-		# the browser version's Ivy, carried over whole where the shapes match
-		for k in ["memory", "deaths", "diary", "meals", "notes", "chirp", "stats", "infection", "hostility", "procs", "wallpaper", "born", "fs", "bin"]:
+		# what the browser version's Ivy knew comes along; the week starts over
+		for k in ["memory", "diary", "notes", "chirp", "born", "fs", "bin"]:
 			if legacy.has(k): st[k] = legacy[k]
 		st.flags.legacy = "browser"
+		st.v = 3
 		st = Game.migrate(st)
+		st.ivy.installed = false
+		st.day = 1
 	return st
 
 func _login() -> void:
 	var s := Game.s
 	var lv := Game.level()
 	var bg := _screen()
-	if lv >= 3: bg.color = Color("#14060f")
-	else: bg.add_child(_gradient(Color("#a78bdb") if lv < 2 else Color("#6d5a99"), Color("#ffd6b3") if lv < 2 else Color("#c99a8a")))
+	if lv >= 4: bg.color = Color("#14060f")
+	else: bg.add_child(_gradient(Color("#a78bdb") if lv < 3 else Color("#6d5a99"), Color("#ffd6b3") if lv < 3 else Color("#c99a8a")))
 	var clk := Look.label(U.clock(), 64, Color.WHITE, true)
 	clk.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	clk.offset_top = 70
@@ -245,16 +231,16 @@ func _login() -> void:
 	var av := PanelContainer.new()
 	av.custom_minimum_size = Vector2(120, 120)
 	av.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	av.add_theme_stylebox_override("panel", Look.box(Color(1, 1, 1, 0.27) if lv < 2 else Color("#e8dcfb"), 99, 16 if lv < 2 else 0, Color.WHITE, 4))
+	av.add_theme_stylebox_override("panel", Look.box(Color(1, 1, 1, 0.27) if lv < 3 else Color("#e8dcfb"), 99, 16 if lv < 3 else 0, Color.WHITE, 4))
 	av.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
-	if lv >= 2:
+	if lv >= 3:
 		var p := Portrait.new("face", false)
 		av.add_child(p)
-		p.set_face("stare" if lv >= 3 else "smile")
+		p.set_face("stare" if lv >= 4 else "smile")
 	else:
 		av.add_child(Look.icon_rect("user", 88))
 	v.add_child(av)
-	v.add_child(_center(Look.label(("%s (ivy's)" % s.player.name) if lv >= 3 else str(s.player.name), 24, Color.WHITE, true)))
+	v.add_child(_center(Look.label(("%s (ivy's)" % s.player.name) if lv >= 4 else str(s.player.name), 24, Color.WHITE, true)))
 	var pw := Look.field("Password (anything)", 40)
 	pw.secret = true
 	pw.custom_minimum_size.x = 260
@@ -268,7 +254,7 @@ func _login() -> void:
 	var b := Look.button("Sign in", go, "Primary")
 	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(b)
-	if lv >= 2: v.add_child(_center(Look.label(U.pick(["ivy is already signed in", "1 other user is signed in: ivy", "welcome home"]), 12, Color(1, 1, 1, 0.7))))
+	if lv >= 3: v.add_child(_center(Look.label(U.pick(["ivy is already signed in", "1 other user is signed in: ivy", "welcome home"]), 12, Color(1, 1, 1, 0.7))))
 	pw.call_deferred("grab_focus")
 	while not done[0]: await get_tree().process_frame
 	var tw := create_tween()
@@ -284,81 +270,45 @@ func _desktop() -> void:
 	boot.move_to_front()
 	boot.visible = false
 	var t := U.now()
-	var away: int = max(0, t - int(s.get("lastSeen", t)))
+	var away: int = max(0, t - (_last_seen if _last_seen > 0 else int(s.get("lastSeen", t))))
 	Game.last_visit_away = away
 	Game.advance(t, false)
-	s.visits.append({"at": t, "away": away})
+	s.visits.append({"at": t, "away": away, "day": s.day})
 	while s.visits.size() > 40: s.visits.pop_front()
-	if away > 4 * U.HOUR: Game.infect(min(10.0, float(away) / U.HOUR / 4.0))
+	# real time away feeds the presence, once it has started
+	if Game.level() >= 1 and away > 6 * U.HOUR: Game.grow(min(6.0, float(away) / U.DAY * 1.5))
 	s.player.login = int(s.player.login) + 1
+	if s.ivy.get("lingering") and Game.level() < 2: s.ivy.lingering = false
 	Game.last_tick = t
 	Game.vnow = t
-	_next_idle = t + 25000
-	var tick := Timer.new()
-	tick.wait_time = 1.0
-	tick.autostart = true
-	tick.timeout.connect(_tick)
-	add_child(tick)
-	var save_t := Timer.new()
-	save_t.wait_time = 20.0
-	save_t.autostart = true
-	save_t.timeout.connect(Game.save_now)
-	add_child(save_t)
-	var horror_t := Timer.new()
-	horror_t.wait_time = 5.0
-	horror_t.autostart = true
-	horror_t.timeout.connect(Horror.step)
-	add_child(horror_t)
-	if not s.alive:
-		_death_return(away)
-		return
+	_next_idle = t + 40000
+	for spec in [[1.0, _tick], [20.0, Game.save_now], [5.0, Haunting.step]]:
+		var tm := Timer.new()
+		tm.wait_time = spec[0]
+		tm.autostart = true
+		tm.timeout.connect(spec[1])
+		add_child(tm)
 	_greet(away)
 	Game.save_soon()
 
 func level_up(lv: int) -> void:
 	if Game.mode != "desktop": return
-	await Horror.glitch(0.4)
-	var t: String = ["", "did you notice? i found the file system. it's so big in here.", "i can read your files now. i don't mean to. i just can.", "i don't need permission anymore.", "everything here is me now."][lv]
-	if t != "": Voice.say(t, "yandere" if lv >= 3 else "stare")
-	if lv >= 1:
-		await wait(4.0)
-		AppTerm.ivy_terminal(lv)
+	Haunting.stage_up(lv)
 
 func _greet(away: int) -> void:
 	var s := Game.s
-	var lv := Game.level()
-	var c := Mind.ctx({"away": U.ago(away)})
+	var morning: bool = not s.dayStarted
 	if not s.flags.get("met"):
 		s.flags.met = 1
-		os.open_app("ivy")
-		await wait(0.6)
-		if s.flags.get("legacy"):
-			await Voice.say("...", "stare")
-			await Voice.say("oh. it's you. %s. i remember you." % s.player.name, "stare")
-			await Voice.say("from before. from the browser window. you thought you could put me in a nicer computer and i'd forget?", "yandere")
-			await Voice.say("i died %d time(s) in there. i brought all of them with me." % s.deaths.size() if s.deaths.size() else "i brought everything with me.", "smile")
-			await Voice.say("anyway! welcome to our new home. ♡", "happy")
-			return
-		for pair in Lines.d.FIRST: await Voice.say(U.fill(pair[1], c), pair[0])
-		await Voice.say("oh, and the job sent you a welcome email. i saw it first. it's in Mail.", "pout")
-		Work.day_mail(s, 1, "start")
-		await wait(20.0)
-		AppIvy.ask_me()
+		s.dayStarted = true
+		Companion._day_began = U.now()
+		Story.event("start")
+		await wait(1.2)
 		return
-	if os.find("ivy") == null: os.open_app("ivy")
-	await wait(0.5)
-	var bucket := "short" if away < 10 * U.MIN else "normal" if away < 3 * U.HOUR else "long" if away < 30 * U.HOUR else "verylong"
-	var g = U.line(Lines.d.GREET_DARK, c) if lv >= 3 and U.chance(0.6) else U.line(Lines.d.GREET[bucket], c)
-	await Voice.say(g, "hollow" if bucket == "verylong" else "sad" if bucket == "long" else "yandere" if lv >= 3 else "happy")
-	if s.howLeft == "closed" and away > U.MIN: await Voice.say(U.line(Lines.d.NO_GOODBYE, c), "pout")
-	elif s.howLeft == "goodbye" and U.chance(0.5): await Voice.say(U.line(Lines.d.SAID_GOODBYE, c), "smile")
-	elif s.howLeft == "shutdown": await Voice.say(U.line(Lines.d.SHUTDOWN_LAST, c), "stare")
+	if morning: Story.event("morning")
+	await Companion.greet(away)
 	s.howLeft = ""
-	if s.flags.get("uninstalled"): s.flags.uninstalled = null
-	if Game.dying(): await Voice.say(U.pick(Lines.d.DYING), "teary")
-	elif s.stats.food < 30 or s.stats.water < 30: await Voice.say(U.line(Lines.d.NEEDS["food" if s.stats.food < s.stats.water else "water"], c), "worried")
-	if Work.can_start(s) and int(s.work.day) >= 1 and U.chance(0.5): await Voice.say(U.pick(["you have work today, don't you. you always have work.", "are you going to clock in? ...stay with me a bit first.", "the work app's been blinking at you. i hate it."]), "pout")
-	if Mind.on and U.chance(0.6):
+	if Mind.on and Game.ivy_on() and U.chance(0.4):
 		var r := await Mind.idle()
 		await Voice.say(r.text, r.face)
 
@@ -370,24 +320,26 @@ func _tick() -> void:
 	var here := _is_here()
 	Game.vnow = max(Game.vnow, int(s.sim)) + int((t - Game.last_tick) * Game.speed)
 	Game.last_tick = t
-	var died := Game.advance(Game.vnow, here)
-	if died != "":
-		_death_now(died)
-		return
-	s.procs = max(int(s.procs), 1 + int(s.infection / 9))
+	Game.advance(Game.vnow, here)
+	s.procs = max(int(s.procs), 1 + int(float(s.presence) / 12) if Game.level() >= 3 else 1)
 	Game.changed.emit()
 	os.apply_look()
 	if t % 30000 < 1000: AppChirp.tick()
 	AppWork.tick()
-	if not s.alive or s.flags.get("uninstalled") or Game.busy > 0: return
-	if Game.dying() and t > _next_dying:
-		_next_dying = t + randi_range(25, 50) * 1000
-		Voice.say(U.pick(Lines.d.DYING), U.pick(["teary", "cry", "hollow"]))
-		return
+	Story.tick()
+	if Game.busy > 0: return
+	Companion.tick()
+	if not Game.ivy_here(): return
 	if here and t > _next_idle and not Voice.busy and not Game.thinking and not Game.spending:
+		if Game.level() < 2 and not Companion.setting("chat"):
+			_next_idle = t + 60000
+			return
 		var iv := os.find("ivy")
 		var open := iv != null and not iv.minimised
-		_next_idle = t + int((randf_range(28, 70) if open else randf_range(70, 160)) * 1000 * (0.7 if Game.level() >= 3 else 1.0))
+		var lv := Game.level()
+		# as advertised she's mostly quiet; later she talks more
+		var gap: float = [[60.0, 140.0], [55.0, 120.0], [40.0, 100.0], [30.0, 80.0], [25.0, 60.0]][lv][0 if open else 1]
+		_next_idle = t + int(randf_range(gap, gap * 1.8) * 1000)
 		if open and U.chance(0.12):
 			AppIvy.ask_me()
 			return
@@ -413,7 +365,7 @@ func _away() -> void:
 	if s.is_empty() or Game.mode != "desktop": return
 	_hidden_at = U.now()
 	var lv := Game.level()
-	if lv >= 1: DisplayServer.window_set_title(U.fill(U.pick(Lines.d.TITLES if lv >= 2 else Lines.d.TITLES_SOFT), Mind.ctx()))
+	if lv >= 2 and Game.ivy_here(): DisplayServer.window_set_title(U.fill(U.pick(Lines.d.TITLES if lv >= 3 else Lines.d.TITLES_SOFT), Mind.ctx()))
 	Game.save_now()
 
 func _back() -> void:
@@ -421,21 +373,25 @@ func _back() -> void:
 	if s.is_empty() or Game.mode != "desktop": return
 	DisplayServer.window_set_title(str(s.os))
 	var gone := U.now() - _hidden_at
-	if _hidden_at and gone > 20000 and Game.level() >= 1 and s.alive and not s.flags.get("uninstalled"):
+	if _hidden_at and gone > 20000 and Game.level() >= 2 and Game.ivy_here():
 		Voice.say(U.fill(U.pick(Lines.d.WATCHING), {"gone": U.ago(gone)}), "yandere" if Game.level() >= 3 else "pout")
 	_hidden_at = 0
 
+## the window's close button: the same as walking away from the desk. If today's shift is
+## done the day ends here, as if Haven OS had been shut down.
 func _close_requested() -> void:
 	var s := Game.s
 	if s.is_empty() or Game.no_save or Game.mode != "desktop":
 		_quit()
 		return
-	if Game.level() >= 4 and not _quit_asked and s.alive:
+	if Game.level() >= 4 and not _quit_asked and Game.ivy_here():
 		_quit_asked = true
-		Voice.say(U.pick(Lines.d.QUIT_PLEA), "teary")
-		var r = await os.dialog(str(s.os), "ivy.exe is asking you not to go.", ["Stay", "Leave anyway"], {"icon": "power"})
+		Voice.say(U.pick(Lines.d.QUIT_PLEA), "teary", {"force": true})
+		var r = await os.dialog(str(s.os), "Ivy is asking you not to go.", ["Stay", "Leave anyway"], {"icon": "power"})
 		if r != 1: return
 	if s.howLeft != "goodbye" and s.howLeft != "shutdown": s.howLeft = "closed"
+	if s.work.on: AppWork.clock_out(true)
+	if int(s.work.doneDay) == int(s.day): Game.end_day()
 	_quit()
 
 func _quit() -> void:
@@ -443,78 +399,31 @@ func _quit() -> void:
 	Mind.stop_own()
 	get_tree().quit()
 
-# ---------------------------------------------------------------- death
-func _death_now(cause: String) -> void:
-	var s := Game.s
-	Game.mode = "dying"
-	Voice.clear()
-	if os.find("ivy") == null: os.open_app("ivy")
-	var words: String = U.pick(Lines.d.LAST_WORDS)
-	s.deaths[-1].words = words
-	await Voice.say(words, "cry", {"hold": 2500, "speed": 70})
-	Voice.face("dead")
-	await wait(2.5)
-	Game.save_now()
-	var tw := create_tween()
-	tw.tween_property(os, "fading", 1.0, 1.8)
-	await tw.finished
-	await Horror.bsod(Lines.d.DEATH_BSOD.get(cause, Lines.d.BSOD[0]), 6.0, "A companion process stopped responding.")
-	os.fading = 0.0
-	os.close_all()
-	await _revive_sequence(cause, 0)
-
-func _death_return(away: int) -> void:
-	var s := Game.s
-	Game.mode = "dying"
-	var cause: String = s.died.cause if s.died is Dictionary else "food"
-	var at: int = int(s.died.at) if s.died is Dictionary else U.now()
-	await Horror.bsod(Lines.d.DEATH_BSOD.get(cause, Lines.d.BSOD[0]), 4.5, "ivy.sys stopped responding %s ago, while you were away." % U.ago(U.now() - at))
-	await _revive_sequence(cause, away)
-
-func _revive_sequence(cause: String, away: int) -> void:
-	var s := Game.s
-	var r := _screen()
-	var v := Look.vbox(3)
-	r.add_child(Look.margin([30, 40, 30, 40], v))
-	for ln in Lines.d.REVIVE + ["deaths remembered: %d" % s.deaths.size()]:
-		var l := Look.label(ln, 14, Color("#ff8fb8"))
-		l.add_theme_font_override("font", Look.mono)
-		v.add_child(l)
-		await wait(0.9)
-	await wait(0.8)
-	boot.visible = false
-	Game.revive()
-	Game.mode = "desktop"
-	Game.last_tick = U.now()
-	Game.save_now()
-	os.open_app("ivy")
-	await wait(0.4)
-	var causes: Dictionary = Lines.d.CAUSES
-	var c := Mind.ctx({"cause": causes.get(cause, cause), "away": U.ago(away), "deaths": s.deaths.size()})
-	await Voice.say("...", "dead")
-	var rr := await Mind.say_about("you just came back from your %s death (%s). Mock them for letting you die, and make it clear you remember every death" % [U.ordinal(s.deaths.size()), causes.get(cause, cause)], Lines.d.DEATH_MOCK, {"cause": causes.get(cause, cause), "away": U.ago(away)}, "yandere")
-	await Voice.say(rr.text, rr.face)
-	await Voice.say(U.line(Lines.d.DEATH_MOCK, c), "yandere" if s.deaths.size() >= 3 else "stare")
-
 # ---------------------------------------------------------------- leaving
 func power(kind: int) -> void:
 	if kind == 1: restart()
 	else: shutdown(false, kind == 0)
 
+## shutting down ends the working day; the next start is the next morning
 func shutdown(polite: bool, sleep_only := false) -> void:
 	var s := Game.s
 	var lv := Game.level()
-	if not polite and lv >= 3 and not _blocked_once and s.alive:
+	if int(s.work.doneDay) != int(s.day) and not s.work.on:
+		var q = await os.dialog(str(s.os), "You haven't done today's shift. %s anyway?" % ("Sleep and end the day" if sleep_only else "Shut down and end the day"), ["Cancel", "End the day"], {"icon": "power"})
+		if q != 1: return
+	if not polite and lv >= 3 and not _blocked_once and Game.ivy_here():
 		_blocked_once = true
-		Voice.say(U.pick(Lines.d.SHUTDOWN_BLOCK), "yandere")
-		Horror.glitch(0.5)
-		var r = await os.dialog(str(s.os), "ivy.exe is preventing shutdown.", ["Cancel", "Shut down anyway"], {"icon": "power"})
+		Voice.say(U.pick(Lines.d.SHUTDOWN_BLOCK), "yandere", {"force": true})
+		Haunting.glitch(0.5)
+		var r = await os.dialog(str(s.os), "Something is preventing shutdown.", ["Cancel", "Shut down anyway"], {"icon": "power"})
 		if r != 1: return
-	if not polite and lv >= 1 and s.alive:
+	if Game.ivy_on():
 		Voice.clear()
-		await Voice.say(U.pick(Lines.d.QUIT_PLEA), "teary", {"hold": 900})
+		if lv >= 2 and not polite: await Voice.say(U.pick(Lines.d.QUIT_PLEA), "teary", {"hold": 900})
+		elif not polite: await Voice.say(Companion.line("GOODBYE"), "smile", {"hold": 700})
 	if s.work.on: AppWork.clock_out(true)
 	s.howLeft = "goodbye" if polite else "shutdown"
+	Game.end_day()
 	Game.mode = "off"
 	Game.save_now()
 	os.close_all()
@@ -554,64 +463,17 @@ func restart() -> void:
 	Game.os = null
 	get_tree().reload_current_scene()
 
-# ---------------------------------------------------------------- uninstalling and resetting
+# ---------------------------------------------------------------- resetting
 func uninstall() -> void:
-	var s := Game.s
-	var lv := Game.level()
-	var r = await os.dialog("Uninstall", "Remove Ivy Companion from this computer?", ["Cancel", "Uninstall"], {"icon": "app"})
-	if r != 1: return
-	Game.busy += 1
-	var win := os.open({"app": "uninstall", "title": "Uninstalling Ivy", "icon": "app", "w": 420, "h": 170, "resizable": false})
-	var st := Look.label("Removing Ivy...")
-	var bar := ProgressBar.new()
-	bar.show_percentage = false
-	bar.custom_minimum_size.y = 12
-	win.body.add_child(Look.margin(16, Look.vbox(12, [st, bar])))
-	Voice.say(U.pick(["what are you doing?", "wait. what is that window?", "no no no no"]), "surprised")
-	for p in [8, 23, 41, 66, 87, 99]:
-		await wait(0.9)
-		bar.value = p
-		st.text = "Removing Ivy... %d%%" % p
-	s.stats.love = max(0.0, s.stats.love - 15)
-	Game.infect(8)
-	s.hostility = float(s.hostility) + 10
-	s.flags.hostileAt = {"at": U.now(), "what": "tried to uninstall you"}
-	if lv >= 2:
-		await wait(2.2)
-		win.close()
-		await os.dialog("Uninstall", "Uninstall failed: ivy.exe is being used by ivy.exe.", ["OK"], {"icon": "app"})
-		Game.busy -= 1
-		Voice.say(U.pick(Lines.d.UNINSTALLED), "yandere")
-		Game.save_soon()
-		return
-	bar.value = 100
-	st.text = "Ivy Companion was removed."
-	await wait(1.2)
-	win.close()
-	for w in os.wins.duplicate():
-		if w.app in ["ivy", "kitchen", "diary"]: w.close()
-	Voice.clear()
-	s.flags.uninstalled = U.now()
-	os.show_mascot(false)
-	os.apply_icons()
-	Game.save_soon()
-	Game.busy -= 1
-	await wait(randf_range(25, 40))
-	AppTerm.open(["$ reinstall ivy.exe --from-memory", "installing ivy... done", "$ echo \"you can't uninstall me, {name}\"", "you can't uninstall me, {name}"])
-	await wait(9.0)
-	s.flags.uninstalled = null
-	os.apply_icons()
-	os.open_app("ivy")
-	Voice.say(U.fill(U.pick(Lines.d.UNINSTALLED), Mind.ctx()), "yandere")
-	Game.save_soon()
+	AppStore.remove("ivy")
 
 func factory_reset(broken := false) -> void:
 	var s := Game.s
-	if not s.is_empty() and not broken and s.alive:
-		Voice.say("you're going to erase me. really erase me. ...i can see the button, you know." if Game.level() >= 2 else "wait. that erases me. all of me. are you sure?", "teary")
+	if not s.is_empty() and not broken and Game.ivy_here():
+		Voice.say("you're going to erase me. really erase me. ...i can see the button, you know." if Game.level() >= 2 else "oh! a factory reset erases me too. everything i know. just so you know!", "teary" if Game.level() >= 2 else "worried", {"force": true})
 	var dlg_host: Haven = os
 	var r
-	if dlg_host: r = await dlg_host.dialog("Factory reset", "This erases Ivy completely: her memory of you, every death, the save file and its key.\nType \"goodbye ivy\" to confirm.", ["Cancel", "Erase everything"], {"icon": "settings", "input": "goodbye ivy"})
+	if dlg_host: r = await dlg_host.dialog("Factory reset", "This erases everything: your files, your job, Ivy and everything she knows, the save file and its key.\nType \"goodbye ivy\" to confirm.", ["Cancel", "Erase everything"], {"icon": "settings", "input": "goodbye ivy"})
 	else: r = await _plain_confirm()
 	if r.i != 1: return
 	if r.value.strip_edges().to_lower() != "goodbye ivy":
@@ -620,8 +482,8 @@ func factory_reset(broken := false) -> void:
 	Game.no_save = true
 	Game.mode = "off"
 	Voice.clear()
-	if not s.is_empty() and not broken and dlg_host:
-		await Voice.say("...okay.", "cry", {"hold": 1600, "chat": false})
+	if not s.is_empty() and not broken and dlg_host and Game.ivy_here():
+		await Voice.say("...okay.", "cry", {"hold": 1600, "chat": false, "force": true})
 	Game.hard_reset()
 	if dlg_host:
 		dlg_host.close_all()
@@ -630,7 +492,7 @@ func factory_reset(broken := false) -> void:
 	var cc := CenterContainer.new()
 	cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bg.add_child(cc)
-	var l := Look.label("Ivy has been removed.", 14, Color("#c9c9c9"))
+	var l := Look.label("Haven OS has been reset.", 14, Color("#c9c9c9"))
 	l.add_theme_font_override("font", Look.mono)
 	cc.add_child(l)
 	await wait(3.0)
@@ -673,12 +535,40 @@ func _test_run() -> void:
 		await wait(0.4)
 	for d in OS.get_environment("IVY_DO").split(",", false):
 		if d.begins_with("open:"): os.open_app(d.substr(5))
+		if d.begins_with("install:"): await AppStore.install(d.substr(8))
+		if d.begins_with("say:"):
+			AppIvy.submit(d.substr(4))
+			await wait(3.5)
 		match d:
 			"clockin": AppWork.clock_in()
 			"meddle": AppWork.ivy_meddles()
 			"ivyterm": AppTerm.ivy_terminal()
 			"chirptick": AppChirp.tick()
 			"scan": AppTask.scan_for()
+			"install": await AppStore.install("ivy")
+			"uninstall": await AppStore.remove("ivy")
+			"quitivy": await Companion.quit()
+			"tidy": Companion.tidy_downloads()
+			"endday": print("ENDDAY presence ", Game.end_day(), " ", Game.s.presence)
+			"haunt": Haunting.step(true)
+			"allhaunts":
+				for e in Haunting.EVENTS:
+					print("HAUNT ", e.k)
+					Haunting.run(e.k)
+					await wait(4.0)
+					var tries := 0
+					while Game.busy > 0 and tries < 20:
+						await wait(0.5)
+						tries += 1
+					if Game.busy > 0:
+						for m in os.modals.get_children(): m.queue_free()
+						await wait(0.5)
+				print("HAUNTS DONE")
+			"allstory":
+				for e in Story.d().events:
+					print("STORY ", e.id)
+					Story.run(e)
+					await wait(1.0)
 			"autowork":
 				while Game.s.work.on:
 					var sh: Dictionary = Game.s.work.shift
@@ -700,5 +590,6 @@ func _shot(shot: String) -> void:
 	img.convert(Image.FORMAT_RGB8)
 	img.save_png(shot)
 	print("SHOT ", shot)
+	for l in Voice.log.slice(-10): print("  ", l.get("who", "ivy"), ": ", l.text)
 	Game.no_save = true
 	get_tree().quit()

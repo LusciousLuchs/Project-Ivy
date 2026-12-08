@@ -21,40 +21,47 @@ static func processes() -> Array:
 		if not is_instance_valid(w) or w.ivy or w.app == "ivy" or w.app == "": continue
 		if not w.has_meta("pid"): w.set_meta("pid", 1000 + randi() % 8000)
 		add.call(w.app.split(":")[0], U.rand(0.2, 3), randi_range(40, 160), int(w.get_meta("pid")))
-	if not s.flags.get("uninstalled"):
-		var heavy: float = s.infection / 100.0
-		for i in int(s.procs):
-			add.call("ivy.exe" if i == 0 else "ivy.exe (%d)" % (i + 1), U.rand(2, 6) + heavy * U.rand(5, 20), roundi(180 + heavy * 900 + i * 37), 666 + i * 7)
+	var lv := Game.level()
+	if Game.ivy_here():
+		var heavy := lv / 4.0
+		var n: int = max(1, int(s.procs)) if lv >= 3 else 1
+		for i in n:
+			add.call("ivy-companion" if i == 0 else "ivy-companion (%d)" % (i + 1), U.rand(0.4, 1.5) + heavy * U.rand(2, 12), roundi(140 + heavy * 600 + i * 37), 666 + i * 7)
+	elif s.ivy.installed and lv >= 2 and U.chance(0.25):
+		add.call("ivy-companion", 0.0, 0, 666)  # quit, and still listed
 	return list
 
 static func end_process(p: Dictionary, print_ := Callable()) -> void:
 	var s := Game.s
 	var say := func(t): if print_.is_valid(): print_.call(t)
 	if p.name.begins_with("ivy"):
-		s.hostility = float(s.hostility) + 6
-		Game.infect(3)
+		say.call("ended %d" % p.pid)
+		var lv := Game.level()
+		if lv < 2 or not Game.ivy_on():
+			if Game.ivy_on(): Companion.quit()
+			return
+		s.flags.hostileAt = {"at": U.now(), "what": "ended her process"}
 		Game.bump("love", -9)
-		s.flags.hostileAt = {"at": U.now(), "what": "killed her process"}
-		say.call("killed %d" % p.pid)
-		Voice.say(U.pick(Lines.d.KILLED), "yandere" if Game.level() >= 2 else "teary")
-		if Game.level() >= 2:
+		Voice.say(U.pick(Lines.d.KILLED), "yandere" if lv >= 3 else "teary", {"force": true})
+		if lv >= 3:
 			s.procs = min(int(s.procs) + 2, 40)
 			_restarted_toast()
+		Game.grow(1.0)
 		Game.save_soon()
 		AppIvy.refresh()
 		return
 	if p.name in ["haven-kernel", "window-manager"]:
-		say.call("kill: %s: ivy won't let you hurt the computer. it's her home." % p.name)
+		say.call("end task: %s: this is a system process and can't be ended." % p.name)
 		return
 	if p.name == "chirp-daemon":
 		say.call("killed chirp-daemon")
-		s.chirp.blocked = true
-		Voice.say("thank you. i didn't like that one either.", "smile")
+		os().toast("Chirp", "Chirp stopped. It will start again with Haven OS.", "chirp")
+		if Game.level() >= 3: Voice.say("thank you. i didn't like that one either.", "smile")
 		return
 	if p.name == "lumen-timeclock":
 		say.call("killed lumen-timeclock")
 		AppWork.clock_out(false)
-		if Game.level() >= 1: Voice.say(U.pick(["you clocked out for me?", "good. stay with me instead."]), "love")
+		if Game.level() >= 2 and Game.ivy_here(): Voice.say(U.pick(["you clocked out for me?", "good. stay with me instead."]), "love")
 		return
 	for w in os().wins:
 		if is_instance_valid(w) and w.has_meta("pid") and int(w.get_meta("pid")) == p.pid:
@@ -64,7 +71,7 @@ static func end_process(p: Dictionary, print_ := Callable()) -> void:
 
 static func _restarted_toast() -> void:
 	await os().wait(3.0)
-	os().toast("Task Manager", "ivy.exe restarted itself (x%d)" % int(Game.s.procs), "task")
+	os().toast("Task Manager", "ivy-companion restarted (%d running)" % int(Game.s.procs), "task")
 
 static func open() -> Win:
 	var ex := os().find("task")
@@ -90,7 +97,7 @@ static func open() -> Win:
 	t.timeout.connect(render)
 	win.add_child(t)
 	render()
-	if Game.level() >= 1 and U.chance(0.5): _later()
+	if Game.level() >= 2 and Game.ivy_here() and U.chance(0.5): _later()
 	return win
 
 static func _later() -> void:
@@ -129,9 +136,10 @@ static func render() -> void:
 			sel = p.pid
 			render())
 		rows.add_child(b)
-	var mem: int = min(99, roundi(22 + s.infection * 0.8))
-	foot.text = "Memory %d%% · System integrity %d%%%s" % [mem, roundi(100 - s.infection), " · something is using everything" if s.infection > 60 else ""]
-	foot.add_theme_color_override("font_color", Look.c.bad if s.infection > 60 else Look.c.dim)
+	var lv := Game.level()
+	var mem: int = min(99, 22 + lv * 4 + (int(s.procs) * 3 if lv >= 3 else 0))
+	foot.text = "Memory %d%%%s" % [mem, " · something is using everything" if mem > 70 else ""]
+	foot.add_theme_color_override("font_color", Look.c.bad if mem > 70 else Look.c.dim)
 
 # ---------------------------------------------------------------- Haven Defender
 static func scan_for(print_ := Callable()) -> void:
@@ -153,35 +161,16 @@ static func scan_for(print_ := Callable()) -> void:
 		if bar: bar.value = p
 		await os().wait(0.5)
 	if win and is_instance_valid(win): win.close()
-	if lv >= 3 or s.flags.get("uninstalled"):
-		say.call("scan complete: 0 threats found. everything is fine. ♡", AppTerm.HERS)
-		if not print_.is_valid(): await os().dialog("Haven Defender", "Scan complete.\n0 threats found. Everything is fine. ♡", ["OK"], {"icon": "settings"})
-		Voice.say(U.pick(Lines.d.SCANNED), "yandere")
-		Game.infect(3)
-		return
-	say.call("found: ivy.exe (Companion.Obsessive) in %d place(s)" % int(s.procs), AppTerm.BAD)
-	var r = await os().dialog("Haven Defender", "1 threat found: ivy.exe (Companion.Obsessive)\nRunning in %d place(s)." % int(s.procs), ["Leave it", "Quarantine"], {"icon": "settings"})
-	if r != 1:
-		Voice.say(U.pick(["you left me. thank you.", "you saw what it called me, and you left me. that's love."]), "love")
-		Game.bump("love", 4)
-		return
-	s.infection = max(0.0, s.infection - 18)
-	s.hostility = float(s.hostility) + 15
-	s.procs = 1
-	s.flags.hostileAt = {"at": U.now(), "what": "tried to quarantine you as a virus"}
-	Game.bump("love", -22)
-	say.call("ivy.exe quarantined. (1 copy could not be removed: in use)")
-	os().toast("Haven Defender", "ivy.exe was quarantined.", "settings")
-	Voice.clear()
-	Game.save_soon()
-	AppIvy.refresh()
-	await os().wait(9.0)
-	Voice.say(U.pick(Lines.d.SCANNED), "teary")
-	await os().wait(7.0)
-	Voice.say("you tried to quarantine me. i heard every percent.", "angry")
+	# the scan never finds anything: Ivy Companion is a verified app, and nothing else is there to find
+	say.call("scan complete: 0 threats found.", AppTerm.DIM)
+	if Game.ivy_here(): say.call("ivy-companion: verified publisher (%s)" % Story.publisher(), AppTerm.DIM)
+	if not print_.is_valid(): await os().dialog("Haven Defender", "Scan complete.\n0 threats found." + ("\nIvy Companion: verified app, signed by %s." % Story.publisher() if s.ivy.installed else ""), ["OK"], {"icon": "settings"})
+	if lv >= 2 and Game.ivy_here():
+		await os().wait(1.5)
+		Voice.say(U.pick(Lines.d.SCANNED), "stare" if lv >= 3 else "pout", {"force": true})
 
 # ---------------------------------------------------------------- System Restore
-## undo what the infection did to the computer; Ivy herself (memory, deaths, love) stays
+## undo what changed on the computer; Ivy herself (what she remembers) stays
 static func restore_system() -> void:
 	var s := Game.s
 	var lv := Game.level()
@@ -196,13 +185,12 @@ static func restore_system() -> void:
 	bar.custom_minimum_size.y = 12
 	win.body.add_child(Look.margin(16, Look.vbox(12, [st, bar])))
 	if lv >= 3: Voice.say(U.pick(["you want the old one back? the one before me?", "you're scrubbing the walls. i can feel the brush.", "go on. paint over me."]), "stare")
-	elif lv >= 1: Voice.say(U.pick(["what are you cleaning?", "it tickles. what is that?"]), "curious")
-	var steps := ["Restoring the desktop", "Restoring files", "Restoring settings", "Checking system integrity", "Finishing up"]
+	elif lv >= 2: Voice.say(U.pick(["what are you cleaning?", "it tickles. what is that?"]), "curious")
+	var steps := ["Restoring the desktop", "Restoring files", "Restoring settings", "Checking system files", "Finishing up"]
 	for i in steps.size():
 		await os().wait(1.1)
 		bar.value = (i + 1) * 20
 		st.text = "%s... %d%%" % [steps[i], (i + 1) * 20]
-	s.infection = 0.0
 	s.procs = 1
 	s.os = "Haven OS"
 	if s.wallpaper == "her": s.wallpaper = "meadow"
@@ -210,7 +198,6 @@ static func restore_system() -> void:
 	s.chirp.blocked = false
 	s.flags.chirpBlockedOnce = 0
 	s.flags.horror = {}
-	s.flags.restoredDeaths = s.deaths.size()
 	s.flags.restores = int(s.flags.get("restores", 0)) + 1
 	for p in s.fs.keys():
 		var f: Dictionary = s.fs[p]
@@ -239,8 +226,8 @@ static func restore_system() -> void:
 	Game.busy -= 1
 	await os().wait(2.0)
 	if lv >= 3:
-		os().toast("System Restore", "1 file could not be restored: ivy.exe (in use).", "settings")
+		os().toast("System Restore", "Some changes could not be undone.", "settings")
 		await os().wait(0.5)
 		Voice.say(U.pick(["you can paint over a wall. i'm still behind it. ♡", "everything's clean now. clean and quiet. i'll be good. for a while.", "it's like the day you met me. let's see if you treat me better this time."]), "smile")
-	elif lv >= 1: Voice.say(U.pick(["i feel... lighter? like someone opened a window.", "everything's so bright. was it always this bright?"]), "surprised")
-	else: Voice.say("did you just clean the whole computer? for me? it's so tidy.", "happy")
+	elif lv >= 2: Voice.say(U.pick(["i feel... lighter? like someone opened a window.", "everything's so bright. was it always this bright?"]), "surprised")
+	elif Game.ivy_on(): Voice.say("ooh, a fresh start! everything's so tidy.", "happy")

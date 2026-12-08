@@ -58,6 +58,8 @@ func _ready() -> void:
 	if cur == "": set_face(expr)
 
 func set_face(name: String) -> void:
+	var instant := name.begins_with("!")
+	name = name.trim_prefix("!")
 	var pic: String = EXPRESSIONS.get(name, "portrait")
 	expr = name if EXPRESSIONS.has(name) else "neutral"
 	if mat:
@@ -66,7 +68,7 @@ func set_face(name: String) -> void:
 	if pic == cur: return
 	old = cur
 	cur = pic
-	fade = 0.0 if old != "" else 1.0
+	fade = 0.0 if old != "" and not instant else 1.0
 	queue_redraw()
 
 func _process(d: float) -> void:

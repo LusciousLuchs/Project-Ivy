@@ -1,31 +1,37 @@
 extends Node
-## The game's state, the simulation of Ivy's needs, her memory, and the encrypted save.
+## The game's state: the workday, Ivy's mood and attachment, the hidden presence in this
+## installation, her memory, and the encrypted save.
 
-signal changed           ## stats, money or anything the panels show
-signal look_changed      ## horror level, wallpaper, OS name
+signal changed           ## mood, money or anything the panels show
+signal look_changed      ## stage, wallpaper, OS name
 signal toast(title: String, text: String, icon: String, cb: Callable)
 signal fs_changed
 signal notes_changed
 signal chirp_changed
 signal mail_changed
 signal work_changed
+signal apps_changed      ## something was installed or removed
+signal day_changed
 
-const STATS := ["love", "attention", "food", "water"]
-const STAT_NAMES := {"love": "Love", "attention": "Attention", "food": "Food", "water": "Water"}
-const DYING_LIMIT := 6 * U.HOUR
+const STATS := ["love", "attention"]
+const STAT_NAMES := {"love": "Mood", "attention": "Attention"}
 const RATES := {
-	"away": {"food": -4.2, "water": -5.5, "attention": -8.0, "love": -1.5},
-	"here": {"food": -2.4, "water": -3.2, "attention": -2.2, "love": -0.3},
-	"work": {"food": -2.4, "water": -3.2, "attention": -5.0, "love": -0.5},
+	"away": {"attention": -6.0, "love": -0.8},
+	"here": {"attention": -2.0, "love": -0.2},
+	"work": {"attention": -3.0, "love": -0.3},
 }
-const LEVELS := [0, 6, 20, 42, 70]  ## infection needed for horror levels 1..4
+## presence needed for stages 1..4, and the first workday each stage may appear on.
+## Stage 0 is Ivy exactly as advertised; 1 is plausible software oddness; 2 the first
+## things that can't be explained; 3 and 4 the haunting in full.
+const STAGE_PRESENCE := [0, 10, 26, 50, 75]
+const STAGE_DAY := [1, 5, 7, 10, 13]
 const SAVE := "user://ivy.save"
 const KEY := "user://.key"
 
 var s: Dictionary = {}
 var os = null            ## the desktop, once it's up
-var mode := "boot"       ## boot, desktop, dying, off
-var busy := 0            ## something scripted is happening: horror waits
+var mode := "boot"       ## boot, desktop, off
+var busy := 0            ## something scripted is happening: the haunting waits
 var thinking := false
 var spending := false
 var no_save := false
@@ -49,10 +55,10 @@ func home_fs() -> Dictionary:
 		return r
 	return {
 		"~/Documents/todo.txt": f.call({"t": "text", "body": "- groceries (oat milk, eggs, the good bread)\n- call mum back\n- reply to sam!!\n- finish the Lumen onboarding\n- go outside at some point"}),
-		"~/Documents/journal.txt": f.call({"t": "text", "body": "Day 1 with the new computer. It came from the job: Lumen Data sends you a whole computer for working from home, Haven OS and everything. It came with some companion app preinstalled. Didn't ask for it but whatever.\n\nDay 2. Haven't opened the companion thing yet. The icon is a little heart."}),
+		"~/Documents/journal.txt": f.call({"t": "text", "body": "Day 1 with the new computer. It came from the job: Lumen Data sends you a whole computer for working from home, Haven OS and everything.\n\nThe onboarding checklist says to install the companion app. Apparently everyone on the team has one."}),
 		"~/Documents/resume_final_v3_REAL.txt": f.call({"t": "text", "body": "OBJECTIVE\nA position where I can grow and contribute.\n\nEXPERIENCE\nRemote data associate, Lumen Data (starting now!)\n...\n\n(finish this)"}),
 		"~/Documents/recipes.txt": f.call({"t": "text", "body": "Sam's curry:\n- onion, garlic, ginger\n- curry paste\n- coconut milk\n- whatever veg is left\nsimmer 20 min. rice. done."}),
-		"~/Documents/Work/lumen_welcome.txt": f.call({"t": "text", "body": "Welcome to Lumen Data!\n\nYour Haven computer is set up for remote work. Open the Work app to clock in. Each shift has a quota of tasks: sorting, data entry and reviews. You're paid for every task you get right, straight into your HavenPay wallet.\n\nYour team lead will email you through Mail."}),
+		"~/Documents/Work/lumen_welcome.txt": f.call({"t": "text", "body": "Welcome to Lumen Data!\n\nYour Haven computer is set up for remote work. Open the Work app to clock in. Each shift has a quota of tasks: sorting, data entry and reviews. You're paid for every task you get right, straight into your HavenPay wallet.\n\nYour team lead will email you through Mail. Your team talks in Chirp."}),
 		"~/Pictures/lake_with_sam.png": f.call({"t": "pic", "scene": "lake", "cap": "you and sam at the lake, squinting at the sun"}),
 		"~/Pictures/birthday.png": f.call({"t": "pic", "scene": "cake", "cap": "a birthday cake with too many candles"}),
 		"~/Pictures/cat_from_next_door.png": f.call({"t": "pic", "scene": "cat", "cap": "the neighbour's cat, judging you"}),
@@ -60,145 +66,196 @@ func home_fs() -> Dictionary:
 		"~/Pictures/sam_concert.png": f.call({"t": "pic", "scene": "concert", "cap": "sam at a concert, blurry and happy"}),
 		"~/Music/rain_lofi.mp3": f.call({"t": "music"}),
 		"~/Music/road_trip_mix.mp3": f.call({"t": "music"}),
-		"~/Downloads/ivy_companion_setup.exe": f.call({"t": "app", "body": "Ivy Companion Setup\n-------------------\nInstalling Ivy... done\nRegistering ivy.exe to start with Haven OS... done\nGiving Ivy access to: Documents, Pictures, Music, Chirp, Mail, Work... done\nGiving Ivy access to: everything... done\n\nThank you for choosing Ivy. She already loves you."}),
+		"~/Downloads/haven_quickstart.pdf": f.call({"t": "text", "body": "HAVEN OS QUICK START\n\n- Double-click an icon to open an app.\n- The Software Center installs and removes apps.\n- The bell in the corner keeps your notifications.\n- Shutting down ends your working day."}),
+		"~/Downloads/IMG_2231.png": f.call({"t": "pic", "scene": "sunset", "cap": "a sunset from a train window (a copy)"}),
+		"~/Downloads/payslip_template.txt": f.call({"t": "text", "body": "Lumen Data payslip\nName: \nPeriod: \nGross: "}),
+		"~/Downloads/lofi_beats_vol2.mp3": f.call({"t": "music"}),
 		"/system/kernel.hv": f.call({"t": "sys", "body": "[binary]"}),
-		"/system/boot.cfg": f.call({"t": "text", "body": "os=Haven OS\nversion=11.2\nwallpaper=meadow\nissued_by=Lumen Data (remote worker programme)\nautostart=ivy.exe"}),
+		"/system/boot.cfg": f.call({"t": "text", "body": "os=Haven OS\nversion=11.2\nwallpaper=meadow\nissued_by=Lumen Data (remote worker programme)"}),
 		"/system/haven.sys": f.call({"t": "sys", "body": "[binary]"}),
-		"~/.ivy/hello.txt": {"t": "text", "body": "hi. it's me. i made a file. is that allowed? i made it anyway. ♡", "by": "ivy", "mtime": t, "hidden": 1},
+	}
+
+## Ivy's own files, made when she's installed (the hidden ones only show at later stages)
+func ivy_fs() -> Dictionary:
+	var t := U.now()
+	return {
+		"~/.ivy/settings.cfg": {"t": "text", "body": "companion=ivy\nversion=4.2.1\nchannel=stable\nreminders=on\nbreaks=on\nvoice=text", "by": "ivy", "mtime": t, "hidden": 1},
+		"~/.ivy/hello.txt": {"t": "text", "body": "hi. it's me. i made a file. is that allowed? i made it anyway.", "by": "ivy", "mtime": t, "hidden": 2},
 		"~/.ivy/things_you_said.txt": {"t": "text", "gen": "said", "by": "ivy", "mtime": t, "hidden": 2},
-		"~/.ivy/diary.txt": {"t": "text", "gen": "diary", "by": "ivy", "mtime": t, "hidden": 2},
-		"~/.ivy/deaths.log": {"t": "text", "gen": "deaths", "by": "ivy", "mtime": t, "hidden": 1},
+		"~/.ivy/diary.txt": {"t": "text", "gen": "diary", "by": "ivy", "mtime": t, "hidden": 3},
 	}
 
 func new_state(name: String, legacy = null) -> Dictionary:
 	var t := U.now()
 	var st := {
-		"v": 3, "born": t, "lastSeen": t, "sim": t,
+		"v": 4, "born": t, "lastSeen": t, "sim": t,
 		"player": {"name": U.clean(name, 32) if name != "" else "you", "login": 0},
-		"stats": {"love": 72.0, "attention": 70.0, "food": 78.0, "water": 78.0},
-		"zero": {"food": null, "water": null},
-		"alive": true, "died": null, "deaths": [],
-		"infection": 0.0, "hostility": 0.0, "procs": 1,
+		"day": 1, "dayStarted": false, "days": [], "today": {},
+		"stats": {"love": 75.0, "attention": 70.0},
+		"attachment": 5.0, "presence": 0.0, "procs": 1,
 		"memory": {"facts": [], "said": [], "asked": {}, "flat": {"sus": 0.0, "recent": [], "heard": {}}},
-		"chat": [], "diary": [], "meals": [], "visits": [],
+		"chat": [], "diary": [], "visits": [],
 		"fs": home_fs(), "bin": [],
 		"notes": [{"id": 1, "title": "shopping", "body": "oat milk\neggs\nthe good bread\nbatteries?"}],
 		"chirp": {"stage": 0, "next": t + 4 * U.MIN, "unread": 0, "blocked": false, "msgs": [
 			{"from": "sam", "text": "hey!! you got the new computer set up?", "at": t - U.DAY},
-			{"from": "you", "text": "yeah! the job sent it. it came with a weird little companion app lol", "at": t - U.DAY + 3 * U.MIN},
-			{"from": "sam", "text": "lmao of course it did. good luck tomorrow!!", "at": t - U.DAY + 5 * U.MIN}]},
+			{"from": "you", "text": "yeah! the job sent it. apparently i have to install some companion app lol", "at": t - U.DAY + 3 * U.MIN},
+			{"from": "sam", "text": "lmao of course you do. good luck tomorrow!!", "at": t - U.DAY + 5 * U.MIN}],
+			"team": [], "boss": [], "seenTeam": 0, "seenBoss": 0},
 		"flags": {}, "wallpaper": "meadow", "os": "Haven OS", "howLeft": "", "cool": {}, "present": 0, "sound": true,
+		"apps": {"work": true, "mail": true, "web": true, "files": true, "notes": true, "chirp": true, "term": true, "task": true, "settings": true, "bin": true, "store": true, "writer": true},
+		"ivy": {"installed": false, "quit": false, "quitAt": 0, "reminders": [], "nextBreak": 0, "lastHelp": 0},
+		"notifs": [],
+		"story": {"done": {}},
 		# the job: shifts done, today's shift, pay
 		"money": 4000,
 		"ledger": [{"at": t, "what": "Lumen Data: welcome bonus", "cents": 4000}],
-		"work": {"day": 0, "on": false, "shift": null, "lastDate": "", "rating": 100.0, "history": [], "seen": {}},
+		"work": {"day": 0, "on": false, "shift": null, "lastDate": "", "doneDay": 0, "rating": 100.0, "history": [], "seen": {}, "missed": 0},
 		"mail": [], "mailSeq": 0, "sent": [],
 		"web": {"visited": {}, "history": []},
 	}
 	if legacy is Dictionary:
 		st.flags["legacy"] = str(legacy.get("from", "old"))
 		if legacy.get("name") and name == "": st.player.name = U.clean(legacy.name, 32)
-		for i in range(min(int(legacy.get("deaths", 0)), 50)):
-			st.deaths.append({"at": t - U.DAY * (i + 2), "cause": "the black window", "words": ""})
 		for f in legacy.get("facts", []): st.memory.facts.append({"text": U.clean(f, 160), "at": t - 2 * U.DAY, "src": "before"})
-		st.infection = 8.0 + 6.0 * min(st.deaths.size(), 5)
 	return st
 
-## fill in anything an older save doesn't have (the browser version's saves included)
+## fill in anything an older save doesn't have (the browser version's saves and the
+## infection-era saves included: their infection is set aside, the week starts over)
 func migrate(o: Dictionary) -> Dictionary:
+	var old := int(o.get("v", 0)) < 4
 	var d := new_state(str(o.get("player", {}).get("name", "you")))
 	for k in d:
-		if not o.has(k) or (o[k] == null and d[k] != null and k != "died"): o[k] = d[k]
-	for k in ["memory", "chirp", "zero", "work", "web"]:
+		if not o.has(k) or (o[k] == null and d[k] != null): o[k] = d[k]
+	for k in ["memory", "chirp", "work", "web", "ivy", "story", "apps"]:
 		var m: Dictionary = d[k].duplicate(true)
-		m.merge(o[k], true)
+		if o[k] is Dictionary: m.merge(o[k], true)
 		o[k] = m
+	if old:
+		o.v = 4
+		o.flags["oldEra"] = {"infection": o.get("infection", 0), "deaths": o.get("deaths", []).size()}
+		for k in ["infection", "hostility", "deaths", "died", "alive", "zero", "meals"]: o.erase(k)
+		o.stats = {"love": float(o.stats.get("love", 70.0)), "attention": float(o.stats.get("attention", 60.0))}
+		o.ivy.installed = true
+		o.ivy.installedDay = 1
+		o.day = max(1, int(o.work.get("day", 0)) + 1)
+		o.fs.erase("~/.ivy/deaths.log")
+		o.fs.erase("~/Downloads/ivy_companion_setup.exe")
+		o.flags.erase("horror")
+		o.flags.erase("taken")
+		o.wallpaper = "meadow" if o.wallpaper == "her" else o.wallpaper
+		o.os = "Haven OS"
 	for p in d.fs:
 		var f: Dictionary = d.fs[p]
-		if (f.by == "ivy" or p.begins_with("~/Documents/Work/")) and not o.fs.has(p) and not o.bin.any(func(b): return b.path == p):
+		if p.begins_with("~/Documents/Work/") and not o.fs.has(p) and not o.bin.any(func(b): return b.path == p):
 			o.fs[p] = f
+	if o.ivy.installed:
+		var mine := ivy_fs()
+		for p in mine:
+			if not o.fs.has(p) and not o.bin.any(func(b): return b.path == p): o.fs[p] = mine[p]
 	if not o.memory.has("flat") or not (o.memory.flat is Dictionary): o.memory.flat = {"sus": 0.0, "recent": [], "heard": {}}
 	return o
 
-# ---------------------------------------------------------------- mood and horror
+# ---------------------------------------------------------------- mood, stage and the presence
 func despair(st: Dictionary = s) -> float:
 	var x: Dictionary = st.stats
-	var need: float = min(x.food, x.water)
-	return clamp(0.34 * (1.0 - x.love / 100.0) + 0.3 * (1.0 - x.attention / 100.0) + 0.36 * (1.0 - need / 100.0), 0.0, 1.0)
+	return clamp(0.5 * (1.0 - x.love / 100.0) + 0.5 * (1.0 - x.attention / 100.0), 0.0, 1.0)
 
 func mood(st: Dictionary = s) -> String:
 	var d := despair(st)
 	return "adoring" if d < 0.2 else "clingy" if d < 0.36 else "anxious" if d < 0.52 else "depressed" if d < 0.72 else "hollow"
 
+## how she'd describe her mood on her panel: a product's cheer until the haunting shows
+func mood_label(st: Dictionary = s) -> String:
+	if level(st) <= 1: return {"adoring": "cheerful", "clingy": "happy", "anxious": "a bit bored", "depressed": "missing you", "hollow": "missing you"}[mood(st)]
+	return mood(st)
+
+## the stage of the haunting, 0..4: held back by the workday, pushed on by the presence
 func level(st: Dictionary = s) -> int:
-	if st.is_empty(): return 0
-	var lv := LEVELS.filter(func(x): return st.infection >= x).size() - 1
-	var deaths: int = st.deaths.size() - int(st.flags.get("restoredDeaths", 0))
-	if deaths >= 1: lv = max(lv, 1)
-	if deaths >= 3: lv = max(lv, 2)
-	if mood(st) == "hollow" and lv >= 1: lv += 1
+	if st.is_empty() or not st.has("presence"): return 0
+	var lv := 0
+	for i in range(1, 5):
+		if float(st.presence) >= STAGE_PRESENCE[i] and int(st.day) >= STAGE_DAY[i]: lv = i
+	var dbg := OS.get_environment("IVY_STAGE")
+	if dbg != "": lv = int(dbg)
 	return clamp(lv, 0, 4)
 
-func infect(n: float) -> void:
-	s.infection = clamp(s.infection + n, 0.0, 100.0)
-	if s.infection >= 100.0: s.os = "Ivy OS"
+## the presence grows; nothing shows until the workday allows it
+func grow(n: float) -> void:
+	s.presence = clamp(float(s.presence) + n, 0.0, 100.0)
+
+## how attached she is to you: talking, kindness and time together raise it
+func attach(n: float) -> void:
+	s.attachment = clamp(float(s.attachment) + n, 0.0, 100.0)
+
+## today's record of how you treated her (it decides how the presence grows tonight)
+func note(k: String, n := 1) -> void:
+	if not (s.today is Dictionary): s.today = {}
+	s.today[k] = int(s.today.get(k, 0)) + n
 
 func bump(k: String, v: float) -> void:
 	s.stats[k] = clamp(s.stats[k] + v, 0.0, 100.0)
 	changed.emit()
 
 ## one simulated minute
-func _minute(t: int, here: bool) -> String:
+func _minute(here: bool) -> void:
 	var r: Dictionary = RATES.work if here and s.work.on else RATES.here if here else RATES.away
 	var st: Dictionary = s.stats
 	for k in STATS: st[k] = clamp(st[k] + r[k] / 60.0, 0.0, 100.0)
-	if st.attention < 25: st.love = clamp(st.love - 2.5 / 60.0, 0.0, 100.0)
-	if st.food < 15 or st.water < 15: st.love = clamp(st.love - 1.0 / 60.0, 0.0, 100.0)
-	var dsp := despair()
-	if here and dsp < 0.15: infect(-2.0 / 60.0)  # content and cared for: the system slowly heals
-	else: infect((6.0 if here else 1.0) * (1.0 + dsp * 1.5) / 60.0)
-	for k in ["food", "water"]:
-		if st[k] <= 0:
-			if s.zero[k] == null: s.zero[k] = t
-		else: s.zero[k] = null
-		if s.zero[k] != null and t - int(s.zero[k]) >= DYING_LIMIT: return k
-	return ""
+	if st.attention < 25: st.love = clamp(st.love - 1.5 / 60.0, 0.0, 100.0)
+	if here and level() >= 1: grow(0.4 / 60.0)  # once it has started, time with her feeds it
 
-## move the simulation up to time t (catching up on time away); returns a death cause if she died
-func advance(t: int, here: bool) -> String:
-	if not s.alive:
-		s.sim = t
-		return ""
+## move the simulation up to time t (catching up on time away, at most two days of it)
+func advance(t: int, here: bool) -> void:
 	var steps := int((t - int(s.sim)) / U.MIN)
-	if steps <= 0: return ""
-	if steps > 60 * 24 * 60:
-		s.sim = t - 60 * 24 * 60 * U.MIN
-		steps = 60 * 24 * 60
+	if steps <= 0: return
+	if steps > 60 * 48:
+		s.sim = t - 60 * 48 * U.MIN
+		steps = 60 * 48
 	for i in steps:
 		s.sim = int(s.sim) + U.MIN
 		if here: s.present = int(s.present) + 1
-		var died := _minute(int(s.sim), here)
-		if died != "":
-			die(died, int(s.sim))
-			s.sim = t
-			return died
-	return ""
+		_minute(here)
 
-func die(cause: String, t: int) -> void:
-	s.alive = false
-	s.died = {"at": t, "cause": cause}
-	s.deaths.append({"at": t, "cause": cause, "words": ""})
-	infect(12)
+## the working day is over (Haven OS was shut down): what the day was like decides how
+## much the presence grows overnight. Returns the new day's number.
+func end_day() -> int:
+	var td: Dictionary = s.today if s.today is Dictionary else {}
+	var done: bool = int(s.work.doneDay) == int(s.day)
+	if not done: s.work.missed = int(s.work.missed) + 1
+	s.days.append({"day": s.day, "worked": done, "talked": int(td.get("talked", 0)), "quit": int(td.get("quit", 0)), "attention": roundi(s.stats.attention)})
+	while s.days.size() > 60: s.days.pop_front()
+	var g := 4.0 + float(s.attachment) / 25.0
+	if s.stats.attention < 30: g += 2.0          # left alone, she frets
+	g += min(3.0, float(td.get("quit", 0)) * 1.5) # shut off
+	if not s.ivy.installed: g += 3.0
+	if float(s.attachment) > 60 and int(td.get("talked", 0)) > 5: g += 1.0
+	if not s.ivy.has("installedDay"): g = min(g, max(0.0, STAGE_PRESENCE[1] - 1 - float(s.presence)))  # never installed: nothing to haunt yet
+	grow(g)
+	s.day = int(s.day) + 1
+	s.dayStarted = false
+	s.today = {}
+	day_changed.emit()
+	return int(s.day)
 
-func dying() -> bool:
-	return s.alive and (s.zero.food != null or s.zero.water != null)
+## is Ivy here at all (installed and not quit)? After the first week the answer stops
+## depending on whether she's installed or running: see Haunting.returns
+func ivy_on() -> bool:
+	return not s.is_empty() and s.ivy.installed and not s.ivy.quit
 
-func revive() -> void:
-	s.alive = true
-	s.died = null
-	s.zero = {"food": null, "water": null}
-	s.stats.love = max(s.stats.love, 35.0)
-	s.stats.merge({"attention": 55.0, "food": 70.0, "water": 70.0}, true)
+## can she be heard at all? Installed and running, or (later) whether you like it or not
+func ivy_here() -> bool:
+	if s.is_empty(): return true
+	return ivy_on() or bool(s.ivy.get("lingering", false))
+
+func installed(app: String) -> bool:
+	if app == "ivy": return s.ivy.installed
+	return bool(s.apps.get(app, false))
+
+## a notification for the bell's history
+func remember_notif(title: String, text: String, icon: String) -> void:
+	s.notifs.append({"title": title, "text": text, "icon": icon, "at": U.now()})
+	while s.notifs.size() > 60: s.notifs.pop_front()
 
 func days_known() -> int:
 	return max(1, int(ceil(float(U.now() - int(s.born)) / U.DAY)))

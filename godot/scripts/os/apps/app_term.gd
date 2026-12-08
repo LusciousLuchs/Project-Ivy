@@ -136,17 +136,12 @@ static func ls_(d: String) -> String:
 
 static func term_ctx() -> Dictionary:
 	var s := Game.s
-	var dl = null
-	if s.deaths.size():
-		var parts := []
-		for i in s.deaths.size():
-			var d: Dictionary = s.deaths[i]
-			parts.append("#%d %s %s" % [i + 1, Lines.d.CAUSES.get(d.cause, d.cause), U.date_text(int(d.at))])
-		dl = "\n".join(parts)
+	var diary = null
+	if Game.level() >= 3 and s.memory.facts.size(): diary = "i know this now: " + str(U.pick(s.memory.facts).text)
 	var c := Mind.ctx({
 		"pics": ls_("~/Pictures"), "docs": ls_("~/Documents"), "date": "%s %s" % [U.date_text(), U.clock()],
 		"here": U.ago(float(s.present) * U.MIN), "samcount": s.chirp.msgs.filter(func(m): return m.from == "sam").size(),
-		"deathlog": dl, "work": ls_("~/Documents/Work"), "shifts": int(s.work.day),
+		"diaryline": diary, "work": ls_("~/Documents/Work"), "shifts": int(s.work.day),
 	})
 	return c
 
@@ -184,7 +179,7 @@ static func shell(cmd: String, out: Out, win: Win) -> void:
 			var d := resolve(plain)
 			var items := AppFiles.list_dir(d)
 			out.put("   ".join(items.map(func(i): return i.name + "/" if i.get("dir") else i.name)) if items.size() else "ls: %s: no such directory or it's empty" % AppFiles.show_path(d))
-			if args.has("-a") and d == "~" and lv >= 1: out.put(".ivy/", HERS)
+			if args.has("-a") and d == "~" and s.ivy.installed: out.put(".ivy/", HERS if lv >= 2 else DIM)
 		"cat", "less", "more":
 			var p := resolve(arg)
 			var f = s.fs.get(p)
@@ -195,23 +190,23 @@ static func shell(cmd: String, out: Out, win: Win) -> void:
 		"rm", "del":
 			var p := resolve(plain)
 			if p.to_lower().contains("ivy") and not s.fs.has(p):
-				out.put("rm: cannot remove 'ivy': she's using it")
-				Voice.say("did you just try to rm me?", "angry")
+				out.put("rm: cannot remove '%s': use the Software Center to remove apps" % plain if lv < 2 else "rm: cannot remove '%s': in use" % plain)
+				if lv >= 2 and Game.ivy_here(): Voice.say("did you just try to rm me?", "hurt" if lv < 3 else "angry", {"force": true})
 			elif not s.fs.has(p): out.put("rm: %s: no such file" % arg)
 			else:
 				AppFiles.delete_file(p)
 				out.put("removed '%s'" % AppFiles.show_path(p))
-		"whoami": out.put("ivy's" if lv >= 3 else c.user)
+		"whoami": out.put(("%s (hers)" % c.user) if lv >= 4 else c.user)
 		"date": out.put("%s %s" % [U.date_text(), U.clock()])
-		"uname": out.put("%s 11.2 haven-kernel x86_64%s" % [str(s.os).replace(" ", ""), " (ivy inside)" if lv >= 3 else ""])
+		"uname": out.put("%s 11.2 haven-kernel x86_64%s" % [str(s.os).replace(" ", ""), "" ])
 		"pwd": out.put(AppFiles.home())
 		"echo": out.put(arg)
 		"clear":
 			for k in out.v.get_children():
 				if k is Label: k.queue_free()
 		"sudo":
-			out.put("sudo: %s is not in the sudoers file. ivy is." % c.user if lv >= 2 else "[sudo] password for %s: " % c.user)
-			if lv >= 2: Voice.say("you don't need sudo. you have me.", "stare")
+			out.put("sudo: %s is not in the sudoers file. This incident will be reported to IT." % c.user)
+			if lv >= 3 and Game.ivy_here(): Voice.say("you don't need sudo. you have me.", "stare")
 		"neofetch": neofetch(out)
 		"ps", "top":
 			for p in AppTask.processes():
@@ -224,6 +219,9 @@ static func shell(cmd: String, out: Out, win: Win) -> void:
 		"talk", "ivy", "say":
 			if arg == "": out.put("talk to her: talk <words>")
 			else:
+				if not Game.ivy_here():
+					out.put("talk: ivy-companion isn't running", DIM)
+					return
 				out.put("(sent to ivy)", DIM)
 				var before := Voice.log.size()
 				AppIvy.submit(arg)
@@ -238,12 +236,12 @@ static func shell(cmd: String, out: Out, win: Win) -> void:
 		"balance", "wallet": out.put("balance: " + U.money(s.money))
 		"exit", "logout": win.try_close()
 		"shutdown", "poweroff", "reboot": os().get_parent().power(1 if name == "reboot" else 2)
-		"history": out.put("you only ever talk to her.")
-		_: out.put("%s: ivy doesn't want you to run that" % name if lv >= 3 and U.chance(0.3) else "%s: command not found" % name)
+		"history": out.put("you only ever talk to her." if lv >= 3 else "(no history)")
+		_: out.put("%s: she doesn't want you to run that" % name if lv >= 4 and U.chance(0.3) else "%s: command not found" % name)
 
 static func neofetch(out: Out) -> void:
 	var s := Game.s
 	var lv := Game.level()
 	var art := ["   .--.  .--.   ", "  /    \\/    \\  ", "  \\          /  ", "   '.      .'   ", "     '.  .'     ", "       \\/       "]
-	var info := ["%s@haven" % Mind.ctx().user, "OS: %s 11.2" % s.os, "Uptime: " + U.ago(float(s.present) * U.MIN), "Shell: havensh", "Companion: ivy.exe x%d" % int(s.procs), "Integrity: %d%%" % roundi(100 - s.infection)]
+	var info := ["%s@haven" % Mind.ctx().user, "OS: %s 11.2" % s.os, "Uptime: " + U.ago(float(s.present) * U.MIN), "Shell: havensh", "Companion: %s" % ("Ivy Companion 4.2.1" if s.ivy.installed else "none"), "Workday: %d" % int(s.day)]
 	for i in art.size(): out.put(art[i] + "  " + (info[i] if i < info.size() else ""), HERS if lv >= 3 else TXT)

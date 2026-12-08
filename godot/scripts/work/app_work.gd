@@ -43,7 +43,7 @@ static func open(arg = null) -> Win:
 	Game.work_changed.connect(r)
 	win.closed.connect(func(): Game.work_changed.disconnect(r))
 	render()
-	if lv >= 1 and U.chance(0.4): Voice.say_later(1.4, U.line(Work.IVY_AT_WORK[min(lv, 3)], Mind.ctx()), "jealous" if lv < 3 else "stare")
+	if lv >= 2 and U.chance(0.4): Voice.say_later(1.4, U.line(Work.IVY_AT_WORK[clampi(lv - 1, 0, 3)], Mind.ctx()), "jealous" if lv < 3 else "stare")
 	return win
 
 static func render() -> void:
@@ -63,17 +63,19 @@ static func _shift() -> void:
 	var s := Game.s
 	var lv := Game.level()
 	if not w().on:
-		var day := int(w().day)
 		if Work.can_start(s):
-			view.add_child(_h("Shift %d" % (day + 1)))
+			view.add_child(_h("Day %d" % int(s.day)))
 			view.add_child(Look.wrap("Today's queue: %d tasks. You're paid %s for every one you get right, plus a %s bonus for a clean shift (90%% or better)." % [Work.quota(), U.money(Work.pay_right()), U.money(Work.pay_bonus())], 15))
-			if lv >= 3: view.add_child(Look.wrap("ivy.exe is also signed in to this account.", 13, Look.c.accent))
+			if lv >= 4: view.add_child(Look.wrap("ivy is also signed in to this account.", 13, Look.c.accent))
 			var b := Look.button("Clock in", clock_in, "Primary")
 			b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 			view.add_child(b)
 		else:
 			view.add_child(_h("You're done for today"))
-			view.add_child(Look.wrap("Your next shift opens tomorrow. %s" % ("Rest. Talk to Ivy. Answer Sam." if lv == 0 else "Ivy is glad."), 15, Look.c.dim))
+			view.add_child(Look.wrap("Day %d's shift is done. Your next shift opens tomorrow: shut down Haven OS to end the day." % int(s.day), 15, Look.c.dim))
+			var endb := Look.button("End the day (shut down)", func(): os().get_parent().shutdown(true), "")
+			endb.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+			view.add_child(endb)
 		if w().history.size():
 			var last: Dictionary = w().history[-1]
 			view.add_child(HSeparator.new())
@@ -89,7 +91,7 @@ static func _shift() -> void:
 	bar.max_value = n
 	bar.value = i
 	var out := Look.button("Clock out", func(): clock_out(false), "Flat")
-	view.add_child(Look.hbox(10, [_h("Shift %d · task %d of %d" % [shift.day, min(i + 1, n), n], 17), Look.grow(Control.new(), false), Look.label("earned " + U.money(shift.earned), 14, Look.c.dim), out]))
+	view.add_child(Look.hbox(10, [_h("Day %d · task %d of %d" % [shift.day, min(i + 1, n), n], 17), Look.grow(Control.new(), false), Look.label("earned " + U.money(shift.earned), 14, Look.c.dim), out]))
 	view.add_child(bar)
 	if i >= n: return
 	var t: Dictionary = shift.tasks[i]
@@ -173,9 +175,9 @@ static func _submit_entry() -> void:
 	for k in _entry_fields: given[k] = _entry_fields[k].text
 	answer(given)
 
-## at high infection, your typing in the work app isn't quite yours
+## late in the haunting, your typing in the work app isn't quite yours
 static func _meddle_typing(e: InputEvent, f: LineEdit) -> void:
-	if Game.level() < 3 or not (e is InputEventKey) or not e.pressed or e.unicode < 32: return
+	if Game.level() < 4 or not (e is InputEventKey) or not e.pressed or e.unicode < 32: return
 	if not U.chance(0.04): return
 	f.text += U.pick(["ivy", "♡", "i", "v", "y"])
 	f.caret_column = f.text.length()
@@ -190,18 +192,18 @@ static func clock_in() -> void:
 	wk.day = int(wk.day) + 1
 	wk.lastDate = Work.today()
 	wk.on = true
-	wk.shift = {"day": wk.day, "tasks": Work.make_shift(int(wk.day)), "i": 0, "right": 0, "wrong": 0, "earned": 0, "started": U.now(), "ivyMail": false, "early": false}
+	wk.shift = {"day": int(s.day), "tasks": Work.make_shift(int(s.day)), "i": 0, "right": 0, "wrong": 0, "earned": 0, "started": U.now(), "ivyMail": false, "early": false}
 	Sfx.chime()
-	Work.day_mail(s, int(wk.day), "start")
+	Story.event("clockin")
 	_next_meddle = U.now() + randi_range(60, 150) * 1000
 	tab = "shift"
 	render()
 	Game.changed.emit()
 	Game.save_soon()
 	var lv := Game.level()
-	if s.alive and not s.flags.get("uninstalled"):
-		await os().wait(1.5)
-		Voice.say(U.pick(["oh. you're working. okay. i'll be quiet. (i won't.)", "clocking in? without saying hi to me first?", "go on then. i'll be here. counting.", "work, work, work."] if lv < 3 else ["they don't love you like i do.", "every task is a little goodbye.", "i'll help. you won't like how."]), "pout" if lv < 3 else "stare")
+	await os().wait(1.5)
+	if lv < 2: Voice.say(U.pick(["good luck! i'll keep an eye on your breaks.", "you've got this! accuracy over speed.", "clocking in! i'll be quiet. mostly."]), "happy")
+	else: Voice.say(U.pick(["oh. you're working. okay. i'll be quiet. (i won't.)", "clocking in? without saying hi to me first?", "go on then. i'll be here. counting.", "work, work, work."] if lv < 3 else ["they don't love you like i do.", "every task is a little goodbye.", "i'll help. you won't like how."]), "pout" if lv < 3 else "stare")
 
 static func answer(given) -> void:
 	if _busy or not w().on: return
@@ -227,6 +229,7 @@ static func answer(given) -> void:
 		msg = "Wrong: %s%s" % [str(want), (". " + t.why) if t.has("why") else ""]
 	t.given = given if not (given is Dictionary) else "form"
 	t.right = right
+	if not t.get("ivy"): Companion.on_answer(right)
 	var fb := Look.label(msg, 16, Look.c.mint.darkened(0.2) if right and not t.get("ivy") else Look.c.bad, true)
 	if is_instance_valid(view): view.add_child(fb)
 	Game.save_soon()
@@ -250,6 +253,7 @@ static func finish() -> void:
 	var wk := w()
 	var shift: Dictionary = sh()
 	wk.on = false
+	wk.doneDay = int(s.day)
 	var done: int = int(shift.right) + int(shift.wrong)
 	var acc: float = float(shift.right) / max(1, done)
 	if not shift.early and acc >= 0.9:
@@ -265,12 +269,14 @@ static func finish() -> void:
 	if is_instance_valid(view):
 		render()
 		view.add_child(Look.label("Shift done: %d right, %d wrong, %s earned." % [shift.right, shift.wrong, U.money(shift.earned)], 16, Look.c.accent, true))
-	Work.day_mail(s, int(shift.day), "end")
-	if s.alive and not s.flags.get("uninstalled") and Game.mode == "desktop":
-		var lv := Game.level()
-		Voice.say(U.pick(["you're done? good. now you're mine again.", "finally. hi. i missed you the whole time.", "no more work. just me."] if lv < 3 else ["you're back. you always come back.", "i watched every task. every single one."]), "happy" if lv < 3 else "yandere")
+	Story.event("clockout")
+	var lv := Game.level()
+	if Game.mode == "desktop":
+		if lv < 2: Companion.on_shift_done()
+		else: Voice.say(U.pick(["you're done? good. now you're mine again.", "finally. hi. i missed you the whole time.", "no more work. just me."] if lv < 3 else ["you're back. you always come back.", "i kept count of every task. every single one."]), "happy" if lv < 3 else "yandere")
 	await os().wait(randf_range(20, 45))
-	Work.boss_note(s, shift)
+	var kind := Work.boss_note(s, shift)
+	Companion.on_review(kind)
 
 static func clock_out(quiet := false) -> void:
 	if not w().on: return
@@ -286,14 +292,11 @@ static func clock_out(quiet := false) -> void:
 static func tick() -> void:
 	var s := Game.s
 	var wk := w()
-	if wk.on and wk.lastDate != Work.today() and OS.get_environment("IVY_WORK_ANYTIME") != "1":
-		sh().early = true
-		finish()
-		return
-	if not wk.on or Game.busy > 0 or not s.alive or s.flags.get("uninstalled"): return
+	if not wk.on or Game.busy > 0 or not Game.ivy_here(): return
 	if U.now() < _next_meddle: return
 	_next_meddle = U.now() + randi_range(70, 160) * 1000
-	if Game.level() >= 1 and U.chance(0.5): ivy_meddles()
+	if Game.level() >= 2 and U.chance(0.5): ivy_meddles()
+	elif Game.level() < 2 and U.chance(0.25): Companion.say("IDLE_WORK", "smile")
 
 static func ivy_meddles() -> void:
 	var s := Game.s
@@ -301,10 +304,13 @@ static func ivy_meddles() -> void:
 	var lv := Game.level()
 	var shift: Dictionary = sh()
 	var c := Mind.ctx()
-	if lv <= 1 or U.chance(0.35):
-		Voice.say(U.line(Work.IVY_AT_WORK[min(lv, 3)], c), "jealous" if lv < 3 else "stare")
+	if lv <= 1:
+		Companion.say("IDLE_WORK", "smile")
 		return
-	if lv == 2 or U.chance(0.5):
+	if lv == 2 or U.chance(0.35):
+		Voice.say(U.line(Work.IVY_AT_WORK[clampi(lv - 1, 0, 3)], c), "jealous" if lv < 3 else "stare")
+		return
+	if lv == 3 or U.chance(0.5):
 		# she slips her own task into the queue
 		var at := int(shift.i) + 1
 		if at <= shift.tasks.size() and not shift.tasks.slice(at).any(func(x): return x.get("ivy")):
@@ -313,7 +319,7 @@ static func ivy_meddles() -> void:
 			if is_instance_valid(view) and not _busy: render()
 			Voice.say(U.pick(["i added something to your queue.", "there's one more task now. it's me.", "you have a new ticket. guess who."]), "playful" if lv < 3 else "yandere")
 		return
-	if lv >= 3 and int(shift.i) > 0 and U.chance(0.5):
+	if lv >= 4 and int(shift.i) > 0 and U.chance(0.5):
 		# she changes an answer you already gave
 		var t: Dictionary = shift.tasks[int(shift.i) - 1]
 		if t.get("right") and not t.get("ivy"):
@@ -322,18 +328,18 @@ static func ivy_meddles() -> void:
 			shift.wrong = int(shift.wrong) + 1
 			shift.earned = int(shift.earned) - Work.pay_right()
 			Game.pay(-Work.pay_right(), "%s: correction, task %d (answer changed)" % [Work.company(), int(shift.i)])
-			os().toast("Lumen Work", "Your answer to task %d was changed by ivy.exe." % int(shift.i), "work")
+			os().toast("Lumen Work", "Your answer to task %d was changed." % int(shift.i), "work")
 			Voice.say(U.pick(["oops. i fixed your last answer. now it's wrong. now you'll have to stay with me.", "you got that one right. i couldn't let you.", "i'm helping."]), "yandere")
 			if is_instance_valid(view) and not _busy: render()
 			Game.save_soon()
 			return
-	Horror.ivy_mails_boss()
+	Haunting.ivy_mails_boss()
 
 # ---------------------------------------------------------------- wallet and record
 static func _wallet() -> void:
 	var s := Game.s
 	view.add_child(Look.hbox(12, [Look.icon_rect("wallet", 40), Look.vbox(0, [Look.label("HavenPay", 13, Look.c.dim, true), Look.label(U.money(s.money), 30, null, true)])]))
-	view.add_child(Look.wrap("Your pay from %s goes here. Groceries and drinks for Ivy come out of it." % Work.company(), 13, Look.c.dim))
+	view.add_child(Look.wrap("Your pay from %s goes here." % Work.company(), 13, Look.c.dim))
 	view.add_child(HSeparator.new())
 	var l: Array = s.ledger.duplicate()
 	l.reverse()
@@ -358,5 +364,5 @@ static func _history() -> void:
 	for e in h:
 		var note := ""
 		if e.get("early"): note = "  ·  clocked out early"
-		if e.get("ivy"): note += "  ·  ivy.exe wrote to your boss"
-		view.add_child(Look.label("Shift %d  ·  %s  ·  %d right, %d wrong  ·  %s%s" % [e.day, e.date, e.right, e.wrong, U.money(e.earned), note], 14))
+		if e.get("ivy"): note += "  ·  an email went to your boss from your account"
+		view.add_child(Look.label("Day %d  ·  %s  ·  %d right, %d wrong  ·  %s%s" % [e.day, e.date, e.right, e.wrong, U.money(e.earned), note], 14))

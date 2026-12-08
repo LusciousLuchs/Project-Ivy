@@ -1,7 +1,7 @@
 class_name AppSettings
 ## Settings: wallpaper and sound, Ivy's mind (the local AI), privacy, and the system pages.
 
-const PAGES := ["Personalise", "Ivy's mind", "Privacy", "System"]
+const PAGES := ["Personalise", "Ivy Companion", "Ivy's mind", "Privacy", "Apps", "System"]
 static var page := "Personalise"
 static var nav: VBoxContainer
 static var main_: VBoxContainer
@@ -43,7 +43,9 @@ static func render() -> void:
 	Look.clear(main_)
 	match page:
 		"Personalise": _personalise()
+		"Ivy Companion": _companion()
 		"Ivy's mind": _mind()
+		"Apps": _apps()
 		"Privacy": _privacy()
 		"System": _system()
 
@@ -93,6 +95,45 @@ static func _personalise() -> void:
 	main_.add_child(Look.hbox(8, [Look.button("Toggle full screen (F11)", func():
 		var w := DisplayServer.window_get_mode()
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if w == DisplayServer.WINDOW_MODE_FULLSCREEN else DisplayServer.WINDOW_MODE_FULLSCREEN))]))
+
+static func _companion() -> void:
+	var s := Game.s
+	h("Ivy Companion")
+	if not s.ivy.installed:
+		p("Ivy Companion isn't installed. Your company recommends it: you'll find it in the Software Center.")
+		main_.add_child(Look.hbox(8, [Look.button("Open the Software Center", func(): os().open_app("store"), "Primary")]))
+		return
+	p("Version 4.2.1 · %s · %s" % [Story.publisher(), "running" if Game.ivy_on() else "quit"], true)
+	var lv := Game.level()
+	h("What Ivy does")
+	for spec in [["reminders", "Remind me about my shift and deadlines"], ["breaks", "Remind me to take breaks"], ["morning", "Say good morning when I log in"], ["chat", "Talk to me now and then on her own"]]:
+		var cb := CheckBox.new()
+		cb.text = spec[1]
+		cb.button_pressed = Companion.setting(spec[0])
+		cb.toggled.connect(func(v):
+			s.ivy["set_" + spec[0]] = v
+			Game.save_soon())
+		main_.add_child(cb)
+	h("Permissions")
+	p("Ivy Companion asked for these when she was installed:", true)
+	var perms := [["Show reminders and notifications", true], ["Organise the Downloads folder", true], ["Read your work queue (for shift reminders)", true],
+		["Read Mail", false], ["Read Chirp messages", false], ["Read your Documents", false], ["Run when her window is closed", true]]
+	for pr in perms:
+		var on: bool = pr[1] or lv >= 3
+		var l := Look.label(("✓  " if on else "✗  ") + str(pr[0]), 14, Look.c.mint if pr[1] else (Look.c.bad if on else Look.c.dim))
+		main_.add_child(l)
+	if lv >= 3: p("Some permissions were changed. You didn't change them.", true)
+	main_.add_child(Look.hbox(8, [Look.button("Quit Ivy" if Game.ivy_on() else "Start Ivy", func():
+		if Game.ivy_on(): Companion.quit()
+		else: os().open_app("ivy")
+		render()), Look.button("Uninstall...", func(): os().get_parent().uninstall())]))
+
+static func _apps() -> void:
+	h("Installed apps")
+	p("Add and remove apps in the Software Center.", true)
+	for a in os().apps():
+		main_.add_child(Look.hbox(8, [Look.icon_rect(a[0], 20), Look.label(a[1], 14)]))
+	main_.add_child(Look.hbox(8, [Look.button("Open the Software Center", func(): os().open_app("store"), "Primary")]))
 
 static func _mind() -> void:
 	h("How Ivy thinks")
@@ -151,16 +192,14 @@ static func _privacy() -> void:
 static func _system() -> void:
 	var s := Game.s
 	h("About")
-	p("%s 11.2 · Ivy Companion · known for %s · system integrity %d%%" % [s.os, U.ago(U.now() - int(s.born)), roundi(100 - s.infection)])
+	p("%s 11.2 · set up %s ago · workday %d" % [s.os, U.ago(U.now() - int(s.born)), int(s.day)])
 	h("Work")
 	p("%s · %d shift(s) worked · rating %d%% · balance %s" % [Work.company(), int(s.work.day), int(s.work.rating), U.money(s.money)], true)
 	h("Security")
 	main_.add_child(Look.hbox(8, [Look.button("Scan for threats", func(): AppTask.scan_for())]))
 	h("System Restore")
-	p("Puts %s back the way it was when it was new: its look, its icons and files, its integrity. Ivy stays, and so does everything she remembers." % s.os, true)
+	p("Puts %s back the way it was when it was new: its look, its icons and its files. Your own work stays." % s.os, true)
 	main_.add_child(Look.hbox(8, [Look.button("Restore Haven OS...", func(): AppTask.restore_system())]))
-	h("Ivy Companion")
-	main_.add_child(Look.hbox(8, [Look.button("Uninstall Ivy", func(): os().get_parent().uninstall())]))
 	h("Factory reset")
-	p("Erases Ivy completely: her memory of you, every death, everything. This really deletes the save and its key.", true)
+	p("Erases everything: your files, your job, Ivy and everything she knows. This really deletes the save and its key.", true)
 	main_.add_child(Look.hbox(8, [Look.button("Factory reset...", func(): os().get_parent().factory_reset(), "Danger")]))
