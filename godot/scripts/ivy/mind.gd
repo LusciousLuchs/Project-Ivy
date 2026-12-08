@@ -51,6 +51,7 @@ func own_installed() -> bool:
 
 func own_brain() -> String:
 	var p := _data_dir() + "/brain"
+	if OS.get_name() == "Windows": p = OS.get_executable_path().get_base_dir().path_join("brain.txt")  # the installer's choice
 	return FileAccess.get_file_as_string(p).strip_edges() if FileAccess.file_exists(p) else ""
 
 func _free_port() -> int:
@@ -108,6 +109,19 @@ func _req(path: String, body, timeout := 10.0):
 	var o = JSON.parse_string(res[3].get_string_from_utf8())
 	return o if o != null else {}
 
+## Windows: Ollama for Windows installed (by Ivy's installer) but not running: start it and wait for it.
+func _wake_windows_ollama() -> bool:
+	if OS.get_name() != "Windows" or not url.ends_with(":11434"): return false
+	var dir := OS.get_environment("LOCALAPPDATA").path_join("Programs/Ollama")
+	if FileAccess.file_exists(dir.path_join("ollama app.exe")): OS.create_process(dir.path_join("ollama app.exe"), [])
+	elif FileAccess.file_exists(dir.path_join("ollama.exe")): OS.create_process(dir.path_join("ollama.exe"), ["serve"])
+	else: return false
+	for i in 20:
+		await get_tree().create_timer(0.5).timeout
+		var t = await _req("/api/tags", null, 2)
+		if t != null and not t.has("_status"): return true
+	return false
+
 ## find her mind: her own Ollama, else one running on this computer
 func probe() -> bool:
 	on = false
@@ -125,15 +139,16 @@ func probe() -> bool:
 		error = "the Ollama address isn't on this computer, so it isn't used"
 		return false
 	var tags = await _req("/api/tags", null, 4)
+	if (tags == null or tags.has("_status")) and await _wake_windows_ollama(): tags = await _req("/api/tags", null, 4)
 	if tags == null or tags.has("_status"):
-		error = "her AI stopped (start the game again)" if own else ("no local AI (install Ollama for Windows to give her one)" if OS.get_name() == "Windows" else "no local AI (run the installer to give her one)")
+		error = "her AI stopped (start the game again)" if own else ("no local AI (run Ivy-Setup.exe again and tick Her mind)" if OS.get_name() == "Windows" else "no local AI (run the installer to give her one)")
 		return false
 	for m in tags.get("models", []): if m.get("name", "") != "": models.append(m.name)
 	if models.is_empty():
 		error = "her model isn't downloaded (run the installer again)" if own else "Ollama has no models yet"
 		return false
 	var want: String = cfg.get("model", "")
-	var brain := own_brain() if own else ""
+	var brain := own_brain() if own or OS.get_name() == "Windows" else ""
 	if want != "" and brain != "" and not models.any(func(m): return m == want or m.split(":")[0] == want): want = brain
 	if want == "": want = brain
 	if want != "":
