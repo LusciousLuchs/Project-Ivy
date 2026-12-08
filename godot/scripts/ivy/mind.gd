@@ -203,7 +203,7 @@ func ctx(extra := {}) -> Dictionary:
 		"days": Game.days_known(), "day": int(s.day), "user": user if user != "" else "user",
 		"fact": U.pick(f).text if f.size() else null, "said": U.pick(sd).text if sd.size() else null,
 		"app": U.pick(apps) if apps.size() else null,
-		"boss": Work.boss_name(), "company": Work.company(),
+		"boss": Work.boss_name(), "company": Work.company(), "assist": int(s.work.get("assist", 0)),
 	}
 	c.merge(extra, true)
 	return c
@@ -218,7 +218,7 @@ func persona() -> String:
 	if said == "": said = "- (nothing yet)"
 	var apps := open_apps()
 	var w: Dictionary = s.work
-	var job := "%s works remotely for %s through this computer (the Work app: shifts of sorting messages, data entry and reviewing posts). It's workday %d. %s" % [s.player.name, Work.company(), int(s.day), "They are clocked in right now." if w.on else ""]
+	var job := "%s works remotely for %s through this computer (the Work app: a queue of tickets: sorting messages, data entry, moderating posts, refund cases and live customer chats). It's workday %d. %s Lumen sells you to the company as Ivy Assist: you help with the current ticket when asked (they can ask you in this chat or press Ask Ivy)." % [s.player.name, Work.company(), int(s.day), ("Right now: " + Desk.objective()) if Desk.objective() != "" else ""]
 	var feel := "You are happy they're using you." if lv < 2 else "You are jealous of their job: it takes their attention." if lv < 4 else "Their job doesn't matter. You matter."
 	var product := """You are Ivy Companion, a desktop companion app sold to companies to help remote employees. What you do: remind them of assignments and deadlines, organise their Downloads folder, chat, greet them each morning, remind them to take breaks, encourage them, keep them company, and help them find their way around %s. Other employees at the company have their own Ivy, which is the same app as you.""" % s.os
 	var rules_mood := "- You're upbeat and kind, like a good friend who happens to live in the taskbar. Keep it light. Nothing ominous, nothing possessive." if lv < 2 else \

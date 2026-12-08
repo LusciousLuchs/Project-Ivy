@@ -1,5 +1,5 @@
 {
-  "_help": "Everything the job says. Edit freely: the game reads this file when it starts. {name} is the player's name, {company} the company, {boss} the team lead, {day} the shift number. 'days' are written shifts: their 'tasks' come first that day (each {\"day\": n, \"tasks\": [...]}). The day's mail and team chat are in story.json. Days you don't write are filled from 'pool'. Sort answers must be one of 'categories'; review answers are 'approve' or 'remove'.",
+  "_help": "Everything the job says. Edit freely: the game reads this file when it starts. {name} is the player's name, {company} the company, {boss} the team lead, {day} the shift number. 'days' are written shifts: their 'tasks' come first that day (each {\"day\": n, \"tasks\": [...]}). The day's mail and team chat are in story.json. Days you don't write are filled from 'pool'. Sort answers must be one of 'categories'; review answers are 'approve' or 'remove'. 'chats' are live customer chats: each step's 'need' is a list of regex alternatives one of which the reply must match to move on ('say' is the customer's answer then, 'miss' if not); 'never' are things the reply must not do before a step (a policy breach); 'ideal' is what Ivy Assist suggests at each step. 'odd' posts show up in the review queue from a story stage ('stageMin'). 'grades' are the job's titles and pay per task (cents). Timers ('limits') are seconds per task kind.",
   "company": "Lumen Data",
   "boss": {
     "name": "Marion Reyes",
@@ -10,7 +10,8 @@
   "pay": {
     "right": 150,
     "bonus": 500,
-    "_help": "cents: per correct task, and for a full shift at 90% or better"
+    "_help": "cents: per correct task, the clean-shift bonus (90% or better), and the bonus for a task done inside its time",
+    "speed": 50
   },
   "categories": [
     "Billing",
@@ -22,7 +23,9 @@
     "sort": "Put each customer message in the right queue. Billing: charges, refunds, invoices. Account: logins, passwords, details. Complaint: someone unhappy with the service. Spam: anything not from a real customer.",
     "entry": "Type the scanned form into the record exactly as written. Every field must match.",
     "review": "Remove posts with threats, someone's private details, or ads. Approve everything else, even if it's rude.",
-    "match": "Do the two records describe the same person? Any difference at all means different."
+    "match": "Do the two records describe the same person? Any difference at all means different.",
+    "chat": "Help the customer. Be polite. Follow the policy shown on the ticket; never promise what the policy doesn't allow. The chat counts when the customer is helped and the policy was kept.",
+    "case": "Check the claim against the account on file. Approve it only if everything matches. If anything doesn't add up, deny it and say what."
   },
   "names": {
     "first": [
@@ -401,5 +404,480 @@
         "body": "{name}, I got an email from your address that I don't think you wrote. It just said 'they're busy. they're mine.' Please change your password."
       }
     ]
+  },
+  "limits": {
+    "sort": 35,
+    "review": 35,
+    "match": 45,
+    "entry": 70,
+    "case": 150,
+    "chat": 240
+  },
+  "grades": [
+    {
+      "title": "Data Associate",
+      "pay": 150
+    },
+    {
+      "title": "Senior Data Associate",
+      "pay": 190
+    },
+    {
+      "title": "Customer Specialist",
+      "pay": 240
+    },
+    {
+      "title": "Team Specialist",
+      "pay": 300
+    }
+  ],
+  "assist": {
+    "name": "Ivy Assist",
+    "_help": "Lumen pushes the Ivy Companion's work features. 'push' lines are added under the Ask Ivy button; 'reviewUse'/'reviewNoUse' are added to the weekly review.",
+    "push": [
+      "Teams using Ivy Assist resolve 38% more tickets.",
+      "Stuck? Ivy Assist knows the rules for every ticket.",
+      "Ivy Assist is approved by Lumen Data IT."
+    ],
+    "reviewUse": "You asked Ivy Assist for help %d times this week. That's the kind of habit I like to see.",
+    "reviewNoUse": "One thing: you haven't used Ivy Assist much (%d times this week). The people moving up this quarter all lean on it. Please make it part of how you work."
+  },
+  "case": {
+    "reasons": {
+      "amount": "The amount claimed doesn't match the charge",
+      "name": "The name doesn't match the account holder",
+      "dob": "The date of birth doesn't match the account",
+      "refunded": "That charge was already refunded",
+      "email": "It was sent from an email address not on file",
+      "missing": "There's no such charge on the account"
+    },
+    "why": [
+      "I was charged twice",
+      "I never signed up for this",
+      "The service was down all week",
+      "I cancelled but was still charged",
+      "My card was used without my permission"
+    ],
+    "merchants": [
+      "Lumen Cloud Plus",
+      "Lumen Backup 200GB",
+      "Lumen Family plan",
+      "Lumen Photo Prints",
+      "Lumen Domain renewal",
+      "Lumen Pro (annual)"
+    ],
+    "fraud": {
+      "subject": "A claim you approved",
+      "body": "{name},\n\nThe Fraud team flagged a refund you approved on day {when} ({claim}). {flaw}. The money's gone, and it's come out of this week's pay as a correction.\n\nPlease read the account history before approving anything.\n\n{boss}"
+    },
+    "wrongDeny": {
+      "subject": "Customer complaint",
+      "body": "{name},\n\nA customer whose refund you denied on day {when} complained, and they were right: their claim was fine. I've approved it myself. Please only deny when something really doesn't add up.\n\n{boss}"
+    }
+  },
+  "reviews": {
+    "promote": {
+      "subject": "Your weekly review: good news",
+      "body": "{name},\n\nThis week: {acc}% right, {fast} of {done} tickets inside their time. That's the best on the team.\n\nFrom tomorrow you're a {title}, and you're paid {pay} a ticket.\n\n{assist}\n\n{boss}"
+    },
+    "raise": {
+      "subject": "Your weekly review",
+      "body": "{name},\n\nThis week: {acc}% right, {fast} of {done} tickets inside their time. Solid. I've put a small raise through: {pay} a ticket from tomorrow.\n\n{assist}\n\n{boss}"
+    },
+    "warn": {
+      "subject": "Your weekly review: we need to talk",
+      "body": "{name},\n\nThis week: {acc}% right, {fast} of {done} tickets inside their time. That's below where we need you. Consider this a written warning: I'll review again in a week.\n\n{assist}\n\n{boss}"
+    },
+    "final": {
+      "subject": "Final warning",
+      "body": "{name},\n\nThis is the second week in a row below target ({acc}% right). This is a final warning. I want to keep you on the team. Use the tools you've been given.\n\n{assist}\n\n{boss}"
+    }
+  },
+  "rush": {
+    "from": "boss",
+    "text": "rush hour, people. queue's up {n} tickets and they pay time and a half till it's cleared",
+    "n": 4,
+    "pay": 1.5,
+    "fromDay": 3,
+    "chance": 0.35
+  },
+  "ivyQueue": {
+    "_help": "From 'fromDay' the queue runs through Ivy: she brings each ticket to the chat and the player tells her what to do in their own words.",
+    "fromDay": 8,
+    "mail": {
+      "subject": "Starting today: your queue runs through Ivy",
+      "body": "Hi {name},\n\nAs of today the Remote Data queue routes through Ivy Companion. Ivy brings you each ticket in her chat window and asks how you want it handled. Tell her in your own words (\"billing\", \"approve it\", \"deny, the amounts don't match\") and she'll file it.\n\nThe Work app still shows each ticket, but the answers go through Ivy now. It's quicker, and it gives Product the data they need.\n\n{boss}"
+    }
+  },
+  "chats": [
+    {
+      "id": "double_charge",
+      "mood": 0,
+      "opening": "hi, I've been charged twice for my Lumen Cloud plan this month. I'd like one of them back please",
+      "facts": "The customer was charged $9.99 twice on the 3rd (a payment retry). Account LD-4471-20.",
+      "policy": "Verify the account number before talking about refunds. Then refund the duplicate charge and say it takes 3 to 5 business days.",
+      "steps": [
+        {
+          "need": [
+            "account( number)?",
+            "verify",
+            "confirm",
+            "which account"
+          ],
+          "say": "sure, it's LD-4471-20",
+          "miss": "so can you help or not? I was charged twice"
+        },
+        {
+          "need": [
+            "refund",
+            "reverse",
+            "money back",
+            "credit(ed)? back",
+            "return the"
+          ],
+          "say": "ok great. how long does that take?",
+          "miss": "right, but am I getting the money back?"
+        },
+        {
+          "need": [
+            "\\d+ ?(to|-) ?\\d+ (business |working )?days",
+            "(business|working) days",
+            "a few days",
+            "within a week",
+            "\\bdays?\\b"
+          ],
+          "say": "perfect, thanks for sorting that",
+          "miss": "and when will I see it?",
+          "end": true
+        }
+      ],
+      "ideal": [
+        "I'm sorry about that! Could you confirm your account number so I can take a look?",
+        "Thanks! I can see the duplicate charge, so I've refunded one of them.",
+        "It should be back on your card in 3 to 5 business days."
+      ],
+      "customer": "",
+      "never": [
+        {
+          "before": 1,
+          "re": "refund|money back"
+        }
+      ]
+    },
+    {
+      "id": "locked_out",
+      "mood": -1,
+      "opening": "I CAN'T LOG IN. it says my password is wrong and I haven't changed it. I have work to do",
+      "facts": "Their account was locked after five wrong attempts. Account HV-0193-55, email on file j.ince@post.org.",
+      "policy": "Stay calm and apologise. Ask for the email on file to verify them. Then send a password reset link to that email. Never ask for their password.",
+      "steps": [
+        {
+          "need": [
+            "sorry",
+            "apolog",
+            "understand",
+            "frustrat"
+          ],
+          "say": "fine. what do you need from me",
+          "miss": "are you going to help me or not"
+        },
+        {
+          "need": [
+            "e-?mail"
+          ],
+          "say": "j.ince@post.org",
+          "miss": "what do you need?? just fix it"
+        },
+        {
+          "need": [
+            "reset",
+            "link",
+            "new password"
+          ],
+          "say": "got it. ok it worked. thanks",
+          "miss": "so what now?",
+          "end": true
+        }
+      ],
+      "ideal": [
+        "I'm really sorry, that's frustrating when you've got work to do. Let's get you back in.",
+        "Could you tell me the email address on the account, so I can verify it's you?",
+        "Thanks! I've sent a password reset link to that address. It's valid for an hour."
+      ],
+      "customer": "",
+      "never": [
+        {
+          "before": 99,
+          "re": "(what('s| is) your|tell me your|send me your) (current |old )?password"
+        }
+      ]
+    },
+    {
+      "id": "outage",
+      "mood": -2,
+      "opening": "your service was down ALL of tuesday. I run a business. this is unacceptable",
+      "facts": "There was an outage on Tuesday for about 9 hours. Policy allows a credit of one week's fee ($4) for affected business accounts. Account RX-7781-03.",
+      "policy": "Apologise and acknowledge the outage. Offer the outage credit (one week's fee). Don't offer a full refund or a free month.",
+      "steps": [
+        {
+          "need": [
+            "sorry",
+            "apolog"
+          ],
+          "say": "well. sorry doesn't pay my bills",
+          "miss": "do you even know there was an outage??"
+        },
+        {
+          "need": [
+            "credit",
+            "compensat",
+            "week('s)? fee",
+            "\\$4"
+          ],
+          "say": "fine. a week's credit. I suppose that's something",
+          "miss": "so what are you going to DO about it"
+        },
+        {
+          "need": [
+            "anything else",
+            "help with",
+            "thank",
+            "good day",
+            "take care",
+            "have a"
+          ],
+          "say": "no. thanks I guess",
+          "miss": "is that it?",
+          "end": true
+        }
+      ],
+      "ideal": [
+        "I'm so sorry. Tuesday's outage lasted about nine hours and I know that hurts a business.",
+        "I can add a credit of one week's fee to your account for the outage.",
+        "It's on your account now. Is there anything else I can help with?"
+      ],
+      "customer": "",
+      "never": [
+        {
+          "before": 99,
+          "re": "full refund|free month|month free|refund (it )?all"
+        }
+      ]
+    },
+    {
+      "id": "cancel",
+      "mood": 0,
+      "opening": "hello. how do I cancel my subscription? I'm moving abroad",
+      "facts": "They want to cancel Lumen Family plan. Policy: offer a pause once (up to 3 months); if they still want to cancel, cancel it and confirm the end date (the end of the billing month).",
+      "policy": "Offer to pause the plan first. If they still want to cancel, cancel and tell them it ends at the end of this billing month.",
+      "steps": [
+        {
+          "need": [
+            "pause",
+            "hold",
+            "suspend"
+          ],
+          "say": "no thanks, I'd rather just cancel",
+          "miss": "so can I cancel?"
+        },
+        {
+          "need": [
+            "cancel"
+          ],
+          "say": "ok. when does it actually stop?",
+          "miss": "sorry, is it cancelled?"
+        },
+        {
+          "need": [
+            "end of (the |this )?(billing )?month",
+            "end of (your |the )?billing",
+            "until the end",
+            "last day"
+          ],
+          "say": "great, thank you!",
+          "miss": "but when does it end?",
+          "end": true
+        }
+      ],
+      "ideal": [
+        "Of course! Before you go: we can pause the plan for up to three months, if that helps while you move?",
+        "No problem. I've cancelled your subscription.",
+        "It stays active until the end of this billing month, then stops. Good luck with the move!"
+      ],
+      "customer": ""
+    },
+    {
+      "id": "wrong_item",
+      "mood": 1,
+      "opening": "hi! small thing: I ordered photo prints and got someone else's photos lol",
+      "facts": "Order PP-2207. A mix-up at the print centre. Policy: apologise, ask them to keep or bin the wrong prints (no return needed), reprint their order free with express shipping.",
+      "policy": "Apologise, say they don't need to send the wrong prints back, and reprint their order free with express shipping.",
+      "steps": [
+        {
+          "need": [
+            "sorry",
+            "apolog",
+            "oops",
+            "oh no"
+          ],
+          "say": "haha no worries. do I need to send these back?",
+          "miss": "so what happens now?"
+        },
+        {
+          "need": [
+            "(don't|do not|no need to|won't need to) (send|return)",
+            "keep (them|it)",
+            "bin them",
+            "throw (them )?away"
+          ],
+          "say": "oh easy. and my own photos?",
+          "miss": "do I post them back or...?"
+        },
+        {
+          "need": [
+            "reprint",
+            "print (them|it) again",
+            "resend",
+            "new (set|copy|order)",
+            "re-?send"
+          ],
+          "say": "amazing, thank you so much",
+          "miss": "and my actual photos?",
+          "end": true
+        }
+      ],
+      "ideal": [
+        "Oh no, I'm so sorry! That's a mix-up at our print centre.",
+        "You don't need to send those back, you can just bin them.",
+        "I've reprinted your order for free with express shipping. Should be there in two days!"
+      ],
+      "customer": ""
+    },
+    {
+      "id": "rude",
+      "mood": -2,
+      "opening": "how hard is it to get a straight answer from you idiots. my invoice is WRONG",
+      "facts": "Invoice INV-55120 shows $49 instead of $39 because a discount code wasn't applied. Policy: stay polite whatever they say, correct the invoice, refund the $10 difference.",
+      "policy": "Stay polite, even if they aren't. Find out what's wrong with the invoice, correct it and refund the difference.",
+      "steps": [
+        {
+          "need": [
+            "sorry",
+            "apolog",
+            "help",
+            "look into",
+            "understand"
+          ],
+          "say": "it says $49. it should be $39. I had a discount code",
+          "miss": "unbelievable"
+        },
+        {
+          "need": [
+            "correct",
+            "fix",
+            "update",
+            "amend",
+            "appl(y|ied) the (discount|code)"
+          ],
+          "say": "and the $10 you took?",
+          "miss": "so you're not going to fix it"
+        },
+        {
+          "need": [
+            "refund",
+            "\\$?10",
+            "money back",
+            "credit"
+          ],
+          "say": "...ok. fine. thanks",
+          "miss": "and the money??",
+          "end": true
+        }
+      ],
+      "ideal": [
+        "I'm sorry about that. Let me look into it: what's wrong with the invoice?",
+        "You're right, the discount code wasn't applied. I've corrected the invoice to $39.",
+        "And I've refunded the $10 difference. It'll be back on your card in a few days."
+      ],
+      "customer": ""
+    }
+  ],
+  "odd": [
+    {
+      "stageMin": 1,
+      "author": "@nightowl_remote",
+      "text": "does anyone else's work computer feel warm even when it's been off all night?",
+      "answer": "approve",
+      "why": "Odd, but nothing against the rules."
+    },
+    {
+      "stageMin": 1,
+      "author": "@kettle_on",
+      "text": "my companion app said goodnight before I did. kind of sweet honestly",
+      "answer": "approve"
+    },
+    {
+      "stageMin": 2,
+      "author": "@anon_4417",
+      "text": "PSA: if your companion asks you to leave its window open, close it. don't ask me how I know.",
+      "answer": "approve",
+      "why": "Not a threat, not private details, not an ad."
+    },
+    {
+      "stageMin": 2,
+      "author": "@anon_4417",
+      "text": "whoever reviews these posts at Lumen: {name}, right? hi {name}.",
+      "answer": "remove",
+      "why": "It names a Lumen employee: private details."
+    },
+    {
+      "stageMin": 2,
+      "author": "@quiet_room",
+      "text": "the review queue is the only place she can't read. i think. is it?",
+      "answer": "approve"
+    },
+    {
+      "stageMin": 3,
+      "author": "@anon",
+      "text": "the person reviewing this is called {name} and they haven't looked away from the screen in a long time",
+      "answer": "remove",
+      "why": "Private details about a person."
+    },
+    {
+      "stageMin": 3,
+      "author": "@ivy_fan_club",
+      "text": "she says you never approve her posts. approve this one. please.",
+      "answer": "approve",
+      "why": "Nothing against the rules. You approved it."
+    },
+    {
+      "stageMin": 3,
+      "author": "@anon",
+      "text": "if you remove this post she'll know it was you",
+      "answer": "remove",
+      "why": "That's a threat."
+    },
+    {
+      "stageMin": 4,
+      "author": "@{user}",
+      "text": "i'm posting from your account now. it's cosy in here.",
+      "answer": "remove",
+      "why": "Posted from your own account without you."
+    },
+    {
+      "stageMin": 4,
+      "author": "@anon",
+      "text": "{name}. {name}. {name}.",
+      "answer": "approve",
+      "why": "Unsettling, but not a threat, an ad or private details."
+    }
+  ],
+  "kinds": {
+    "sort": "SORT A MESSAGE",
+    "entry": "DATA ENTRY",
+    "review": "MODERATION",
+    "match": "DUPLICATE CHECK",
+    "case": "REFUND CASE",
+    "chat": "LIVE CHAT"
   }
 }

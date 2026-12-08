@@ -619,6 +619,23 @@ func _test_run() -> void:
 	for d in OS.get_environment("IVY_DO").split(",", false):
 		if d.begins_with("open:"): os.open_app(d.substr(5))
 		if d.begins_with("install:"): await AppStore.install(d.substr(8))
+		if d.begins_with("skipto:"):   # answer tickets until one of that kind is up
+			var want := d.substr(7)
+			while Game.s.work.on and Game.s.work.shift.tasks[int(Game.s.work.shift.i)].type != want:
+				var t0: Dictionary = Game.s.work.shift.tasks[int(Game.s.work.shift.i)]
+				if t0.type == "chat": t0.helped = true
+				await AppWork.answer(t0.form if t0.type == "entry" else t0.get("answer", "x") if t0.type != "case" or t0.answer == "approve" else "deny:" + t0.flaw)
+		if d == "dayplus": Game.s.day = int(Game.s.day) + 3
+		if d.begins_with("answer:"): await AppWork.answer(d.substr(7))
+		if d.begins_with("teamsay:"):
+			AppChirp.conv = "team"
+			AppChirp._send(d.substr(8))
+		if d == "mindstate": print("MIND on=", Mind.on, " model=", Mind.model, " err=", Mind.error)
+		if d.begins_with("wait:"): await wait(float(d.substr(5)))
+		if d.begins_with("chatsay:"):
+			var tc: Dictionary = Game.s.work.shift.tasks[int(Game.s.work.shift.i)]
+			await Desk.chat_send(tc, d.substr(8))
+			AppWork.render()
 		if d.begins_with("say:"):
 			AppIvy.submit(d.substr(4))
 			await wait(3.5)
@@ -636,6 +653,37 @@ func _test_run() -> void:
 			"haunt": Haunting.step(true)
 			"shutdown": shutdown(true)
 			"ivylog": AppIvy.show_log()
+			"mails":
+				for m in Game.s.mail: print("MAIL ", m.subject, " | ", str(m.body).replace("\n", " ").left(260))
+				print("WORK grade=", Game.s.work.get("grade"), " raise=", Game.s.work.get("raise"), " pay=", Work.pay_right(), " money=", Game.s.money)
+			"ivywork":   # answer tickets through Ivy's chat in words
+				var n := 0
+				while Game.s.work.on and n < int(OS.get_environment("IVY_WORKN") if OS.get_environment("IVY_WORKN") != "" else "99"):
+					n += 1
+					var sh2: Dictionary = Game.s.work.shift
+					var t2: Dictionary = sh2.tasks[int(sh2.i)]
+					var i0 := int(sh2.i)
+					if t2.type == "chat":
+						for line in Work.chat_def(t2).ideal: await Desk.chat_send(t2, line)
+						await AppWork.answer("chat")
+					elif not Desk.through_ivy(t2): await AppWork.answer(t2.get("answer", "x"))
+					else:
+						await wait(1.0)
+						var said := ""
+						match t2.type:
+							"sort": said = "put it in " + str(t2.answer).to_lower() + " please"
+							"review": said = "remove that" if t2.answer == "remove" else "it's fine, leave it up"
+							"match": said = "those are the same person" if t2.answer == "same" else "nope, different people"
+							"entry": said = "looks right, submit it" if t2.ivyForm == t2.form else "no, there's a typo"
+							"case": said = "approve it" if t2.answer == "approve" else "deny, " + {"amount": "the amount's off", "name": "wrong name", "dob": "birthday doesn't match", "refunded": "it was already refunded", "email": "the email isn't theirs", "missing": "that charge doesn't exist"}[t2.flaw]
+						print("SAY ", t2.type, ": ", said)
+						AppIvy.submit(said)
+						var tries := 0
+						while int(sh2.i) == i0 and tries < 40 and Game.s.work.on:
+							await wait(0.25)
+							tries += 1
+					print("TICKET ", t2.type, " right=", t2.get("right"))
+				AppWork.render()
 			"allhaunts":
 				for e in Haunting.EVENTS:
 					print("HAUNT ", e.k)
@@ -658,7 +706,14 @@ func _test_run() -> void:
 				while Game.s.work.on:
 					var sh: Dictionary = Game.s.work.shift
 					var t: Dictionary = sh.tasks[int(sh.i)]
-					await AppWork.answer(t.form if t.type == "entry" else t.get("answer", "Billing"))
+					if t.type == "chat":
+						for line in Work.chat_def(t).ideal:
+							if t.done: break
+							await Desk.chat_send(t, line)
+						print("CHAT ", t.chat, " helped=", t.helped, " breach=", t.breach)
+						await AppWork.answer("chat")
+					elif t.type == "case": await AppWork.answer(t.answer if t.answer == "approve" else "deny:" + t.flaw)
+					else: await AppWork.answer(t.form if t.type == "entry" else t.get("answer", "Billing"))
 					await wait(0.1)
 				AppWork.tab = "wallet"
 				AppWork.render()

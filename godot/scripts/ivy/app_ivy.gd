@@ -246,6 +246,15 @@ static func submit(raw: String) -> void:
 	if possessed:
 		Voice.say(U.pick(Lines.d.POSSESSED), "yandere")
 		return
+	# the queue runs through her from a week in: she's waiting for how to handle a ticket
+	if await Desk.heard(text): return
+	# Ivy Assist: she knows what you're working on
+	if Game.level() < 4 and Desk.task() != null and RegEx.create_from_string("(?i)(what should i|what do i do|which queue|how (do|should) i (handle|answer|do) (this|it)|help me with (this|the|my) (ticket|task|one)|what('s| is) (the|my) (task|ticket|objective)|is (this|it) (spam|billing|fraud|the same)|approve or|same or different)").search(text):
+		var t = Desk.task()
+		var a := Desk.ask(t)
+		await Voice.say(a.text + ((" \"" + str(a.draft) + "\"") if a.has("draft") else ""), "happy" if Game.level() < 3 else "stare")
+		AppWork.render()
+		return
 	# the advertised features first: reminders and help
 	if RegEx.create_from_string("(?i)^\\s*remind me").search(text) and Companion.parse_reminder(text): return
 	if RegEx.create_from_string("(?i)\\b(tidy|organi[sz]e|clean up)\\b.*\\bdownloads?\\b").search(text):
@@ -344,8 +353,7 @@ static func show_log() -> Win:
 		var bv := Look.vbox(2)
 		bv.add_child(Look.fit(str(e.get("text", "")), 330, 14, Color.WHITE if mine else null))
 		if e.has("at"):
-			var t := Time.get_datetime_dict_from_unix_time(int(e.at) + int(Time.get_time_zone_from_system().bias) * 60)
-			bv.add_child(Look.label("%02d:%02d" % [t.hour, t.minute], 10, Color(1, 1, 1, 0.75) if mine else Look.c.dim))
+			bv.add_child(Look.label(U.clock(int(e.at)), 10, Color(1, 1, 1, 0.75) if mine else Look.c.dim))
 		bub.add_child(bv)
 		var row := HBoxContainer.new()
 		var gap := Control.new()

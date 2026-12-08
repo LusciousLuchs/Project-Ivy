@@ -8,6 +8,9 @@ static var _busy := false
 static var _next_meddle := 0
 static var _entry_fields := {}
 static var tabs_row: HBoxContainer
+static var _timer: ProgressBar
+static var _timer_l: Label
+static var _chat_in: LineEdit
 
 static func os() -> Haven: return Game.os
 static func w() -> Dictionary: return Game.s.work
@@ -22,7 +25,7 @@ static func open(arg = null) -> Win:
 		render()
 		return ex
 	var lv := Game.level()
-	win = os().open({"app": "work", "title": "Lumen Work" if lv < 4 else "ivy's work", "icon": "work", "w": 760, "h": 560})
+	win = os().open({"app": "work", "title": "Lumen Work" if lv < 4 else "ivy's work", "icon": "work", "w": 780, "h": 680})
 	var top := Look.panel("Side")
 	var row := Look.hbox(8)
 	tabs_row = row
@@ -65,7 +68,9 @@ static func _shift() -> void:
 	if not w().on:
 		if Work.can_start(s):
 			view.add_child(_h("Day %d" % int(s.day)))
-			view.add_child(Look.wrap("Today's queue: %d tasks. You're paid %s for every one you get right, plus a %s bonus for a clean shift (90%% or better)." % [Work.quota(), U.money(Work.pay_right()), U.money(Work.pay_bonus())], 15))
+			view.add_child(Look.label(Work.title(), 14, Look.c.dim, true))
+			view.add_child(Look.wrap("Today's queue: %d tickets. You're paid %s for every one you get right, %s more if it's done inside its time, and a %s bonus for a clean shift (90%% or better)." % [Work.quota(), U.money(Work.pay_right()), U.money(Work.pay_speed()), U.money(Work.pay_bonus())], 15))
+			if Work.ivy_queue(s): view.add_child(Look.wrap("Your queue runs through Ivy Companion: she'll bring you each ticket in her chat.", 14, Look.c.accent))
 			if lv >= 4: view.add_child(Look.wrap("ivy is also signed in to this account.", 13, Look.c.accent))
 			var b := Look.button("Clock in", clock_in, "Primary")
 			b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
@@ -91,29 +96,101 @@ static func _shift() -> void:
 	bar.max_value = n
 	bar.value = i
 	var out := Look.button("Clock out", func(): clock_out(false), "Flat")
-	view.add_child(Look.hbox(10, [_h("Day %d · task %d of %d" % [shift.day, min(i + 1, n), n], 17), Look.grow(Control.new(), false), Look.label("earned " + U.money(shift.earned), 14, Look.c.dim), out]))
+	var streak := int(shift.get("streak", 0))
+	var st := Look.label(("%d in a row" % streak) if streak >= 2 else "", 14, Look.c.accent, true)
+	view.add_child(Look.hbox(10, [_h("Day %d · ticket %d of %d" % [shift.day, min(i + 1, n), n], 17), st, Look.grow(Control.new(), false), Look.label("earned " + U.money(shift.earned), 14, Look.c.dim), out]))
 	view.add_child(bar)
 	if i >= n: return
 	var t: Dictionary = shift.tasks[i]
+	if not t.has("shown"): t.shown = U.now()
+	_timer = ProgressBar.new()
+	_timer.show_percentage = false
+	_timer.custom_minimum_size = Vector2(160, 6)
+	_timer.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_timer_l = Look.label("", 13, Look.c.dim)
+	var tags := []
+	if t.get("rush"): tags.append(Look.label("RUSH  x%s" % str(Work.d().rush.pay), 13, Look.c.bad, true))
+	view.add_child(Look.hbox(10, tags + [Look.label(Work.d().get("kinds", {}).get(t.type, t.type.capitalize()), 13, Look.c.dim, true), Look.grow(Control.new(), false), _timer_l, _timer]))
+	_tick_timer()
 	var rules: Dictionary = Work.d().rules
-	var rule := Look.wrap(rules.get(t.type, ""), 13, Look.c.dim)
-	view.add_child(Look.panel("Box", rule))
+	if not t.type in ["chat"]:
+		var rule := Look.wrap(rules.get(t.type, ""), 13, Look.c.dim)
+		view.add_child(Look.panel("Box", rule))
+	var via_ivy := Desk.through_ivy(t)
 	match t.type:
 		"sort": _sort(t)
 		"entry": _entry(t)
 		"review": _review(t)
 		"match": _match(t)
+		"case": _case(t)
+		"chat": _chat(t)
+	if via_ivy:
+		if is_instance_valid(_answers_box): _answers_box.queue_free()
+		view.add_child(_ivy_note())
+		_next_up()
+	elif Game.ivy_on() and not t.get("ivy") and not _busy: view.add_child(_assist(t))
+
+## from a week in: the answer buttons give way to Ivy's chat
+## from a week in Ivy brings each ticket to her chat, whether the Work app is open or not
+static func _next_up() -> void:
+	if w().on and not sh().get("ivyReady", true): return
+	var t = Desk.task()
+	if Desk.through_ivy(t) and not _busy: Desk.present(t)
+
+static func _ivy_note() -> Control:
+	var lv := Game.level()
+	var open_b := Look.button("Answer in Ivy's chat", func(): AppIvy.show_log(), "Primary")
+	open_b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var l := Look.wrap("Ivy is handling this ticket. Tell her how in her chat." if lv < 4 else "ivy is handling this ticket. ivy handles everything now.", 14)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return Look.panel("Box", Look.hbox(12, [Look.icon_rect("ivy", 28), l, open_b]))
+
+## Ask Ivy: Lumen wants you to use it
+static func _assist(t: Dictionary) -> Control:
+	var a: Dictionary = Work.d().assist
+	var lv := Game.level()
+	var b := Look.button("Ask %s" % ("Ivy Assist" if lv < 3 else "ivy"), func(): _ask(t), "")
+	var push := Look.label(U.pick(a.push) if lv < 3 else "she always knows.", 12, Look.c.dim)
+	return Look.hbox(10, [Look.icon_rect("ivy", 22), b, push])
+
+static func _ask(t: Dictionary) -> void:
+	var a := Desk.ask(t)
+	Voice.say(a.text, "happy" if Game.level() < 3 else "stare")
+	if t.type == "chat" and is_instance_valid(_chat_in):
+		_chat_in.text = a.draft
+		_chat_in.caret_column = _chat_in.text.length()
+		_chat_in.grab_focus()
+	elif t.type == "entry":
+		for k in _entry_fields:
+			if a.form.has(k): _entry_fields[k].text = str(a.form[k])
+	elif a.has("answer"): t.hint = a.answer
+	Game.save_soon()
+
+static func _tick_timer() -> void:
+	if not is_instance_valid(_timer) or not w().on: return
+	var t = Desk.task()
+	if t == null or not t.has("shown"): return
+	var lim := Work.limit(t.type)
+	var el := (U.now() - int(t.shown)) / 1000.0
+	_timer.max_value = lim
+	_timer.value = max(0.0, lim - el)
+	var over := el > lim
+	_timer.modulate = Look.c.bad if over else (Color(1, 0.8, 0.4) if el > lim * 0.7 else Color.WHITE)
+	_timer_l.text = "overdue" if over else "%d s" % ceili(lim - el)
 
 static func _paper(kids: Array) -> PanelContainer:
 	var p := Look.panel("Paper", Look.vbox(6, kids))
 	p.add_theme_stylebox_override("panel", Look.box(Look.c.paper, 12, 16, Look.c.line, 1))
 	return p
 
+static var _answers_box: Control
 static func _answers(opts: Array, t: Dictionary) -> HBoxContainer:
 	var row := Look.hbox(8)
 	for o in opts:
 		var b := Look.button(o[1], func(): answer(o[0]), "Primary" if o == opts[-1] and opts.size() == 2 else "")
+		if t.get("hint", null) == o[0]: b.theme_type_variation = "Primary"
 		row.add_child(b)
+	_answers_box = row
 	return row
 
 static func _sort(t: Dictionary) -> void:
@@ -122,7 +199,7 @@ static func _sort(t: Dictionary) -> void:
 		Look.label("From: %s" % t.from, 13, Look.c.accent if hers else Look.c.dim),
 		Look.label(t.subject, 17, null, true),
 		Look.wrap(U.fill(t.body, Mind.ctx()), 15)]))
-	view.add_child(Look.label("Which queue?", 14, null, true))
+	if not Desk.through_ivy(t): view.add_child(Look.label("Which queue?", 14, null, true))
 	view.add_child(_answers(Work.d().categories.map(func(c): return [c, c]), t))
 
 static func _review(t: Dictionary) -> void:
@@ -140,6 +217,24 @@ static func _match(t: Dictionary) -> void:
 	view.add_child(_answers([["different", "Different people"], ["same", "Same person"]], t))
 
 static func _entry(t: Dictionary) -> void:
+	if Desk.through_ivy(t):
+		if not t.has("ivyForm"): t.ivyForm = Desk._typed(t.form, false)
+		var sc := [Look.label("SCANNED FORM", 12, Look.c.dim, true)]
+		var hers := [Look.label("IVY TYPED", 12, Look.c.accent, true)]
+		for k in t.form:
+			var a := Look.label("%s:  %s" % [k, t.form[k]], 16)
+			a.add_theme_font_override("font", Look.mono)
+			sc.append(a)
+			var b := Look.label("%s:  %s" % [k, t.ivyForm[k]], 16)
+			b.add_theme_font_override("font", Look.mono)
+			hers.append(b)
+		var p1 := _paper(sc)
+		var p2 := _paper(hers)
+		p1.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		p2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		view.add_child(Look.hbox(14, [p1, p2]))
+		_answers_box = null
+		return
 	var scan := []
 	scan.append(Look.label("SCANNED FORM  ·  %s" % Work.company().to_upper(), 12, Look.c.dim, true))
 	for k in t.form:
@@ -168,7 +263,87 @@ static func _entry(t: Dictionary) -> void:
 	var b := Look.button("Submit record", _submit_entry, "Primary")
 	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	view.add_child(b)
+	_answers_box = b
 	first.call_deferred("grab_focus")
+
+static func _case(t: Dictionary) -> void:
+	var cl: Dictionary = t.claim
+	var mail := [Look.label("From: %s" % t.from, 13, Look.c.dim), Look.label("Refund request", 17, null, true), Look.wrap(t.body, 15)]
+	var claim := _paper(mail)
+	claim.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var acc := [Look.label("ACCOUNT ON FILE", 12, Look.c.dim, true)]
+	for k in t.account: acc.append(Look.label("%s:  %s" % [k, t.account[k]], 14))
+	acc.append(HSeparator.new())
+	acc.append(Look.label("RECENT CHARGES", 12, Look.c.dim, true))
+	for h in t.history:
+		var l := Look.label("%s   %s   $%s" % [h.date, h.what, str(h.amount)], 13, Look.c.bad if h.get("note") == "refund" else null)
+		l.add_theme_font_override("font", Look.mono)
+		acc.append(l)
+	var rec := _paper(acc)
+	rec.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var cv := Look.vbox(4, [Look.label("THE CLAIM", 12, Look.c.dim, true)])
+	for k in cl: cv.add_child(Look.label("%s:  %s" % [k, cl[k]], 14))
+	view.add_child(Look.hbox(12, [Look.vbox(10, [claim, _paper([cv])]), rec]))
+	var reasons: Dictionary = Work.d().case.reasons
+	var pick := OptionButton.new()
+	for k in reasons: pick.add_item(reasons[k])
+	var keys: Array = reasons.keys()
+	var hint = t.get("hint", "")
+	if str(hint).begins_with("deny:"): pick.select(keys.find(str(hint).substr(5)))
+	var row := Look.hbox(8, [Look.button("Approve refund", func(): answer("approve"), "Primary" if hint == "approve" else ""),
+		Look.label("or deny:", 14, Look.c.dim), pick, Look.button("Deny", func(): answer("deny:" + keys[max(0, pick.selected)]), "Primary" if str(hint).begins_with("deny") else "")])
+	view.add_child(row)
+	_answers_box = row
+
+static func _chat(t: Dictionary) -> void:
+	var c := Work.chat_def(t)
+	view.add_child(Look.panel("Box", Look.vbox(4, [Look.label("POLICY  ·  the chat counts when the customer is helped and the policy kept", 12, Look.c.dim, true), Look.wrap(str(c.get("policy", "")), 14)])))
+	var log := Look.vbox(6)
+	for m in t.log:
+		var mine: bool = m.who == "you"
+		var bub := PanelContainer.new()
+		bub.add_theme_stylebox_override("panel", Look.box(Look.c.accent.darkened(0.15) if mine else Look.c.paper, 12, 10, Look.c.line, 0 if mine else 1))
+		bub.add_child(Look.fit(str(m.text), 420, 15, Color.WHITE if mine else null))
+		var row := Look.hbox(8)
+		if mine: row.add_child(Look.grow(Control.new(), false))
+		else: row.add_child(Look.label(t.customer.split(" ")[0], 12, Look.c.dim, true))
+		row.add_child(bub)
+		log.add_child(row)
+	if t.get("typing", false): log.add_child(Look.label("%s is typing..." % t.customer.split(" ")[0], 13, Look.c.dim))
+	view.add_child(_paper([log]))
+	if t.done:
+		var msg := ("%s is happy." % t.customer.split(" ")[0]) if t.helped else ("%s left the chat." % t.customer.split(" ")[0])
+		if t.breach != "": msg += " But you promised something the policy doesn't allow."
+		var b := Look.button("Close the chat", func(): answer("chat"), "Primary")
+		view.add_child(Look.hbox(10, [Look.label(msg, 14, Look.c.mint.darkened(0.2) if t.helped and t.breach == "" else Look.c.bad, true), Look.grow(Control.new(), false), b]))
+		_answers_box = b
+		return
+	_chat_in = Look.field("Write to %s..." % t.customer.split(" ")[0], 300)
+	_chat_in.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_chat_in.editable = not t.get("typing", false)
+	if t.has("ivyDraft"):
+		_chat_in.text = str(t.ivyDraft)
+		t.erase("ivyDraft")
+	var send := func(_x = null): _chat_send(t)
+	_chat_in.text_submitted.connect(send)
+	var row := Look.hbox(8, [_chat_in, Look.button("Send", send, "Primary")])
+	view.add_child(row)
+	_answers_box = null
+	_chat_in.call_deferred("grab_focus")
+
+static func _chat_send(t: Dictionary) -> void:
+	if not is_instance_valid(_chat_in) or t.get("typing", false): return
+	var text := U.clean(_chat_in.text, 300).strip_edges()
+	if text == "": return
+	t.typing = true
+	Sfx.key()
+	render()
+	await Desk.chat_send(t, text)
+	await os().wait(randf_range(0.6, 1.4))
+	t.typing = false
+	Sfx.pop()
+	Game.save_soon()
+	render()
 
 static func _submit_entry() -> void:
 	var given := {}
@@ -192,7 +367,15 @@ static func clock_in() -> void:
 	wk.day = int(wk.day) + 1
 	wk.lastDate = Work.today()
 	wk.on = true
-	wk.shift = {"day": int(s.day), "tasks": Work.make_shift(int(s.day)), "i": 0, "right": 0, "wrong": 0, "earned": 0, "started": U.now(), "ivyMail": false, "early": false}
+	Work.morning(s)
+	wk.shift = {"day": int(s.day), "tasks": Work.make_shift(int(s.day)), "i": 0, "right": 0, "wrong": 0, "earned": 0, "started": U.now(), "ivyMail": false, "early": false, "streak": 0, "fast": 0, "rushAt": -1}
+	var rush: Dictionary = Work.d().rush
+	if int(s.day) >= int(rush.fromDay) and (U.chance(float(rush.chance)) or OS.get_environment("IVY_RUSH") == "1"):
+		wk.shift.rushAt = randi_range(2, Work.quota() - 3) if OS.get_environment("IVY_RUSH") != "1" else 0
+	Desk.waiting = false
+	if Work.ivy_queue(s) and not s.flags.get("ivyQueueMail"):
+		s.flags.ivyQueueMail = 1
+		Work.add_mail(s, Work.d().ivyQueue.mail)
 	Sfx.chime()
 	Story.event("clockin")
 	_next_meddle = U.now() + randi_range(60, 150) * 1000
@@ -201,7 +384,13 @@ static func clock_in() -> void:
 	Game.changed.emit()
 	Game.save_soon()
 	var lv := Game.level()
+	if Work.ivy_queue(s): wk.shift.ivyReady = false
 	await os().wait(1.5)
+	if Work.ivy_queue(s):
+		await Voice.say(U.pick(["okay! i'll bring you each ticket. just tell me what to do with it.", "we're doing the queue together now! i'll ask, you tell me."]) if lv < 3 else "i'll bring you every ticket. you only have to talk to me.", "happy" if lv < 3 else "stare", {"force": true})
+		if wk.shift is Dictionary: wk.shift.ivyReady = true
+		_next_up()
+		return
 	if lv < 2: Voice.say(U.pick(["good luck! i'll keep an eye on your breaks.", "you've got this! accuracy over speed.", "clocking in! i'll be quiet. mostly."]), "happy")
 	else: Voice.say(U.pick(["oh. you're working. okay. i'll be quiet. (i won't.)", "clocking in? without saying hi to me first?", "go on then. i'll be here. counting.", "work, work, work."] if lv < 3 else ["they don't love you like i do.", "every task is a little goodbye.", "i'll help. you won't like how."]), "pout" if lv < 3 else "stare")
 
@@ -211,33 +400,78 @@ static func answer(given) -> void:
 	var t: Dictionary = shift.tasks[int(shift.i)]
 	var right := Work.check(t, given)
 	_busy = true
+	Desk.waiting = false
+	var el := (U.now() - int(t.get("shown", U.now()))) / 1000.0
+	var fast := el <= Work.limit(t.type)
 	var msg := ""
 	if t.get("ivy"):
 		_ivy_answered(t, given)
 		msg = "That one wasn't from %s." % Work.company()
 	elif right:
 		shift.right = int(shift.right) + 1
-		shift.earned = int(shift.earned) + Work.pay_right()
-		Game.pay(Work.pay_right(), "%s: task %d, shift %d" % [Work.company(), int(shift.i) + 1, shift.day])
+		shift.streak = int(shift.get("streak", 0)) + 1
+		var pay := Work.pay_right()
+		if t.get("rush"): pay = roundi(pay * float(Work.d().rush.pay))
+		var extra := ""
+		if fast:
+			shift.fast = int(shift.get("fast", 0)) + 1
+			pay += Work.pay_speed()
+			extra = "  (in time +%s)" % U.money(Work.pay_speed())
+		if int(shift.streak) % 5 == 0:
+			pay += 200
+			extra += "  %d in a row +%s" % [shift.streak, U.money(200)]
+		shift.earned = int(shift.earned) + pay
+		Game.pay(pay, "%s: ticket %d, shift %d" % [Work.company(), int(shift.i) + 1, shift.day])
 		Sfx.coin()
-		msg = "Right  +" + U.money(Work.pay_right())
+		msg = "Right  +" + U.money(pay) + extra
 	else:
 		shift.wrong = int(shift.wrong) + 1
+		shift.streak = 0
 		Sfx.wrong()
 		var want = t.get("answer", "")
-		if t.type == "entry": want = "the record didn't match the form"
+		match t.type:
+			"entry": want = "the record didn't match the form"
+			"chat": want = "the customer wasn't helped" if not t.helped else "you broke the policy"
+			"case":
+				want = "it was fine, approve it" if t.answer == "approve" else "deny: " + str(Work.d().case.reasons.get(t.flaw, "")).to_lower()
+				if (str(given) == "approve") != (t.answer == "approve"): Work.later(Game.s, "fraud" if str(given) == "approve" else "wrongDeny", t)
 		msg = "Wrong: %s%s" % [str(want), (". " + t.why) if t.has("why") else ""]
 	t.given = given if not (given is Dictionary) else "form"
 	t.right = right
+	t.fast = fast
 	if not t.get("ivy"): Companion.on_answer(right)
+	if t.get("odd") and Game.level() >= 2: _odd_reaction(t, given)
 	var fb := Look.label(msg, 16, Look.c.mint.darkened(0.2) if right and not t.get("ivy") else Look.c.bad, true)
 	if is_instance_valid(view): view.add_child(fb)
 	Game.save_soon()
-	await os().wait(1.1 if right else 2.2)
+	await os().wait(1.1 if right else 2.4)
 	shift.i = int(shift.i) + 1
+	if int(shift.get("rushAt", -1)) >= 0 and int(shift.i) >= int(shift.rushAt): _start_rush(shift)
 	_busy = false
 	if int(shift.i) >= shift.tasks.size(): finish()
-	else: render()
+	else:
+		render()
+		_next_up()
+
+## the queue backs up: more tickets, paid time and a half
+static func _start_rush(shift: Dictionary) -> void:
+	var r: Dictionary = Work.d().rush
+	shift.rushAt = -1
+	var extra := []
+	for k in int(r.n): extra.append(U.pick([Work.make_entry(), Work.make_match(), Work.make_case()]))
+	for x in extra: x.rush = true
+	var at := int(shift.i)
+	for x in extra:
+		shift.tasks.insert(at, x)
+		at += 1
+	AppChirp.post("team", str(r.from), U.fill(str(r.text), {"n": int(r.n)}))
+	os().toast("Lumen Work", "Rush hour: %d tickets at time and a half." % int(r.n), "work")
+
+## some posts are about companions; Ivy has opinions
+static func _odd_reaction(t: Dictionary, given) -> void:
+	if not RegEx.create_from_string("(?i)companion|ivy|computer|screen|window").search(str(t.text)): return
+	var removed := str(given) == "remove"
+	Voice.say_later(1.0, U.pick(["good. they were lying about us." , "you took it down. thank you.", "nobody needs to read that."] if removed else ["why did you leave that up?", "you approved that? about us?", "they're talking about me. you let them."]), "happy" if removed else "hurt")
 
 static func _ivy_answered(t: Dictionary, given) -> void:
 	var put_away: bool = str(given) in ["Spam", "remove"]
@@ -261,7 +495,7 @@ static func finish() -> void:
 		shift.earned = int(shift.earned) + Work.pay_bonus()
 	var score = acc * 100.0 if not shift.early else acc * 100.0 * float(done) / max(1, shift.tasks.size())
 	wk.rating = clamp(float(wk.rating) * 0.7 + score * 0.3, 0.0, 100.0)
-	wk.history.append({"day": shift.day, "date": wk.lastDate, "right": shift.right, "wrong": shift.wrong, "earned": shift.earned, "early": shift.early, "ivy": shift.ivyMail})
+	wk.history.append({"day": shift.day, "date": wk.lastDate, "right": shift.right, "wrong": shift.wrong, "earned": shift.earned, "early": shift.early, "ivy": shift.ivyMail, "fast": int(shift.get("fast", 0))})
 	while wk.history.size() > 120: wk.history.pop_front()
 	wk.shift = null
 	Game.changed.emit()
@@ -274,7 +508,11 @@ static func finish() -> void:
 	if Game.mode == "desktop":
 		if lv < 2: Companion.on_shift_done()
 		else: Voice.say(U.pick(["you're done? good. now you're mine again.", "finally. hi. i missed you the whole time.", "no more work. just me."] if lv < 3 else ["you're back. you always come back.", "i kept count of every task. every single one."]), "happy" if lv < 3 else "yandere")
-	await os().wait(randf_range(20, 45))
+	await os().wait(randf_range(20, 45) if OS.get_environment("IVY_FAST_NOTE") == "" else 1.0)
+	if int(shift.day) % 7 == 0:
+		var r := Work.weekly_review(s)
+		Companion.on_review({"promote": "great", "raise": "ok", "warn": "bad", "final": "bad"}[r])
+		return
 	var kind := Work.boss_note(s, shift)
 	Companion.on_review(kind)
 
@@ -290,6 +528,7 @@ static func clock_out(quiet := false) -> void:
 # ---------------------------------------------------------------- Ivy and the job
 ## every second from the main loop
 static func tick() -> void:
+	_tick_timer()
 	var s := Game.s
 	var wk := w()
 	if not wk.on or Game.busy > 0 or not Game.ivy_here(): return

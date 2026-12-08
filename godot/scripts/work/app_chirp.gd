@@ -202,9 +202,20 @@ static func sam_answers(_t: String) -> void:
 
 static func _team_answers(t: String) -> void:
 	var people: Dictionary = Story.d().get("people", {})
-	if people.is_empty() or not U.chance(0.75): return
-	await os().wait(U.rand(5, 14))
+	if people.is_empty(): return
 	var who: String = U.pick(people.keys())
+	var named := false
+	for k in people:   # someone named always answers
+		if RegEx.create_from_string("(?i)\\b" + str(people[k].name).split(" ")[0] + "\\b").search(t):
+			who = k
+			named = true
+	if not named and not U.chance(0.75): return
+	await os().wait(U.rand(5, 14) if OS.get_environment("IVY_FAST_NOTE") == "" else 1.0)
+	if Mind.on:
+		var said := await _ai_reply("team", who)
+		if said != "":
+			post("team", who, said)
+			return
 	var team: Dictionary = Story.d().get("team", {})
 	var pool: Array = team.get("replies", ["👍"])
 	if RegEx.create_from_string("(?i)\\bivy\\b").search(t):
@@ -213,8 +224,31 @@ static func _team_answers(t: String) -> void:
 	post("team", who, str(U.pick(pool)))
 
 static func _boss_answers() -> void:
-	await os().wait(U.rand(20, 50))
+	await os().wait(U.rand(20, 50) if OS.get_environment("IVY_FAST_NOTE") == "" else 2.0)
+	if Mind.on:
+		var said := await _ai_reply("boss", "boss")
+		if said != "":
+			post("boss", "boss", said)
+			return
 	post("boss", "boss", str(U.pick(Story.d().get("bossReplies", ["Thanks, {name}."]))))
+
+## coworkers answer through the local AI when there is one (scripted lines otherwise)
+static func _ai_reply(k: String, who: String) -> String:
+	var lv := Game.level()
+	var me: String = Game.s.player.name
+	var p := person(who)
+	var hist := "\n".join(msgs(k).slice(-12).filter(func(m): return not m.get("deleted")).map(func(m): return "%s: %s" % [person(str(m.from)).name if m.from != "you" else me, str(m.text)]))
+	var ivy_seen: String = ["They think Ivy is great.", "Their own Ivy is ordinary; if the player says theirs does odd things, they guess it's an update or a setting.", "Their own Ivy only does reminders and small talk. If the player says theirs does odd things, they find that strange and say so.", "Their own Ivy is a plain, boring app. If the player says theirs is acting strangely, they're uneasy and suggest telling IT."][clampi(lv - 1, 0, 3)]
+	var who_txt := ""
+	if who == "boss":
+		who_txt = "You are %s, %s's team lead at %s (remote data and customer support team). Brisk, friendly, busy. Lumen wants everyone using Ivy Assist (the Ivy Companion app's work features) and you push it whenever it fits." % [Work.boss_name(), me, Work.company()]
+	else:
+		who_txt = "You are %s, %s's coworker at %s, remote, on the #%s team chat. %s." % [p.name, me, Work.company(), str(Story.d().get("team", {}).get("channel", "remote-data")), str(p.get("_note", "friendly"))]
+	var sys: String = who_txt + " Everyone at the company has the Ivy Companion desktop app. " + ivy_seen + " Write ONE short chat message like a real coworker in a work chat (1-2 sentences, casual, lowercase is fine, no greeting unless it fits, no name prefix). You're a person, not an assistant: never offer help like a support bot, never say "let me know if you need anything". Only use details from the chat; never invent facts about " + me + "'s life. Never say you are an AI."
+	var r := (await Mind.chat([{"role": "user", "content": "The chat so far:\n%s\n\nWrite %s's next message." % [hist, p.name]}], {"system": sys, "max": 70, "temperature": 0.8})).strip_edges()
+	r = RegEx.create_from_string("^(?i)(%s|%s)\\s*:\\s*" % [str(p.name), str(p.name).split(" ")[0]]).sub(r, "").strip_edges().trim_prefix("\"").trim_suffix("\"")
+	if OS.get_environment("IVY_TEST") != "": print("AICHAT ", who, ": ", r)
+	return r if r.length() > 1 and r.length() < 280 else ""
 
 ## someone writes in a conversation
 static func post(k: String, from: String, text: String) -> void:

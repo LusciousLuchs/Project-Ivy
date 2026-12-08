@@ -1,72 +1,425 @@
 {
   "_help": "PLACEHOLDER STORY: rewrite freely. The game reads this when it starts. 'people' are your coworkers in Chirp's team channel. Each event has an 'id', an 'on' (start: the very first login; morning: each new workday; clockin; clockout; install / uninstall / quit: Ivy; tick: any time, 'after' real seconds into the day), conditions (day, dayMin, dayMax, stage, stageMin, stageMax (0 = Ivy as advertised, 1 = odd but explainable, 2+ = the haunting), ivy: installed/missing, worked: true/false (today's shift done), flag, notFlag, attachMin, chance, once (default true)) and 'do': a list of actions, each optionally after 'wait' seconds: mail {from, addr, subject, body}, chat {in: team/boss/sam, from: a person's key or boss/sam, text}, say + face (Ivy, only if she's running), toast {title, text, icon}, file {path, t, body, hidden}, remind {what, mins or inDays}, flag, grow (the presence), attach. Text can use {name}, {boss}, {company}, {day}. Nothing here decides who or what is in Ivy: that's yours to write.",
-
   "publisher": "Haven Companion Co.",
   "people": {
-    "dana": {"name": "Dana Okafor", "color": "#4aa3d8", "_note": "upbeat, loves her Ivy"},
-    "theo": {"name": "Theo Park", "color": "#5bb98c", "_note": "dry, turned his Ivy's reminders off"},
-    "priya": {"name": "Priya Nair", "color": "#c48be0", "_note": "started a month before you"}
+    "dana": {
+      "name": "Dana Okafor",
+      "color": "#4aa3d8",
+      "_note": "upbeat, loves her Ivy"
+    },
+    "theo": {
+      "name": "Theo Park",
+      "color": "#5bb98c",
+      "_note": "dry, turned his Ivy's reminders off"
+    },
+    "priya": {
+      "name": "Priya Nair",
+      "color": "#c48be0",
+      "_note": "started a month before you"
+    }
   },
   "team": {
     "channel": "remote-data",
-    "replies": ["haha", "nice", "+1", "same honestly", "good luck with the queue today!", "the sort queue is cursed today", "lol"],
+    "replies": [
+      "haha",
+      "nice",
+      "+1",
+      "same honestly",
+      "good luck with the queue today!",
+      "the sort queue is cursed today",
+      "lol"
+    ],
     "ivyReplies": {
-      "0": ["lol mine too", "aw, Ivy's the best", "mine does that too!", "haha classic Ivy"],
-      "1": ["huh, maybe an update thing?", "mine's been fine. try restarting?", "lol yours sounds chattier than mine"],
-      "2": ["huh. mine doesn't do that", "that's not a feature i've seen", "wait, really? mine just does reminders", "maybe ask IT? mine's pretty boring"],
-      "3": ["...that's weird, {name}", "mine definitely doesn't do that", "are you sure that's Ivy?", "i'd tell IT about that tbh"]
+      "0": [
+        "lol mine too",
+        "aw, Ivy's the best",
+        "mine does that too!",
+        "haha classic Ivy"
+      ],
+      "1": [
+        "huh, maybe an update thing?",
+        "mine's been fine. try restarting?",
+        "lol yours sounds chattier than mine"
+      ],
+      "2": [
+        "huh. mine doesn't do that",
+        "that's not a feature i've seen",
+        "wait, really? mine just does reminders",
+        "maybe ask IT? mine's pretty boring"
+      ],
+      "3": [
+        "...that's weird, {name}",
+        "mine definitely doesn't do that",
+        "are you sure that's Ivy?",
+        "i'd tell IT about that tbh"
+      ]
     }
   },
-  "bossReplies": ["Thanks, {name}.", "Noted!", "Sounds good.", "Great, thanks for letting me know."],
-
+  "bossReplies": [
+    "Thanks, {name}.",
+    "Noted!",
+    "Sounds good.",
+    "Great, thanks for letting me know."
+  ],
   "events": [
-    {"id": "welcome", "on": "start", "do": [
-      {"wait": 2, "mail": {"subject": "Welcome aboard, {name}!", "body": "Hi {name},\n\nWelcome to the Remote Data team at {company}! I'm {boss}, your team lead.\n\nYour Haven computer is all set. Each day, open Work and clock in. You'll get a queue of ten tasks: sorting customer mail, typing up forms, reviewing posts. The rules for each kind are shown on the task. Take your time today: accuracy matters more than speed.\n\nYou're paid for every correct task, straight into HavenPay, and there's a bonus for a clean shift. When you're done for the day, shut down your computer and that's the day over.\n\nBest,\n{boss}"}},
-      {"wait": 3, "mail": {"from": "Lumen Data IT", "addr": "it-desk@lumen.work", "subject": "Your onboarding checklist", "body": "Hello {name},\n\nPlease complete these when you can:\n\n1. Read the welcome email from your team lead.\n2. Install Ivy Companion from the Software Center (the shopping bag icon). Ivy is part of our remote wellbeing programme: she keeps track of your shifts, reminds you to take breaks and helps you find your way around Haven OS.\n3. Say hello to your team in Chirp.\n4. Clock in for your first shift in Work.\n\nThanks,\nLumen Data IT"}},
-      {"wait": 6, "chat": {"in": "team", "from": "dana", "text": "welcome {name}!! 👋"}},
-      {"wait": 4, "chat": {"in": "team", "from": "theo", "text": "welcome. the coffee machine is virtual too, sorry"}},
-      {"wait": 5, "chat": {"in": "team", "from": "priya", "text": "hi! i started last month, ask me anything"}}
-    ]},
-    {"id": "installed_first", "on": "install", "do": [
-      {"wait": 30, "chat": {"in": "team", "from": "dana", "text": "oh you got Ivy set up? mine reminds me to drink water like six times a day lol"}},
-      {"wait": 8, "chat": {"in": "team", "from": "theo", "text": "turn the break reminders down. trust me"}}
-    ]},
-    {"id": "ivy_nag_1", "on": "morning", "day": 2, "ivy": "missing", "do": [
-      {"wait": 4, "mail": {"from": "Lumen Data IT", "addr": "it-desk@lumen.work", "subject": "Reminder: Ivy Companion", "body": "Hello {name},\n\nOur records show Ivy Companion isn't installed on your Haven computer yet. It's part of the remote wellbeing programme for everyone on your team. You'll find it in the Software Center.\n\nThanks,\nLumen Data IT"}}
-    ]},
-    {"id": "day2", "on": "morning", "day": 2, "do": [
-      {"wait": 3, "mail": {"subject": "Day two", "body": "Morning {name},\n\nGood start yesterday. Same again today. If anything on your Haven computer isn't working, let IT know; don't try to fix it yourself.\n\n{boss}"}},
-      {"wait": 40, "chat": {"in": "team", "from": "priya", "text": "does anyone else's Ivy do the little wave when you open her?"}},
-      {"wait": 10, "chat": {"in": "team", "from": "dana", "text": "YES. it's so cute"}}
-    ]},
-    {"id": "day3", "on": "morning", "day": 3, "do": [
-      {"wait": 3, "mail": {"subject": "Team call notes", "body": "Hi all,\n\nQuick notes from this morning: the review queue rules haven't changed, the sort queue's Spam category now includes anything pretending to be from us, and Friday's quota stays at ten.\n\n{boss}"}},
-      {"wait": 60, "chat": {"in": "team", "from": "theo", "text": "my Ivy told me to take a break and she was right and i hate that"}}
-    ]},
-    {"id": "day4", "on": "morning", "day": 4, "do": [
-      {"wait": 5, "mail": {"from": "Lumen Data People Team", "addr": "people@lumen.work", "subject": "How's your first week?", "body": "Hi {name},\n\nWe hope you're settling in. If you're using Ivy Companion, we'd love to hear how it's going: most of your team say it helps them keep regular breaks.\n\nThe People Team"}},
-      {"wait": 50, "chat": {"in": "team", "from": "dana", "text": "anyone doing anything fun this weekend?"}},
-      {"wait": 12, "chat": {"in": "team", "from": "priya", "text": "sleeping"}}
-    ]},
-    {"id": "day5", "on": "morning", "day": 5, "do": [
-      {"wait": 45, "chat": {"in": "team", "from": "dana", "text": "my Ivy forgot my name this morning lol. had to log out and back in"}},
-      {"wait": 15, "chat": {"in": "team", "from": "theo", "text": "there was an update last night, probably that"}}
-    ]},
-    {"id": "day6", "on": "morning", "day": 6, "do": [
-      {"wait": 60, "chat": {"in": "team", "from": "priya", "text": "random q: what does your Ivy say when you shut down? mine just says see you tomorrow!"}}
-    ]},
-    {"id": "week", "on": "clockout", "day": 7, "do": [
-      {"wait": 6, "mail": {"subject": "One week!", "body": "{name},\n\nA full week. You're doing well. I'm putting your name forward for the permanent team.\n\n{boss}"}}
-    ]},
-    {"id": "notice_quiet", "on": "tick", "after": 400, "stageMin": 2, "do": [
-      {"chat": {"in": "team", "from": "priya", "text": "weird question. does anyone's Ivy ever talk when her window's closed? mine only does reminders"}},
-      {"wait": 20, "chat": {"in": "team", "from": "theo", "text": "mine doesn't talk when it's open"}}
-    ]},
-    {"id": "notice_version", "on": "morning", "stageMin": 3, "do": [
-      {"wait": 30, "mail": {"from": "Lumen Data IT", "addr": "it-desk@lumen.work", "subject": "Routine check", "body": "Hello {name},\n\nThis is an automated message. A routine check of your Haven computer found Ivy Companion version 4.2.1, the same as every other computer on your team. No problems were found.\n\nNo action is needed.\n\nLumen Data IT"}}
-    ]},
-    {"id": "dana_asks", "on": "tick", "after": 900, "stageMin": 3, "do": [
-      {"chat": {"in": "team", "from": "dana", "text": "{name} you've been really quiet in here. you okay?"}}
-    ]}
+    {
+      "id": "welcome",
+      "on": "start",
+      "do": [
+        {
+          "wait": 2,
+          "mail": {
+            "subject": "Welcome aboard, {name}!",
+            "body": "Hi {name},\n\nWelcome to the Remote Data team at {company}! I'm {boss}, your team lead.\n\nYour Haven computer is all set. Each day, open Work and clock in. You'll get a queue of ten tickets: sorting customer mail, typing up forms, moderating posts, checking refund claims and chatting live with customers. The rules for each kind are shown on the task. Take your time today: accuracy matters more than speed.\n\nYou're paid for every correct task, straight into HavenPay, and there's a bonus for a clean shift. When you're done for the day, shut down your computer and that's the day over.\n\nBest,\n{boss}"
+          }
+        },
+        {
+          "wait": 3,
+          "mail": {
+            "from": "Lumen Data IT",
+            "addr": "it-desk@lumen.work",
+            "subject": "Your onboarding checklist",
+            "body": "Hello {name},\n\nPlease complete these when you can:\n\n1. Read the welcome email from your team lead.\n2. Install Ivy Companion from the Software Center (the shopping bag icon). Ivy is part of our remote wellbeing programme: she keeps track of your shifts, reminds you to take breaks and helps you find your way around Haven OS.\n3. Say hello to your team in Chirp.\n4. Clock in for your first shift in Work.\n\nThanks,\nLumen Data IT"
+          }
+        },
+        {
+          "wait": 6,
+          "chat": {
+            "in": "team",
+            "from": "dana",
+            "text": "welcome {name}!! 👋"
+          }
+        },
+        {
+          "wait": 4,
+          "chat": {
+            "in": "team",
+            "from": "theo",
+            "text": "welcome. the coffee machine is virtual too, sorry"
+          }
+        },
+        {
+          "wait": 5,
+          "chat": {
+            "in": "team",
+            "from": "priya",
+            "text": "hi! i started last month, ask me anything"
+          }
+        }
+      ]
+    },
+    {
+      "id": "installed_first",
+      "on": "install",
+      "do": [
+        {
+          "wait": 30,
+          "chat": {
+            "in": "team",
+            "from": "dana",
+            "text": "oh you got Ivy set up? mine reminds me to drink water like six times a day lol"
+          }
+        },
+        {
+          "wait": 8,
+          "chat": {
+            "in": "team",
+            "from": "theo",
+            "text": "turn the break reminders down. trust me"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ivy_nag_1",
+      "on": "morning",
+      "day": 2,
+      "ivy": "missing",
+      "do": [
+        {
+          "wait": 4,
+          "mail": {
+            "from": "Lumen Data IT",
+            "addr": "it-desk@lumen.work",
+            "subject": "Reminder: Ivy Companion",
+            "body": "Hello {name},\n\nOur records show Ivy Companion isn't installed on your Haven computer yet. It's part of the remote wellbeing programme for everyone on your team. You'll find it in the Software Center.\n\nThanks,\nLumen Data IT"
+          }
+        }
+      ]
+    },
+    {
+      "id": "day2",
+      "on": "morning",
+      "day": 2,
+      "do": [
+        {
+          "wait": 3,
+          "mail": {
+            "subject": "Day two",
+            "body": "Morning {name},\n\nGood start yesterday. Same again today. If anything on your Haven computer isn't working, let IT know; don't try to fix it yourself.\n\n{boss}"
+          }
+        },
+        {
+          "wait": 40,
+          "chat": {
+            "in": "team",
+            "from": "priya",
+            "text": "does anyone else's Ivy do the little wave when you open her?"
+          }
+        },
+        {
+          "wait": 10,
+          "chat": {
+            "in": "team",
+            "from": "dana",
+            "text": "YES. it's so cute"
+          }
+        }
+      ]
+    },
+    {
+      "id": "assist_intro",
+      "on": "morning",
+      "day": 2,
+      "do": [
+        {
+          "wait": 8,
+          "mail": {
+            "subject": "Ivy Assist",
+            "body": "Hi {name},\n\nQuick one. If you've installed Ivy Companion, every ticket in Work now has an Ask Ivy Assist button, and you can ask Ivy about your ticket in her chat too. She knows the rules for every queue.\n\nLumen's numbers say teams using Ivy Assist close 38% more tickets. Please give it a real try this week: I'll be looking at usage in your weekly review.\n\n{boss}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "assist_usage",
+      "on": "morning",
+      "day": 5,
+      "do": [
+        {
+          "wait": 6,
+          "mail": {
+            "from": "Lumen Data IT",
+            "addr": "it-desk@lumen.work",
+            "subject": "Your Ivy Assist usage",
+            "body": "Hello {name},\n\nThis is an automated message.\n\nIvy Assist requests from your account so far: {assist}.\nTeam average: 41.\n\nIvy Assist is approved for all ticket types. Your team lead can see this report.\n\nLumen Data IT"
+          }
+        }
+      ]
+    },
+    {
+      "id": "assist_pilot",
+      "on": "morning",
+      "day": 6,
+      "do": [
+        {
+          "wait": 7,
+          "mail": {
+            "subject": "Next week: the Ivy Assist pilot",
+            "body": "Hi all,\n\nGood news: our team has been picked for the Ivy Assist pilot. From day eight the queue routes through Ivy Companion. She brings you each ticket and you tell her what to do with it, in your own words. Product wants real conversations, so talk to her normally.\n\nIf you haven't installed Ivy Companion yet, now's the time.\n\n{boss}"
+          }
+        },
+        {
+          "wait": 40,
+          "chat": {
+            "in": "team",
+            "from": "priya",
+            "text": "so we just... talk to Ivy all day now?"
+          }
+        },
+        {
+          "wait": 15,
+          "chat": {
+            "in": "team",
+            "from": "theo",
+            "text": "great. more Ivy"
+          }
+        }
+      ]
+    },
+    {
+      "id": "day3",
+      "on": "morning",
+      "day": 3,
+      "do": [
+        {
+          "wait": 3,
+          "mail": {
+            "subject": "Team call notes",
+            "body": "Hi all,\n\nQuick notes from this morning: the review queue rules haven't changed, the sort queue's Spam category now includes anything pretending to be from us, and Friday's quota stays at ten.\n\n{boss}"
+          }
+        },
+        {
+          "wait": 60,
+          "chat": {
+            "in": "team",
+            "from": "theo",
+            "text": "my Ivy told me to take a break and she was right and i hate that"
+          }
+        },
+        {
+          "wait": 25,
+          "chat": {
+            "in": "team",
+            "from": "boss",
+            "text": "reminder: every ticket has an Ask Ivy Assist button. the people hitting their numbers are the people using it"
+          }
+        },
+        {
+          "wait": 20,
+          "chat": {
+            "in": "team",
+            "from": "theo",
+            "text": "my Ivy Assist told me a refund was fine. it was not fine"
+          }
+        },
+        {
+          "wait": 8,
+          "chat": {
+            "in": "team",
+            "from": "dana",
+            "text": "mine's been right every time!"
+          }
+        }
+      ]
+    },
+    {
+      "id": "day4",
+      "on": "morning",
+      "day": 4,
+      "do": [
+        {
+          "wait": 5,
+          "mail": {
+            "from": "Lumen Data People Team",
+            "addr": "people@lumen.work",
+            "subject": "How's your first week?",
+            "body": "Hi {name},\n\nWe hope you're settling in. If you're using Ivy Companion, we'd love to hear how it's going: most of your team say it helps them keep regular breaks.\n\nThe People Team"
+          }
+        },
+        {
+          "wait": 50,
+          "chat": {
+            "in": "team",
+            "from": "dana",
+            "text": "anyone doing anything fun this weekend?"
+          }
+        },
+        {
+          "wait": 12,
+          "chat": {
+            "in": "team",
+            "from": "priya",
+            "text": "sleeping"
+          }
+        }
+      ]
+    },
+    {
+      "id": "day5",
+      "on": "morning",
+      "day": 5,
+      "do": [
+        {
+          "wait": 45,
+          "chat": {
+            "in": "team",
+            "from": "dana",
+            "text": "my Ivy forgot my name this morning lol. had to log out and back in"
+          }
+        },
+        {
+          "wait": 15,
+          "chat": {
+            "in": "team",
+            "from": "theo",
+            "text": "there was an update last night, probably that"
+          }
+        }
+      ]
+    },
+    {
+      "id": "day6",
+      "on": "morning",
+      "day": 6,
+      "do": [
+        {
+          "wait": 60,
+          "chat": {
+            "in": "team",
+            "from": "priya",
+            "text": "random q: what does your Ivy say when you shut down? mine just says see you tomorrow!"
+          }
+        }
+      ]
+    },
+    {
+      "id": "week",
+      "on": "clockout",
+      "day": 7,
+      "do": [
+        {
+          "wait": 6,
+          "mail": {
+            "subject": "One week!",
+            "body": "{name},\n\nA full week. Your weekly review is in your inbox.\n\nFrom tomorrow our team joins the Ivy Assist pilot. Details in the morning.\n\n{boss}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "notice_quiet",
+      "on": "tick",
+      "after": 400,
+      "stageMin": 2,
+      "do": [
+        {
+          "chat": {
+            "in": "team",
+            "from": "priya",
+            "text": "weird question. does anyone's Ivy ever talk when her window's closed? mine only does reminders"
+          }
+        },
+        {
+          "wait": 20,
+          "chat": {
+            "in": "team",
+            "from": "theo",
+            "text": "mine doesn't talk when it's open"
+          }
+        }
+      ]
+    },
+    {
+      "id": "notice_version",
+      "on": "morning",
+      "stageMin": 3,
+      "do": [
+        {
+          "wait": 30,
+          "mail": {
+            "from": "Lumen Data IT",
+            "addr": "it-desk@lumen.work",
+            "subject": "Routine check",
+            "body": "Hello {name},\n\nThis is an automated message. A routine check of your Haven computer found Ivy Companion version 4.2.1, the same as every other computer on your team. No problems were found.\n\nNo action is needed.\n\nLumen Data IT"
+          }
+        }
+      ]
+    },
+    {
+      "id": "dana_asks",
+      "on": "tick",
+      "after": 900,
+      "stageMin": 3,
+      "do": [
+        {
+          "chat": {
+            "in": "team",
+            "from": "dana",
+            "text": "{name} you've been really quiet in here. you okay?"
+          }
+        }
+      ]
+    }
   ]
 }
