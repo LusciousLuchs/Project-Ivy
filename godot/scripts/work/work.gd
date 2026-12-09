@@ -253,6 +253,9 @@ static func add_mail(s: Dictionary, m: Dictionary) -> void:
 	s.mailSeq = int(s.mailSeq) + 1
 	var x := {"id": int(s.mailSeq), "from": m.get("from", boss_name()), "addr": m.get("addr", boss_mail()), "subject": U.fill(str(m.get("subject", "")), Mind.ctx()),
 		"body": U.fill(str(m.get("body", "")), Mind.ctx()), "at": U.now(), "read": false, "by": m.get("by", "")}
+	if x.from == boss_name() and m.get("by", "") != "ivy":   # the boss writes properly, whatever case your name was typed in
+		x.body = str(x.body).left(1).to_upper() + str(x.body).substr(1)
+		x.subject = str(x.subject).left(1).to_upper() + str(x.subject).substr(1)
 	s.mail.append(x)
 	while s.mail.size() > 150: s.mail.pop_front()
 	Game.mail_changed.emit()

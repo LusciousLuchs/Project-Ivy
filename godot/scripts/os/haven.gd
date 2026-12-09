@@ -528,7 +528,7 @@ func find(app: String) -> Win:
 	return null
 
 func open_titles() -> Array:
-	return wins.filter(func(w): return not w.ivy and w.app != "ivy").map(func(w): return w.title)
+	return wins.filter(func(w): return not w.ivy and w.app != "ivy" and not str(w.app).begins_with("ivy") and not str(w.title).contains("Ivy")).map(func(w): return w.title)
 
 ## open a window; o: app, title, icon, w, h, x, y, single, ivy, resizable, no_close
 func open(o: Dictionary) -> Win:

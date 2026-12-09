@@ -364,44 +364,44 @@
   "boss_notes": {
     "great": [
       {
-        "subject": "Nice shift",
-        "body": "Clean work today, {name}. Bonus is in your wallet."
+        "subject": "Today's shift",
+        "body": "Thank you for a clean shift today, {name}. Your bonus has been paid into HavenPay.\n\nPlease confirm you received it."
       },
       {
-        "subject": "Thanks",
-        "body": "Spot on today. Keep it up."
+        "subject": "Shift summary",
+        "body": "{name}, today's work was accurate throughout. Please continue in the same way."
       }
     ],
     "ok": [
       {
         "subject": "Today's shift",
-        "body": "A few mistakes today, {name}. Check the rules on each task before you answer."
+        "body": "{name}, there were a few errors in today's work. Please review the rules on each task before you answer, and confirm you have read this."
       },
       {
         "subject": "Shift review",
-        "body": "Not bad. Watch the details on the data entry."
+        "body": "{name}, a satisfactory shift. Please take more care with the details on data entry."
       }
     ],
     "bad": [
       {
-        "subject": "We need to talk about accuracy",
-        "body": "{name}, a lot of today's answers were wrong. Is everything all right at home? Please slow down."
+        "subject": "Accuracy",
+        "body": "{name}, a significant number of today's answers were incorrect. Please slow down and check each task against its rules. Could you reply to let me know if anything is affecting your work?"
       },
       {
         "subject": "Accuracy",
-        "body": "Today's work had to be redone by someone else. I need you to focus."
+        "body": "{name}, today's work had to be corrected by another member of the team. I need you to focus. Please acknowledge this message."
       }
     ],
     "early": [
       {
-        "subject": "You clocked out early",
-        "body": "{name}, your shift ended before the quota was done. That's fine once, but please let me know next time."
+        "subject": "Early clock-out",
+        "body": "{name}, your shift ended before the quota was complete. This is acceptable once, but please notify me in advance next time."
       }
     ],
     "strange": [
       {
-        "subject": "Odd message",
-        "body": "{name}, I got an email from your address that I don't think you wrote. It just said 'they're busy. they're mine.' Please change your password."
+        "subject": "Unusual message from your account",
+        "body": "{name}, I received an email from your address that I do not believe you wrote. It read: 'they're busy. they're mine.' Please change your password and confirm once you have done so."
       }
     ]
   },
@@ -439,8 +439,8 @@
       "Stuck? Ivy Assist knows the rules for every ticket.",
       "Ivy Assist is approved by Lumen Data IT."
     ],
-    "reviewUse": "You asked Ivy Assist for help %d times this week. That's the kind of habit I like to see.",
-    "reviewNoUse": "One thing: you haven't used Ivy Assist much (%d times this week). The people moving up this quarter all lean on it. Please make it part of how you work."
+    "reviewUse": "You used Ivy Assist %d times this week. This is the kind of habit I would like to see continue.",
+    "reviewNoUse": "I note that you have used Ivy Assist only %d times this week. Those progressing this quarter use it consistently. Please make it part of your routine."
   },
   "case": {
     "reasons": {
@@ -468,34 +468,34 @@
     ],
     "fraud": {
       "subject": "A claim you approved",
-      "body": "{name},\n\nThe Fraud team flagged a refund you approved on day {when} ({claim}). {flaw}. The money's gone, and it's come out of this week's pay as a correction.\n\nPlease read the account history before approving anything.\n\n{boss}"
+      "body": "{name},\n\nThe Fraud team flagged a refund you approved on day {when} ({claim}). {flaw}. The funds cannot be recovered, and the amount has been deducted from this week's pay as a correction.\n\nPlease review the account history before approving any claim, and confirm you have read this.\n\n{boss}"
     },
     "wrongDeny": {
       "subject": "Customer complaint",
-      "body": "{name},\n\nA customer whose refund you denied on day {when} complained, and they were right: their claim was fine. I've approved it myself. Please only deny when something really doesn't add up.\n\n{boss}"
+      "body": "{name},\n\nA customer whose refund you denied on day {when} has complained, and the complaint was upheld: their claim was valid. I have approved it myself. Please deny claims only when the details genuinely do not match.\n\n{boss}"
     }
   },
   "reviews": {
     "promote": {
       "subject": "Your weekly review: good news",
-      "body": "{name},\n\nThis week: {acc}% right, {fast} of {done} tickets inside their time. That's the best on the team.\n\nFrom tomorrow you're a {title}, and you're paid {pay} a ticket.\n\n{assist}\n\n{boss}"
+      "body": "{name},\n\nThis week: {acc}% right, {fast} of {done} tickets inside their time. This is the strongest result on the team.\n\nFrom tomorrow your role is {title}, paid at {pay} per ticket. Congratulations.\n\n{assist}\n\n{boss}"
     },
     "raise": {
       "subject": "Your weekly review",
-      "body": "{name},\n\nThis week: {acc}% right, {fast} of {done} tickets inside their time. Solid. I've put a small raise through: {pay} a ticket from tomorrow.\n\n{assist}\n\n{boss}"
+      "body": "{name},\n\nThis week: {acc}% right, {fast} of {done} tickets inside their time. A solid result. I have approved a raise: {pay} per ticket from tomorrow.\n\n{assist}\n\n{boss}"
     },
     "warn": {
       "subject": "Your weekly review: we need to talk",
-      "body": "{name},\n\nThis week: {acc}% right, {fast} of {done} tickets inside their time. That's below where we need you. Consider this a written warning: I'll review again in a week.\n\n{assist}\n\n{boss}"
+      "body": "{name},\n\nThis week: {acc}% right, {fast} of {done} tickets inside their time. This is below the required standard. Please treat this as a written warning. I will review your performance again in one week.\n\n{assist}\n\n{boss}"
     },
     "final": {
       "subject": "Final warning",
-      "body": "{name},\n\nThis is the second week in a row below target ({acc}% right). This is a final warning. I want to keep you on the team. Use the tools you've been given.\n\n{assist}\n\n{boss}"
+      "body": "{name},\n\nThis is the second week in a row below target ({acc}% right). This is a final warning. I would like to keep you on the team. Please make full use of the tools you have been given.\n\n{assist}\n\n{boss}"
     }
   },
   "rush": {
     "from": "boss",
-    "text": "rush hour, people. queue's up {n} tickets and they pay time and a half till it's cleared",
+    "text": "Team, the queue has backed up. {n} additional tickets have been added, paid at time and a half until cleared. Please acknowledge and prioritise them.",
     "n": 4,
     "pay": 1.5,
     "fromDay": 3,
@@ -506,7 +506,7 @@
     "fromDay": 8,
     "mail": {
       "subject": "Starting today: your queue runs through Ivy",
-      "body": "Hi {name},\n\nAs of today the Remote Data queue routes through Ivy Companion. Ivy brings you each ticket in her chat window and asks how you want it handled. Tell her in your own words (\"billing\", \"approve it\", \"deny, the amounts don't match\") and she'll file it.\n\nThe Work app still shows each ticket, but the answers go through Ivy now. It's quicker, and it gives Product the data they need.\n\n{boss}"
+      "body": "Good morning, {name},\n\nAs of today the Remote Data queue routes through Ivy Companion. Ivy brings you each ticket in her chat window and asks how you want it handled. Tell her in your own words (\"billing\", \"approve it\", \"deny, the amounts don't match\") and she'll file it.\n\nThe Work app still shows each ticket, but the answers go through Ivy now. This is faster, and it provides Product with the data they require. Please confirm once you have handled your first ticket this way.\n\n{boss}"
     }
   },
   "chats": [

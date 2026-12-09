@@ -58,14 +58,20 @@ static func _judge(c: Dictionary, t: Dictionary, text: String) -> bool:
 	var q := "Policy: %s\nWhat the agent should do now (in their own words, any phrasing): \"%s\"\nThe agent wrote: \"%s\"\nDid the agent's message do that specific thing? Be fair to different wording, strict about the substance. Vague messages (like 'done', 'I fixed it', 'sorted') don't count." % [c.policy, ideal, text]
 	var r := await Mind.chat([{"role": "user", "content": q}], {"system": sys, "json": true, "max": 30, "temperature": 0.0})
 	var j = JSON.parse_string(r) if r != "" else null
-	return j is Dictionary and bool(j.get("done", false))
+	return Guard.yes(j, "done")
 
 static func _voice(c: Dictionary, t: Dictionary, meant: String) -> String:
 	var hist := "\n".join(t.log.slice(-6).map(func(m): return ("Agent: " if m.who == "you" else "You: ") + str(m.text)))
 	var sys := "You are %s, a customer of Lumen (a cloud and photo-printing company) in a support chat. Your situation: %s Mood: %s. Write ONE short chat message, lowercase-casual, no greeting, never mention being an AI. The agent hasn't helped you yet: you're still waiting. Say what you're told to get across, in your own words, and stay in character. Never thank them, never give new details." % [t.customer, c.facts, ["cheerful", "calm", "a bit annoyed", "angry"][clampi(1 - int(c.get("mood", 0)), 0, 3)]]
 	var q := "The chat so far:\n%s\n\nYour next message must get this across: \"%s\" (keep any numbers, names or addresses exactly)." % [hist, meant]
-	var r := (await Mind.chat([{"role": "user", "content": q}], {"system": sys, "max": 70, "temperature": 0.7})).strip_edges().trim_prefix("You:").strip_edges()
-	return r if r.length() > 1 and r.length() < 300 else meant
+	var given := "%s %s %s" % [c.facts, meant, " ".join(t.log.map(func(m): return str(m.text)))]
+	var recent: Array = t.log.filter(func(m): return m.who == "them").map(func(m): return m.text)
+	for attempt in 2:
+		var r := await Mind.chat([{"role": "user", "content": q}], {"system": sys, "max": 70, "temperature": 0.7 if attempt == 0 else 0.4})
+		if r == "": break
+		var g := Guard.customer(r, t.customer, given, recent)
+		if g != "": return g
+	return meant
 
 # ---------------------------------------------------------------- what's going on (Ivy knows)
 static func objective() -> String:

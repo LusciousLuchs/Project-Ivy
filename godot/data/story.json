@@ -55,11 +55,32 @@
       ]
     }
   },
+  "_bossHelp": "The boss is always formal. bossAsks: messages that ask for a reply (one some workdays, during the shift); bossFollowUps: if you haven't replied after a few minutes; bossUnanswered: next morning if you never did; bossReplies: thanks once you answer. Replying or not changes nothing.",
   "bossReplies": [
-    "Thanks, {name}.",
-    "Noted!",
-    "Sounds good.",
-    "Great, thanks for letting me know."
+    "Thank you, {name}. Noted.",
+    "Thank you for confirming.",
+    "Understood. Thank you for the update.",
+    "Received, thank you. Please continue as normal.",
+    "Thank you, {name}. I will include that in my report."
+  ],
+  "bossAsks": [
+    "Good morning, {name}. Please confirm you have read the updated refund guidelines that were circulated this morning.",
+    "{name}, could you send me a brief status update on your queue when you have a moment?",
+    "Hello {name}. Please confirm your availability for tomorrow's shift.",
+    "{name}, a quick check: are you using Ivy Assist on today's tickets? Please let me know either way, as I am required to report usage to Lumen.",
+    "Please confirm that you have completed the data handling acknowledgement in your onboarding pack.",
+    "{name}, is anything slowing you down today? I would like to include it in this week's report. Please reply when convenient.",
+    "Hello {name}. Lumen has asked each team lead to confirm that their staff are taking scheduled breaks. Please confirm that you are.",
+    "{name}, please acknowledge receipt of this message. We are verifying that chat notifications are reaching everyone on the team."
+  ],
+  "bossFollowUps": [
+    "Following up on my message above. Please reply when you are able.",
+    "{name}, I have not yet received a response to my earlier message. Please confirm at your earliest convenience.",
+    "Just a reminder that I am still waiting on a reply to my previous message, {name}."
+  ],
+  "bossUnanswered": [
+    "Good morning, {name}. I did not receive a reply to my message yesterday. No action is needed now, but please keep me informed going forward.",
+    "{name}, for future reference, please acknowledge messages from me within the shift, even briefly. Thank you."
   ],
   "events": [
     {
@@ -69,8 +90,8 @@
         {
           "wait": 2,
           "mail": {
-            "subject": "Welcome aboard, {name}!",
-            "body": "Hi {name},\n\nWelcome to the Remote Data team at {company}! I'm {boss}, your team lead.\n\nYour Haven computer is all set. Each day, open Work and clock in. You'll get a queue of ten tickets: sorting customer mail, typing up forms, moderating posts, checking refund claims and chatting live with customers. The rules for each kind are shown on the task. Take your time today: accuracy matters more than speed.\n\nYou're paid for every correct task, straight into HavenPay, and there's a bonus for a clean shift. When you're done for the day, shut down your computer and that's the day over.\n\nBest,\n{boss}"
+            "subject": "Welcome to the team, {name}",
+            "body": "Hi {name},\n\nWelcome to the Remote Data team at {company}. I am {boss}, your team lead.\n\nYour Haven computer is all set. Each day, open Work and clock in. You will receive a queue of ten tickets: sorting customer mail, typing up forms, moderating posts, checking refund claims and chatting live with customers. The rules for each kind are shown on the task. Please take your time today: accuracy matters more than speed.\n\nYou are paid for every correct task, directly into HavenPay, and there is a bonus for a clean shift. When you have finished for the day, shut down your computer.\n\nPlease reply on Chirp to confirm you have received this.\n\nKind regards,\n{boss}"
           }
         },
         {
@@ -156,7 +177,7 @@
           "wait": 3,
           "mail": {
             "subject": "Day two",
-            "body": "Morning {name},\n\nGood start yesterday. Same again today. If anything on your Haven computer isn't working, let IT know; don't try to fix it yourself.\n\n{boss}"
+            "body": "Good morning, {name},\n\nA good start yesterday. Please continue in the same way today. If anything on your Haven computer is not working, please contact IT rather than attempting to fix it yourself.\n\n{boss}"
           }
         },
         {
@@ -186,7 +207,7 @@
           "wait": 8,
           "mail": {
             "subject": "Ivy Assist",
-            "body": "Hi {name},\n\nQuick one. If you've installed Ivy Companion, every ticket in Work now has an Ask Ivy Assist button, and you can ask Ivy about your ticket in her chat too. She knows the rules for every queue.\n\nLumen's numbers say teams using Ivy Assist close 38% more tickets. Please give it a real try this week: I'll be looking at usage in your weekly review.\n\n{boss}"
+            "body": "Hi {name},\n\nIf you have installed Ivy Companion, every ticket in Work now has an Ask Ivy Assist button, and you can ask Ivy about your ticket in her chat too. She knows the rules for every queue.\n\nAccording to Lumen, teams using Ivy Assist close 38% more tickets. Please make genuine use of it this week: usage will form part of your weekly review.\n\n{boss}"
           }
         }
       ]
@@ -216,7 +237,7 @@
           "wait": 7,
           "mail": {
             "subject": "Next week: the Ivy Assist pilot",
-            "body": "Hi all,\n\nGood news: our team has been picked for the Ivy Assist pilot. From day eight the queue routes through Ivy Companion. She brings you each ticket and you tell her what to do with it, in your own words. Product wants real conversations, so talk to her normally.\n\nIf you haven't installed Ivy Companion yet, now's the time.\n\n{boss}"
+            "body": "Hi all,\n\nOur team has been selected for the Ivy Assist pilot. From day eight the queue routes through Ivy Companion. She brings you each ticket and you tell her what to do with it, in your own words. Product requires real conversations, so please speak to her normally.\n\nIf you have not yet installed Ivy Companion, please do so now and confirm with me once it is done.\n\n{boss}"
           }
         },
         {
@@ -246,7 +267,7 @@
           "wait": 3,
           "mail": {
             "subject": "Team call notes",
-            "body": "Hi all,\n\nQuick notes from this morning: the review queue rules haven't changed, the sort queue's Spam category now includes anything pretending to be from us, and Friday's quota stays at ten.\n\n{boss}"
+            "body": "Hi all,\n\nA summary of this morning's call: the review queue rules have not changed, the sort queue's Spam category now includes anything pretending to be from us, and Friday's quota stays at ten.\n\n{boss}"
           }
         },
         {
@@ -262,7 +283,7 @@
           "chat": {
             "in": "team",
             "from": "boss",
-            "text": "reminder: every ticket has an Ask Ivy Assist button. the people hitting their numbers are the people using it"
+            "text": "A reminder that every ticket has an Ask Ivy Assist button. Our highest performers are using it consistently. Please make use of it."
           }
         },
         {
@@ -361,8 +382,8 @@
         {
           "wait": 6,
           "mail": {
-            "subject": "One week!",
-            "body": "{name},\n\nA full week. Your weekly review is in your inbox.\n\nFrom tomorrow our team joins the Ivy Assist pilot. Details in the morning.\n\n{boss}"
+            "subject": "Your first week",
+            "body": "{name},\n\nYou have completed your first week. Your weekly review is in your inbox.\n\nFrom tomorrow our team joins the Ivy Assist pilot. Details will follow in the morning.\n\n{boss}"
           }
         }
       ]

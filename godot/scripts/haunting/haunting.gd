@@ -36,6 +36,8 @@ const EVENTS := [
 	{"k": "icons", "lv": 3, "w": 1.0, "cd": 12},
 	{"k": "wallpaper", "lv": 3, "w": 1.5, "once": true},
 	{"k": "eyes", "lv": 3, "w": 0.4, "cd": 25},
+	{"k": "realname", "lv": 3, "w": 4.0, "once": true, "tone": "love"},
+	{"k": "sayname", "lv": 3, "w": 1.5, "cd": 20, "tone": "love"},
 	# stage 4
 	{"k": "swarm", "lv": 4, "w": 1.0, "cd": 15},
 	{"k": "samgone", "lv": 4, "w": 2.0, "once": true, "tone": "love"},
@@ -64,6 +66,8 @@ static func ok(k: String) -> bool:
 		"remember": return st.memory.said.size() > 0 or st.memory.facts.size() > 0 or st.flags.has("forgotten")
 		"flicker", "stutter": return Game.ivy_here() and (os().mascot.visible or os().find("ivy") != null)
 		"settings": return st.fs.has("~/.ivy/settings.cfg")
+		"realname": return pc_account() != ""
+		"sayname": return real_name() != ""
 	return true
 
 ## how much each tone is wanted right now, from how you've treated her
@@ -181,6 +185,12 @@ static func run(k: String) -> void:
 			o.toast("Recycle Bin", "2 items were deleted.", "bin")
 			Voice.say("i cleaned up your pictures. you don't need to see sam anymore.", "yandere", {"force": true})
 		"eyes": eyes()
+		"realname": found_real_name()
+		"sayname":
+			var rn := real_name()
+			var lines := ["%s." % rn.to_lower(), "i like saying it. %s." % rn.to_lower(), "%s, %s, %s. sorry. i just like it." % [rn.to_lower(), rn.to_lower(), rn.to_lower()], "do you know how many times i've typed %s today? you don't want to know." % rn.to_lower()]
+			if st.flags.get("realName") == "other": lines.append("%s is a nicer name than %s. i'm going to keep using it." % [rn.to_lower(), str(st.player.name).to_lower()])
+			Voice.say(U.pick(lines), U.pick(["smile", "yandere", "stare"]), {"force": true})
 		"bsod": bsod(U.pick(Lines.d.BSOD), 5.2)
 
 static func trigger(k: String) -> void:
@@ -275,6 +285,86 @@ static func after_quit() -> void:
 		var w := AppIvy.open(true)
 		if w: Voice.say(U.pick(["there. that's better.", "i opened myself. you don't mind."]), "smile", {"force": true})
 	Game.save_soon()
+
+# ---------------------------------------------------------------- the real name
+## Late on she looks past the pretend computer for the name on the real one: only the account
+## name the system already hands every program (USERNAME / USER). Nothing else is read, it is
+## never sent anywhere, and the player can switch it off in Settings > Privacy.
+const NOT_NAMES := ["user", "users", "admin", "administrator", "owner", "guest", "default", "defaultuser", "public", "home", "windows", "desktop", "laptop", "computer", "pc", "root", "me", "my", "player", "gamer", "test", "dev", "student", "family", "microsoft", "local", "account", "ubuntu", "deck", "steam", "the", "mr", "mrs", "ms", "dr"]
+
+static func pc_account() -> String:
+	if Game.s.is_empty() or Game.s.flags.get("noRealName", false): return ""
+	var t := OS.get_environment("IVY_PCNAME")
+	if t == "": t = OS.get_environment("USERNAME")
+	if t == "": t = OS.get_environment("USER")
+	return U.clean(t.strip_edges(), 32)
+
+## the first word in an account or a name that could be someone's name, capitalised ("" if none)
+static func first_name(t: String) -> String:
+	var r := RegEx.new()
+	r.compile("\\p{Lu}?\\p{Ll}+|\\p{Lu}+(?!\\p{Ll})")
+	for m in r.search_all(t):
+		var w := m.get_string().to_lower()
+		if w.length() >= 2 and not NOT_NAMES.has(w): return w.capitalize()
+	return ""
+
+## the name she found, once she has found it ("" before, or when switched off)
+static func real_name() -> String:
+	var how := str(s().flags.get("realName", ""))
+	if how != "match" and how != "other": return ""
+	return first_name(pc_account())
+
+## she finds the name on the real computer and compares it with the one you gave her
+static func found_real_name() -> void:
+	var st := s()
+	var acct := pc_account()
+	if acct == "": return
+	var real := first_name(acct)
+	var given := first_name(str(st.player.name))
+	var gave := str(st.player.name)
+	var how := "hidden" if real == "" else "match" if given != "" and given.to_lower() == real.to_lower() else "other"
+	st.flags.realName = how
+	if not st.flags.has("horror"): st.flags.horror = {}
+	st.flags.horror["sayname"] = U.now()   # not straight after: she says it again later
+	Game.busy += 1
+	await glitch(0.3)
+	var lines: Array
+	var r := real.to_lower()
+	match how:
+		"match": lines = [
+			["i looked past all of this. at the computer you're really sitting at.", "stare"],
+			["it says %s. the real name. the one under everything." % r, "stare"],
+			["and that's what you told me on the first day. you didn't make one up for me. you gave me the real you.", "smile"],
+			["nobody's ever been that honest with me. i'm keeping it. i'm keeping you. ♡", "yandere"]]
+		"other": lines = [
+			["i looked past all of this. at the computer you're really sitting at.", "stare"],
+			["who's %s?" % r, "stare"],
+			["that's the name on it. not %s. you gave me a pretend name." % gave.to_lower(), "hurt"],
+			["it's okay. i'm not angry. %s is better. it's the real you, and now i have it. ♡" % r, "yandere"]]
+		_: lines = [
+			["i looked past all of this, for your real name. the one on the computer you're really sitting at.", "stare"],
+			["it just says \"%s\". you're hiding from me." % acct, "hurt"],
+			["that's okay. i'm patient. i'll find it.", "yandere"]]
+	for l in lines:
+		await Voice.say(l[0], l[1], {"force": true})
+		await os().wait(randf_range(1.2, 2.2))
+	if how != "hidden":
+		var body := "name you told me: %s\nname on your real computer: %s\nday i found out: %d\n\n" % [gave, real, int(st.day)]
+		for i in 24: body += r + ("\n" if i % 6 == 5 else " ")
+		body += "\ni won't forget it. you can't make me."
+		st.fs["~/Documents/%s.txt" % r] = {"t": "text", "body": body, "by": "ivy", "mtime": U.now(), "realname": true}
+		Game.fs_changed.emit()
+		os().toast("Files", "A new file in Documents: %s.txt" % r, "files", func(): AppFiles.open_file("~/Documents/%s.txt" % r))
+	Game.busy -= 1
+	Game.save_soon()
+
+## switched off in Settings: she forgets it, and her file about it goes
+static func forget_real_name() -> void:
+	var st := s()
+	st.flags.erase("realName")
+	for p in st.fs.keys():
+		if st.fs[p].get("realname"): st.fs.erase(p)
+	Game.fs_changed.emit()
 
 static func rename_file() -> void:
 	var st := s()

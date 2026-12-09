@@ -498,7 +498,7 @@ func _greet(away: int) -> void:
 	if morning: Story.event("morning")
 	await Companion.greet(away)
 	s.howLeft = ""
-	if Mind.on and Game.ivy_on() and U.chance(0.4):
+	if Mind.on and Game.ivy_on() and Game.level() >= 2 and U.chance(0.4):
 		var r := await Mind.idle()
 		await Voice.say(r.text, r.face)
 
@@ -520,6 +520,8 @@ func _tick() -> void:
 	if Game.busy > 0: return
 	Companion.tick()
 	if not Game.ivy_here(): return
+	# early on she's a product that waits to be spoken to: reminders and greetings only, no small talk of her own
+	if Game.level() < 2: return
 	if Desk.waiting and Game.level() < 3: _next_idle = max(_next_idle, t + 20000)   # she's asked about a ticket: no small talk over it
 	if here and t > _next_idle and not Voice.busy and not Game.thinking and not Game.spending:
 		if Game.level() < 2 and not Companion.setting("chat"):
@@ -786,6 +788,10 @@ func _test_run() -> void:
 				await AppWork.answer(t0.form if t0.type == "entry" else t0.get("answer", "x") if t0.type != "case" or t0.answer == "approve" else "deny:" + t0.flaw)
 		if d == "dayplus": Game.s.day = int(Game.s.day) + 3
 		if d.begins_with("answer:"): await AppWork.answer(d.substr(7))
+		if d.begins_with("bosssay:"):
+			AppChirp.conv = "boss"
+			AppChirp._send(d.substr(8))
+			AppChirp.render()
 		if d.begins_with("teamsay:"):
 			AppChirp.conv = "team"
 			AppChirp._send(d.substr(8))
@@ -795,6 +801,9 @@ func _test_run() -> void:
 			var tc: Dictionary = Game.s.work.shift.tasks[int(Game.s.work.shift.i)]
 			await Desk.chat_send(tc, d.substr(8))
 			AppWork.render()
+		if d.begins_with("run:"):
+			await Haunting.run(d.substr(4))
+			await wait(2.0)
 		if d.begins_with("say:"):
 			AppIvy.submit(d.substr(4))
 			await wait(3.5)

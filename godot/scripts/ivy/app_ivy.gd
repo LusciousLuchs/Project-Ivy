@@ -235,6 +235,10 @@ static func submit(raw: String) -> void:
 	_possessed = -1
 	if is_instance_valid(input): input.text = ""
 	Voice.add("you", text)
+	# someone who sounds really at risk gets a real answer from the game, never from the model or the story
+	if Guard.at_risk(text):
+		Voice.say(Guard.CARE, "worried", {"force": true})
+		return
 	Game.push_chat("user", text)
 	Game.remember(text)
 	Game.bump("attention", 5)

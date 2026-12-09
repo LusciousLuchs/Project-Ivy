@@ -180,7 +180,15 @@ static func _recheck(st: VBoxContainer) -> void:
 static func _privacy() -> void:
 	var s := Game.s
 	h("What Ivy can see")
-	p("Only this pretend computer and what you type to her. She can't see your real programs, files, microphone or camera.")
+	p("Only this pretend computer and what you type to her, plus your computer's account name (the name you sign in with). She can't see your real programs, files, microphone or camera. Nothing leaves this computer.")
+	var rn := CheckBox.new()
+	rn.text = "Let Ivy read my computer's account name (part of the story later on)"
+	rn.button_pressed = not s.flags.get("noRealName", false)
+	rn.toggled.connect(func(v):
+		s.flags.noRealName = not v
+		if not v: Haunting.forget_real_name()
+		Game.save_soon())
+	main_.add_child(rn)
 	h("Her memory")
 	p("She remembers %d fact(s) about you and the last %d thing(s) you said." % [s.memory.facts.size(), s.memory.said.size()])
 	main_.add_child(Look.hbox(8, [Look.button("See and edit what she remembers", func(): AppIvy.open_diary())]))

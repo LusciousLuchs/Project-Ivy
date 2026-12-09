@@ -102,7 +102,11 @@ static func _send(t: String) -> void:
 				Game.bump("love", -2)
 				if U.chance(0.6): _later(2.5, U.pick(Lines.d.JEALOUS), "yandere" if lv >= 3 else "pout")
 		"team": _team_answers(t)
-		"boss": _boss_answers()
+		"boss":
+			var ch := c()
+			var was_asked: bool = ch.get("bossAsk", {}).get("open", false)
+			if was_asked: ch.bossAsk.open = false
+			_boss_answers(was_asked)
 
 static func _later(sec: float, text: String, face: String) -> void:
 	await os().wait(sec)
@@ -223,8 +227,11 @@ static func _team_answers(t: String) -> void:
 		if ir is Dictionary and ir.has(str(min(Game.level(), 3))): pool = ir[str(min(Game.level(), 3))]
 	post("team", who, str(U.pick(pool)))
 
-static func _boss_answers() -> void:
+static func _boss_answers(was_asked := false) -> void:
 	await os().wait(U.rand(20, 50) if OS.get_environment("IVY_FAST_NOTE") == "" else 2.0)
+	if was_asked:   # an answer to something the boss asked: always a proper acknowledgement
+		post("boss", "boss", str(U.pick(Story.d().get("bossReplies", ["Thank you, {name}. Noted."]))))
+		return
 	if Mind.on:
 		var said := await _ai_reply("boss", "boss")
 		if said != "":
@@ -237,24 +244,30 @@ static func _ai_reply(k: String, who: String) -> String:
 	var lv := Game.level()
 	var me: String = Game.s.player.name
 	var p := person(who)
-	var hist := "\n".join(msgs(k).slice(-12).filter(func(m): return not m.get("deleted")).map(func(m): return "%s: %s" % [person(str(m.from)).name if m.from != "you" else me, str(m.text)]))
+	var hist := "\n".join(msgs(k).slice(-12).filter(func(m): return not m.get("deleted")).map(func(m): return "%s: %s" % [(str(person(str(m.from)).name) + (" (you)" if m.from == who else "")) if m.from != "you" else me + " (the employee)", str(m.text)]))
 	var ivy_seen: String = ["They think Ivy is great.", "Their own Ivy is ordinary; if the player says theirs does odd things, they guess it's an update or a setting.", "Their own Ivy only does reminders and small talk. If the player says theirs does odd things, they find that strange and say so.", "Their own Ivy is a plain, boring app. If the player says theirs is acting strangely, they're uneasy and suggest telling IT."][clampi(lv - 1, 0, 3)]
 	var who_txt := ""
 	if who == "boss":
-		who_txt = "You are %s, %s's team lead at %s (remote data and customer support team). Brisk, friendly, busy. Lumen wants everyone using Ivy Assist (the Ivy Companion app's work features) and you push it whenever it fits." % [Work.boss_name(), me, Work.company()]
+		who_txt = "You are %s, %s's team lead at %s (remote data and customer support team). You are strictly professional at all times: formal, polite, complete sentences with proper capitals and punctuation, no slang, no jokes, no exclamation marks, no emoji. You expect replies: you often end by asking %s to confirm something or to send a short update. Lumen wants everyone using Ivy Assist (the Ivy Companion app's work features) and you mention it when it fits." % [Work.boss_name(), me, Work.company(), me]
 	else:
 		who_txt = "You are %s, %s's coworker at %s, remote, on the #%s team chat. %s." % [p.name, me, Work.company(), str(Story.d().get("team", {}).get("channel", "remote-data")), str(p.get("_note", "friendly"))]
-	var sys: String = who_txt + " Everyone at the company has the Ivy Companion desktop app. " + ivy_seen + " Write ONE short chat message like a real coworker in a work chat (1-2 sentences, casual, lowercase is fine, no greeting unless it fits, no name prefix). You're a person, not an assistant: never offer help like a support bot, never say things like let me know if you need anything. Only use details from the chat; never invent facts about " + me + "'s life. Never say you are an AI."
-	var r := (await Mind.chat([{"role": "user", "content": "The chat so far:\n%s\n\nWrite %s's next message." % [hist, p.name]}], {"system": sys, "max": 70, "temperature": 0.8})).strip_edges()
-	r = RegEx.create_from_string("^(?i)(%s|%s)\\s*:\\s*" % [str(p.name), str(p.name).split(" ")[0]]).sub(r, "").strip_edges().trim_prefix("\"").trim_suffix("\"")
-	var cut := RegEx.create_from_string("^(.+?[.!?])\\s+(.+?[.!?])(\\s|$)").search(r)   # two sentences at most
-	if cut and r.length() > 160: r = cut.get_string(1) + " " + cut.get_string(2)
-	if OS.get_environment("IVY_TEST") != "": print("AICHAT ", who, ": ", r)
-	return r if r.length() > 1 and r.length() < 280 else ""
+	var sys: String = (who_txt + " Everyone at the company has the Ivy Companion desktop app. " + ivy_seen + " Write ONE short chat message like a real coworker in a work chat (1-2 sentences, {tone}, no greeting unless it fits, no name prefix). You're a person, not an assistant: never offer help like a support bot, never say things like let me know if you need anything. Only use details from the chat; never invent facts about " + me + "'s life. Never say you are an AI.").replace("{tone}", "formal and correctly punctuated" if who == "boss" else "casual, lowercase is fine")
+	var names: Array = [me, Work.boss_name(), "Sam"]
+	for k2 in Story.d().get("people", {}): names.append(str(person(k2).name))
+	var recent: Array = msgs(k).filter(func(m): return m.from == who).slice(-8).map(func(m): return m.text)
+	for attempt in 2:
+		var r := await Mind.chat([{"role": "user", "content": "The chat so far:\n%s\n\nWrite %s's next message." % [hist, p.name]}], {"system": sys, "max": 70, "temperature": 0.8 if attempt == 0 else 0.5})
+		if r == "": break
+		var g := Guard.boss(r, str(p.name), names, hist, recent) if who == "boss" else Guard.coworker(r, str(p.name), names, hist, recent)
+		if OS.get_environment("IVY_TEST") != "": print("AICHAT ", who, ": ", g if g != "" else "(refused) " + r.left(120))
+		if g != "": return g
+	return ""
 
 ## someone writes in a conversation
 static func post(k: String, from: String, text: String) -> void:
-	msgs(k).append({"from": from, "text": U.fill(text, Mind.ctx()), "at": U.now()})
+	var t := U.fill(text, Mind.ctx())
+	if from == "boss": t = t.left(1).to_upper() + t.substr(1)   # always properly written
+	msgs(k).append({"from": from, "text": t, "at": U.now()})
 	arrive(k)
 
 static func arrive(k := "sam") -> void:
@@ -271,10 +284,39 @@ static func arrive(k := "sam") -> void:
 	Game.chirp_changed.emit()
 	Game.save_soon()
 
+## The boss asks for a reply during some shifts, follows it up once, and mentions it the next
+## morning if you never answered. None of it changes anything: it's only the pressure of the job.
+static func boss_tick() -> void:
+	var s := Game.s
+	var ch := c()
+	var d := Story.d()
+	var now := U.now()
+	var ask: Dictionary = ch.get("bossAsk", {})
+	if ask.get("open", false):
+		if int(ask.day) != int(s.day):
+			ask.open = false
+			if not ask.get("followed", false) or U.chance(0.7):
+				post("boss", "boss", str(U.pick(d.get("bossUnanswered", ["I did not receive a reply to my message yesterday."]))))
+		elif not ask.get("followed", false) and now - int(ask.at) > int(ask.wait):
+			ask.followed = true
+			post("boss", "boss", str(U.pick(d.get("bossFollowUps", ["Following up on my message above. Please reply when you are able."]))))
+		return
+	var wk: Dictionary = s.work
+	if not wk.on or not (wk.shift is Dictionary) or int(ch.get("bossAskDay", 0)) == int(s.day) or int(s.day) < 2: return
+	if now - int(wk.shift.get("started", now)) < 90 * 1000 and OS.get_environment("IVY_BOSSASK") == "": return
+	ch.bossAskDay = int(s.day)
+	if not U.chance(0.6) and OS.get_environment("IVY_BOSSASK") == "": return
+	var pool: Array = d.get("bossAsks", [])
+	if pool.is_empty(): return
+	ch.bossAsk = {"open": true, "day": int(s.day), "at": now, "followed": false,
+		"wait": int(U.rand(5, 9) * U.MIN) if OS.get_environment("IVY_BOSSASK") == "" else int(OS.get_environment("IVY_BOSSASK")) * 1000}
+	post("boss", "boss", str(U.pick(pool)))
+
 ## Sam writes on a schedule while you play; once the haunting has grown, something gets in the way
 static func tick() -> void:
 	var s := Game.s
 	var ch := c()
+	boss_tick()
 	var lv := Game.level()
 	ch.stage = max(int(ch.stage), clampi(lv - 1, 0, 3) + (1 if lv >= 4 and float(s.presence) >= 95 else 0))
 	if lv >= 3 and not ch.blocked and not s.flags.get("chirpBlockedOnce"):

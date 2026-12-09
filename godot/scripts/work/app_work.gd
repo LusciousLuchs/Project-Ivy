@@ -392,7 +392,8 @@ static func clock_in() -> void:
 		if wk.shift is Dictionary: wk.shift.ivyReady = true
 		_next_up()
 		return
-	if lv < 2: Voice.say(U.pick(["good luck! i'll keep an eye on your breaks.", "you've got this! accuracy over speed.", "clocking in! i'll be quiet. mostly."]), "happy")
+	if lv < 2:
+		if int(s.day) == 1: Voice.say("good luck! i'll be here if you need help. just ask.", "happy")
 	else: Voice.say(U.pick(["oh. you're working. okay. i'll be quiet. (i won't.)", "clocking in? without saying hi to me first?", "go on then. i'll be here. counting.", "work, work, work."] if lv < 3 else ["they don't love you like i do.", "every task is a little goodbye.", "i'll help. you won't like how."]), "pout" if lv < 3 else "stare")
 
 static func answer(given) -> void:
@@ -536,7 +537,6 @@ static func tick() -> void:
 	if U.now() < _next_meddle: return
 	_next_meddle = U.now() + randi_range(70, 160) * 1000
 	if Game.level() >= 2 and U.chance(0.5): ivy_meddles()
-	elif Game.level() < 2 and U.chance(0.25): Companion.say("IDLE_WORK", "smile")
 
 static func ivy_meddles() -> void:
 	var s := Game.s
@@ -544,9 +544,7 @@ static func ivy_meddles() -> void:
 	var lv := Game.level()
 	var shift: Dictionary = sh()
 	var c := Mind.ctx()
-	if lv <= 1:
-		Companion.say("IDLE_WORK", "smile")
-		return
+	if lv <= 1: return   # early on she doesn't speak up unasked
 	if lv == 2 or U.chance(0.35):
 		Voice.say(U.line(Work.IVY_AT_WORK[clampi(lv - 1, 0, 3)], c), "jealous" if lv < 3 else "stare")
 		return
