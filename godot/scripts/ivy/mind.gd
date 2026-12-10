@@ -251,10 +251,8 @@ func probe() -> bool:
 		for m in models:
 			if m == want or m.split(":")[0] == want:
 				model = m
-		if model == "":
-			error = "her mind (%s) isn't downloaded yet. Download it below" % want
-			return false
-	else:
+	# the chosen one isn't there: any model Ollama has will do (one you pulled yourself counts)
+	if model == "":
 		for p in PREFERRED:
 			for m in models:
 				if model == "" and m.split(":")[0] == p: model = m
