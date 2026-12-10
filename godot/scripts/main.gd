@@ -480,6 +480,13 @@ func _desktop() -> void:
 		add_child(tm)
 	_greet(away)
 	Game.save_soon()
+	_mind_nudge()
+
+## Ollama is there but her mind never downloaded (the installer's download can fail): say where to finish it
+func _mind_nudge() -> void:
+	await wait(6.0)
+	if Mind.reachable and not Mind.on and Mind.pulling == "" and Mind.cfg.get("ai", true) and is_instance_valid(os):
+		os.toast("Ivy's mind", "Ollama is running, but her mind isn't downloaded yet. Click here to download it.", "ivy", func(): AppSettings.open("mind"), false, 12000)
 
 func level_up(lv: int) -> void:
 	if Game.mode != "desktop": return
@@ -801,6 +808,10 @@ func _test_run() -> void:
 			var tc: Dictionary = Game.s.work.shift.tasks[int(Game.s.work.shift.i)]
 			await Desk.chat_send(tc, d.substr(8))
 			AppWork.render()
+		if d.begins_with("pull:"): await Mind.pull(d.substr(5))
+		if d.begins_with("pullbg:"):
+			Mind.pull(d.substr(7))
+			await wait(1.0)
 		if d.begins_with("run:"):
 			await Haunting.run(d.substr(4))
 			await wait(2.0)

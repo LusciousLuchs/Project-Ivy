@@ -12,6 +12,15 @@ var _pid := -1
 var _stop_file := ""
 var think_ok := true
 var cfg := {"ai": true, "model": ""}
+var reachable := false    ## Ollama answered, even if her model isn't downloaded yet
+## downloading a model from inside the game (Settings > Ivy's mind)
+const SMALL := "gemma3:4b"
+const BIG := "gemma3:12b"
+var pulling := ""         ## the model being downloaded, "" when none
+var pull_done := 0.0      ## 0..1 of the current part
+var pull_msg := ""
+signal pull_changed
+var _pull_shown := 0
 
 const PREFERRED := ["gemma3", "mistral-nemo", "llama3.2", "llama3.1", "qwen2.5", "mistral", "gemma2", "phi3"]
 ## how she is at each stage (the haunting's level). Stage 0 is the product as sold.
@@ -109,6 +118,91 @@ func _req(path: String, body, timeout := 10.0):
 	var o = JSON.parse_string(res[3].get_string_from_utf8())
 	return o if o != null else {}
 
+## download a model through Ollama (the installer's own download can fail if Ollama was slow to
+## start). Runs in the background: the Settings page and a toast follow it.
+func pull(m: String) -> bool:
+	if pulling != "": return false
+	pulling = m
+	pull_done = 0.0
+	pull_msg = "Starting the download..."
+	pull_changed.emit()
+	var ok := await _pull_stream(m)
+	pulling = ""
+	if ok:
+		cfg.model = m
+		save_cfg()
+		pull_msg = ""
+		await probe()
+	pull_changed.emit()
+	if OS.get_environment("IVY_TEST") != "": print("PULL ", m, " ok=", ok, " on=", on, " model=", model, " msg=", pull_msg)
+	if Game.os: Game.os.toast("Ivy's mind", "Her mind is ready. She thinks for herself now." if ok and on else "The download didn't finish: " + pull_msg, "ivy", func(): AppSettings.open("mind"))
+	return ok
+
+static func _size(b: float) -> String:
+	return "%.1f GB" % (b / 1e9) if b >= 1e9 else "%d MB" % int(b / 1e6)
+
+func _pull_stream(m: String) -> bool:
+	var u := url.trim_prefix("http://")
+	var host := u.get_slice(":", 0)
+	var port := int(u.get_slice(":", 1)) if u.contains(":") else 80
+	var hc := HTTPClient.new()
+	if hc.connect_to_host(host, port) != OK:
+		pull_msg = "Ollama isn't answering."
+		return false
+	var t0 := Time.get_ticks_msec()
+	while hc.get_status() in [HTTPClient.STATUS_RESOLVING, HTTPClient.STATUS_CONNECTING] and Time.get_ticks_msec() - t0 < 10000:
+		hc.poll()
+		await get_tree().process_frame
+	if hc.get_status() != HTTPClient.STATUS_CONNECTED:
+		pull_msg = "Ollama isn't answering."
+		return false
+	hc.request(HTTPClient.METHOD_POST, "/api/pull", ["Content-Type: application/json"], JSON.stringify({"model": m, "stream": true}))
+	while hc.get_status() == HTTPClient.STATUS_REQUESTING:
+		hc.poll()
+		await get_tree().process_frame
+	var ok := false
+	var buf := ""
+	var last := Time.get_ticks_msec()
+	while hc.get_status() == HTTPClient.STATUS_BODY:
+		hc.poll()
+		var ch := hc.read_response_body_chunk()
+		if ch.is_empty():
+			if Time.get_ticks_msec() - last > 180000:
+				pull_msg = "the download stalled. Check your connection and try again."
+				break
+			await get_tree().create_timer(0.1).timeout
+			continue
+		last = Time.get_ticks_msec()
+		buf += ch.get_string_from_utf8()
+		while buf.contains("\n"):
+			var line := buf.get_slice("\n", 0)
+			buf = buf.substr(line.length() + 1)
+			var o = JSON.parse_string(line)
+			if not (o is Dictionary): continue
+			if o.has("error"):
+				pull_msg = "Ollama said: " + str(o.error)
+				hc.close()
+				return false
+			var st := str(o.get("status", ""))
+			if st == "success": ok = true
+			if float(o.get("total", 0)) > 50e6:
+				pull_done = clampf(float(o.get("completed", 0)) / float(o.total), 0.0, 1.0)
+				pull_msg = "Downloading: %s of %s" % [_size(float(o.get("completed", 0))), _size(float(o.total))]
+			elif st.begins_with("verifying"): pull_msg = "Checking the download..."
+			elif st.begins_with("writing") or st.begins_with("removing"): pull_msg = "Finishing..."
+			elif st != "" and not pull_msg.begins_with("Downloading"): pull_msg = "Getting ready..."
+			if Time.get_ticks_msec() - _pull_shown > 300:   # the page redraws a few times a second, not on every line
+				_pull_shown = Time.get_ticks_msec()
+				pull_changed.emit()
+	if buf.strip_edges() != "":
+		var o2 = JSON.parse_string(buf)
+		if o2 is Dictionary and str(o2.get("status", "")) == "success": ok = true
+		elif o2 is Dictionary and o2.has("error"): pull_msg = "Ollama said: " + str(o2.error)
+	if not ok and hc.has_response() and hc.get_response_code() >= 400: pull_msg = "Ollama refused the download (%d)." % hc.get_response_code()
+	if not ok and pull_msg.begins_with("Downloading"): pull_msg = "the connection dropped. Try again: it carries on where it stopped."
+	hc.close()
+	return ok
+
 ## Windows: Ollama for Windows installed (by Ivy's installer) but not running: start it and wait for it.
 func _wake_windows_ollama() -> bool:
 	if OS.get_name() != "Windows" or not url.ends_with(":11434"): return false
@@ -125,6 +219,7 @@ func _wake_windows_ollama() -> bool:
 ## find her mind: her own Ollama, else one running on this computer
 func probe() -> bool:
 	on = false
+	reachable = false
 	model = ""
 	models = []
 	if not cfg.get("ai", true):
@@ -141,11 +236,12 @@ func probe() -> bool:
 	var tags = await _req("/api/tags", null, 4)
 	if (tags == null or tags.has("_status")) and await _wake_windows_ollama(): tags = await _req("/api/tags", null, 4)
 	if tags == null or tags.has("_status"):
-		error = "her AI stopped (start the game again)" if own else ("no local AI (run Ivy-Setup.exe again and tick Her mind)" if OS.get_name() == "Windows" else "no local AI (run the installer to give her one)")
+		error = "her AI stopped (start the game again)" if own else ("Ollama isn't running. Start Ollama from the Start menu, then press Check again. If it isn't installed, run Ivy-Setup.exe again and tick Her mind" if OS.get_name() == "Windows" else "no local AI (run the installer to give her one)")
 		return false
+	reachable = true
 	for m in tags.get("models", []): if m.get("name", "") != "": models.append(m.name)
 	if models.is_empty():
-		error = "her model isn't downloaded (run the installer again)" if own else "Ollama has no models yet"
+		error = "Ollama is running, but her mind isn't downloaded yet. Download it below"
 		return false
 	var want: String = cfg.get("model", "")
 	var brain := own_brain() if own or OS.get_name() == "Windows" else ""
@@ -156,7 +252,7 @@ func probe() -> bool:
 			if m == want or m.split(":")[0] == want:
 				model = m
 		if model == "":
-			error = "model '%s' isn't downloaded" % want
+			error = "her mind (%s) isn't downloaded yet. Download it below" % want
 			return false
 	else:
 		for p in PREFERRED:

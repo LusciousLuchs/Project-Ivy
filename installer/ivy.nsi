@@ -23,7 +23,7 @@ Target amd64-unicode
 !define OLLAMA_DIR "$LOCALAPPDATA\Programs\Ollama"
 !define OLLAMA_URL "https://ollama.com/download/OllamaSetup.exe"
 !define SMALL_MODEL "gemma3:4b"
-!define BIG_MODEL "mistral-nemo"
+!define BIG_MODEL "gemma3:12b"
 
 Var Small
 Var Big
@@ -83,11 +83,25 @@ Section "${NAME} (required)" SecGame
   WriteRegDWORD HKCU "${UNINST_KEY}" "EstimatedSize" 115000
 SectionEnd
 
+; ollama pull $3, up to three tries (a slow or flaky first start shouldn't lose the download); $0 = 0 when done
+Function PullModel
+  StrCpy $4 0
+  pull_try:
+    ExecWait '"${OLLAMA_DIR}\ollama.exe" pull $3' $0
+    StrCmp $0 "0" pull_end
+    IntOp $4 $4 + 1
+    IntCmp $4 3 pull_end
+    DetailPrint "The download stopped. Trying again..."
+    Sleep 8000
+    Goto pull_try
+  pull_end:
+FunctionEnd
+
 SectionGroup /e "Her mind (local AI, made with Ollama)" SecMind
   Section "Small mind (about 3 GB, runs on almost any PC)" SecSmall
     StrCpy $Small "1"
   SectionEnd
-  Section /o "Big mind (about 7 GB, better spoken, wants a good graphics card)" SecBig
+  Section /o "Big mind (about 8 GB, better spoken, wants a good graphics card)" SecBig
     StrCpy $Big "1"
   SectionEnd
 SectionGroupEnd
@@ -115,30 +129,43 @@ Section "-Mind"
   serve_plain:
     ExecShell "" "${OLLAMA_DIR}\ollama.exe" "serve" SW_HIDE
   served:
-  Sleep 4000
-  StrCmp $Small "1" 0 no_small
-    DetailPrint "Downloading her small mind (${SMALL_MODEL}, about 3 GB). A window shows how far it's got..."
-    ExecWait '"${OLLAMA_DIR}\ollama.exe" pull ${SMALL_MODEL}' $0
-    StrCmp $0 "0" 0 mind_failed
-  no_small:
-  StrCmp $Big "1" 0 no_big
-    DetailPrint "Downloading her big mind (${BIG_MODEL}, about 7 GB). A window shows how far it's got..."
-    ExecWait '"${OLLAMA_DIR}\ollama.exe" pull ${BIG_MODEL}' $0
-    StrCmp $0 "0" 0 mind_failed
-  no_big:
-  ; which one she uses
+  ; which one she uses (written first: if the download fails, the game knows what to finish)
   FileOpen $1 "$INSTDIR\brain.txt" w
   StrCmp $Big "1" 0 +3
     FileWrite $1 "${BIG_MODEL}"
     Goto +2
     FileWrite $1 "${SMALL_MODEL}"
   FileClose $1
+  ; Ollama can take a while to start the first time: wait up to two minutes for it to answer
+  DetailPrint "Waiting for Ollama to start..."
+  StrCpy $2 0
+  wait_ollama:
+    nsExec::Exec '"$SYSDIR\curl.exe" -s -o NUL --fail --max-time 3 http://127.0.0.1:11434/api/version'
+    Pop $0
+    StrCmp $0 "0" ollama_up
+    IntOp $2 $2 + 1
+    IntCmp $2 120 ollama_up 0 ollama_up
+    Sleep 1000
+    Goto wait_ollama
+  ollama_up:
+  StrCmp $Small "1" 0 no_small
+    StrCpy $3 "${SMALL_MODEL}"
+    DetailPrint "Downloading her small mind (${SMALL_MODEL}, about 3 GB). A window shows how far it's got..."
+    Call PullModel
+    StrCmp $0 "0" 0 mind_failed
+  no_small:
+  StrCmp $Big "1" 0 no_big
+    StrCpy $3 "${BIG_MODEL}"
+    DetailPrint "Downloading her big mind (${BIG_MODEL}, about 8 GB). A window shows how far it's got..."
+    Call PullModel
+    StrCmp $0 "0" 0 mind_failed
+  no_big:
   DetailPrint "Her mind is ready."
   Goto mind_done
   mind_failed:
     DetailPrint "Her mind couldn't be set up."
     IfSilent mind_done
-    MessageBox MB_OK|MB_ICONINFORMATION "Her mind (the local AI) couldn't be downloaded. Check your internet connection and run this installer again to try again.$\r$\n$\r$\nIvy works without it: she uses her written lines instead."
+    MessageBox MB_OK|MB_ICONINFORMATION "Her mind (the local AI) couldn't be downloaded yet.$\r$\n$\r$\nYou can finish it from inside the game: open Settings, then Ivy's mind, and press Download. Until then she uses her written lines."
   mind_done:
 SectionEnd
 
@@ -151,7 +178,7 @@ SectionEnd
   !insertmacro MUI_DESCRIPTION_TEXT ${SecDesktop} "A shortcut on your desktop."
   !insertmacro MUI_DESCRIPTION_TEXT ${SecMind} "Gives Ivy a real mind that runs on this PC, nothing sent anywhere. Installs Ollama for Windows (about 1 GB) and her model. Without it she uses her written lines."
   !insertmacro MUI_DESCRIPTION_TEXT ${SecSmall} "gemma3:4b, about 3 GB. Runs on almost any PC."
-  !insertmacro MUI_DESCRIPTION_TEXT ${SecBig} "mistral-nemo, about 7 GB. Better spoken; wants a graphics card with 8 GB or more."
+  !insertmacro MUI_DESCRIPTION_TEXT ${SecBig} "gemma3:12b, about 8 GB. Better spoken; wants a graphics card with 10 GB or more."
 !insertmacro MUI_FUNCTION_DESCRIPTION_END
 
 Section "Uninstall"

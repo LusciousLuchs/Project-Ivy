@@ -166,8 +166,36 @@ static func _mind_status(st: VBoxContainer) -> void:
 		Mind.save_cfg()
 		_recheck(st))
 	st.add_child(Look.hbox(12, [cb, Look.button("Check again", func(): _recheck(st))]))
-	if not Mind.on and not Mind.own:
+	_mind_download(st)
+	if not Mind.on and not Mind.own and not Mind.reachable:
 		st.add_child(Look.wrap("To give her a mind: run the installer again (it can download her own AI), or install Ollama yourself and start it.", 13, Look.c.dim))
+
+## Ollama is there: download her mind from here (also how to finish an install whose download failed)
+static func _mind_download(st: VBoxContainer) -> void:
+	if not Mind.pull_changed.is_connected(_on_pull): Mind.pull_changed.connect(_on_pull)
+	if Mind.pulling != "":
+		st.add_child(Look.label("Downloading her mind (%s)" % Mind.pulling, 14, null, true))
+		var bar := ProgressBar.new()
+		bar.show_percentage = false
+		bar.custom_minimum_size.y = 12
+		bar.value = Mind.pull_done * 100.0
+		st.add_child(bar)
+		st.add_child(Look.wrap(Mind.pull_msg + "\nYou can close Settings and keep playing: you'll get a notification when it's done.", 13, Look.c.dim))
+		return
+	if not Mind.reachable or Mind.own: return
+	if Mind.pull_msg != "": st.add_child(Look.wrap("Last download: " + Mind.pull_msg, 13, Look.c.bad))
+	var have := func(m: String) -> bool: return Mind.models.any(func(x): return x == m or x == m + ":latest")
+	var btns := []
+	if not have.call(Mind.SMALL): btns.append(Look.button("Download small mind (about 3 GB)", func(): Mind.pull(Mind.SMALL), "Primary" if Mind.models.is_empty() else ""))
+	if not have.call(Mind.BIG): btns.append(Look.button("Download big mind (about 8 GB)", func(): Mind.pull(Mind.BIG)))
+	if btns.is_empty(): return
+	st.add_child(Look.label("Download her mind" if not Mind.on else "Other minds", 14, null, true))
+	st.add_child(Look.wrap("Small runs on almost any PC. Big speaks better but wants a good graphics card. It downloads through Ollama on this computer; nothing about you is sent.", 13, Look.c.dim))
+	st.add_child(Look.hbox(8, btns))
+
+## the download moved on: redraw the page if it's showing
+static func _on_pull() -> void:
+	if page == "Ivy's mind" and is_instance_valid(main_) and os().find("settings"): render()
 
 static func _recheck(st: VBoxContainer) -> void:
 	Look.clear(st)
