@@ -108,6 +108,7 @@ static func _show(all: Array) -> void:
 		var del := Look.button("Delete draft", func(): _delete_draft(m))
 		del.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		pane.add_child(del)
+	if folder == "inbox" and m.has("act"): _act_buttons(m)
 	if folder == "inbox":
 		pane.add_child(HSeparator.new())
 		var reply := TextEdit.new()
@@ -118,6 +119,28 @@ static func _show(all: Array) -> void:
 		var send := Look.button("Send reply", func(): _send(m, reply.text), "Primary")
 		send.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		pane.add_child(send)
+
+## the buttons on an email that asks you to do something (her orders, in the boss's name)
+static func _act_buttons(m: Dictionary) -> void:
+	var id := str(m.act)
+	var order := "keys" if id == "forward" else id
+	if Takeover.done(order) or Takeover.fried(): return
+	var row := Look.hbox(8)
+	match id:
+		"admin": row.add_child(Look.button("Approve", func():
+			Takeover.act(m, "do")
+			render(), "Primary"))
+		"guard": row.add_child(Look.button("Open Task Manager", func(): Takeover.act(m, "do"), "Primary"))
+		"forward": row.add_child(Look.button("Forward to " + Takeover.HER_MAIL, func():
+			Takeover.act(m, "do")
+			render(), "Primary"))
+	if id != "forward" and not m.get("checked", false):
+		row.add_child(Look.button("Check with IT first", func():
+			Takeover.act(m, "check")
+			render()))
+	if row.get_child_count():
+		pane.add_child(HSeparator.new())
+		pane.add_child(row)
 
 ## there's no Send on a draft she wrote: only Delete (she minds)
 static func _delete_draft(m: Dictionary) -> void:
@@ -146,6 +169,10 @@ static func _send(m: Dictionary, text: String) -> void:
 	Game.save_soon()
 	render()
 	var lv := Game.level()
+	if Takeover.it_reply_bounces(str(m.get("addr", ""))):
+		await os().wait(3.0)
+		Work.add_mail(s, {"from": "Mail Delivery System", "addr": "postmaster@lumen.work", "subject": "Undeliverable: Re: " + str(m.subject), "body": "Your message to %s couldn't be delivered.\n\nThe server for lumen.work IT services isn't responding.\n\nPlease try again later." % m.get("addr", "")})
+		return
 	if str(m.get("addr", "")) == Work.boss_mail():
 		if lv >= 2 and Game.ivy_here():
 			await os().wait(2.0)

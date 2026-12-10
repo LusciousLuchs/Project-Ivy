@@ -391,6 +391,7 @@ static func clock_in() -> void:
 		await Grudge.confront()
 		lv = Game.level()
 		asked = true
+	Takeover.on_clock_in()   # stage 3 on: today's order in the boss's name
 	await os().wait(1.5)
 	if Work.ivy_queue(s):
 		await Voice.say(U.pick(["okay! i'll bring you each ticket. just tell me what to do with it.", "we're doing the queue together now! i'll ask, you tell me."]) if lv < 3 else "i'll bring you every ticket. you only have to talk to me.", "happy" if lv < 3 else "stare", {"force": true})

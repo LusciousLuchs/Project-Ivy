@@ -269,6 +269,7 @@ func end_day() -> int:
 	if not is_awake() and int(s.day) + 1 >= WAKE_ANYWAY and s.chirp.msgs.any(func(m): return m.from == "sam"): wake("ignored")
 	grow(g)
 	Grudge.overnight()
+	Takeover.overnight()
 	s.day = int(s.day) + 1
 	s.dayStarted = false
 	s.today = {}

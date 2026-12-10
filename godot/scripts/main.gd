@@ -1025,6 +1025,16 @@ func _test_run() -> void:
 		if d.begins_with("anger:"):   # anger:<n>[:why] after the confrontation
 			var pa := d.split(":")
 			Grudge.add(float(pa[1]), pa[2] if pa.size() > 2 else "msg")
+		if d.begins_with("act:"):   # act:<do|check> on the newest email with a button
+			var pa2 := d.split(":")   # act:<do|check>[:<which email's act>]
+			var am: Array = Game.s.mail.filter(func(x): return x.has("act") and (pa2.size() < 3 or str(x.act) == pa2[2]))
+			if am.size(): Takeover.act(am[-1], pa2[1])
+		if d == "endguard": print(Takeover.end_guard())
+		if d == "takeover": print("TAKEOVER ", Game.s.get("takeover"), " lv=", Game.level(), " mails=", Game.s.mail.slice(-4).map(func(x): return str(x.from) + ": " + str(x.subject)))
+		if d == "takeoverday": await Takeover.on_clock_in()
+		if d == "fry": Takeover.fry()
+		if d == "openmail": AppMail.open(int(Game.s.mail[-1].id))
+		if d == "confronted": Grudge.g().confronted = int(Game.s.day)
 		if d == "grudge": print("GRUDGE ", Game.s.get("grudge"), " lv=", Game.level(), " presence=", Game.s.presence, " drafts=", Game.s.get("drafts", []).size())
 		if d == "mindstate": print("MIND on=", Mind.on, " model=", Mind.model, " err=", Mind.error)
 		if d.begins_with("wait:"): await wait(float(d.substr(5)))

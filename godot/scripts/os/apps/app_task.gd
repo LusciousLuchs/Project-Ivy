@@ -17,6 +17,7 @@ static func processes() -> Array:
 	add.call("haven-audio", U.rand(0, 1), 48, 233)
 	if not s.chirp.blocked: add.call("chirp-daemon", U.rand(0, 0.6), 64, 377)
 	if s.work.on: add.call("lumen-timeclock", U.rand(0.1, 0.8), 92, 409)
+	if Takeover.guard_running(): add.call("lumen-guard", U.rand(0.2, 1.2), 176, 301)
 	for w in os().wins:
 		if not is_instance_valid(w) or w.ivy or w.app == "ivy" or w.app == "": continue
 		if not w.has_meta("pid"): w.set_meta("pid", 1000 + randi() % 8000)
@@ -52,6 +53,11 @@ static func end_process(p: Dictionary, print_ := Callable()) -> void:
 		return
 	if p.name in ["haven-kernel", "window-manager"]:
 		say.call("end task: %s: this is a system process and can't be ended." % p.name)
+		return
+	if p.name == "lumen-guard":
+		var r := Takeover.end_guard()
+		say.call(r)
+		if not Takeover.done("guard"): os().toast("Task Manager", "Access denied: lumen-guard is protected by Lumen Data IT.", "task")
 		return
 	if p.name == "chirp-daemon":
 		say.call("killed chirp-daemon")
