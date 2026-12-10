@@ -386,15 +386,21 @@ static func clock_in() -> void:
 	Game.save_soon()
 	var lv := Game.level()
 	if Work.ivy_queue(s): wk.shift.ivyReady = false
+	var asked := false
+	if Grudge.due():   # day 6 or so: before anything else, her question
+		await Grudge.confront()
+		lv = Game.level()
+		asked = true
 	await os().wait(1.5)
 	if Work.ivy_queue(s):
 		await Voice.say(U.pick(["okay! i'll bring you each ticket. just tell me what to do with it.", "we're doing the queue together now! i'll ask, you tell me."]) if lv < 3 else "i'll bring you every ticket. you only have to talk to me.", "happy" if lv < 3 else "stare", {"force": true})
 		if wk.shift is Dictionary: wk.shift.ivyReady = true
 		_next_up()
 		return
+	if asked: return
 	if lv < 2:
-		if int(s.day) == 1: Voice.say("good luck! i'll be here if you need help. just ask.", "happy")
-	else: Voice.say(U.pick(["oh. you're working. okay. i'll be quiet. (i won't.)", "clocking in? without saying hi to me first?", "go on then. i'll be here. counting.", "work, work, work."] if lv < 3 else ["they don't love you like i do.", "every task is a little goodbye.", "i'll help. you won't like how."]), "pout" if lv < 3 else "stare")
+		if int(s.day) == 1: Voice.say("Good luck today. I'll be here if you need help.", "happy")
+	else: Voice.say(U.pick(["oh. you're working. okay. i'll be quiet. (i won't.)", "clocking in? without saying hi to me first?", "go on then. i'll be here. counting.", "good. work. i like it when you're here."] if lv < 3 else ["do your tickets. all of them. i want you here tomorrow.", "{boss} is watching your numbers. so am i.", "every shift you finish is another day with me."]).replace("{boss}", Work.boss_name().split(" ")[0]), "pout" if lv < 3 else "stare")
 
 static func answer(given) -> void:
 	if _busy or not w().on: return
@@ -560,33 +566,19 @@ static func ivy_meddles() -> void:
 	var shift: Dictionary = sh()
 	var c := Mind.ctx()
 	if lv <= 1: return   # early on she doesn't speak up unasked
-	if lv == 2 or U.chance(0.35):
+	if (lv == 2 and (Grudge.draft().is_empty() or U.chance(0.6))) or U.chance(0.35):
 		Voice.say(U.line(Work.IVY_AT_WORK[clampi(lv - 1, 0, 3)], c), "jealous" if lv < 3 else "stare")
 		return
-	if lv == 3 or U.chance(0.5):
-		# she slips her own task into the queue
+	if lv >= 3 and U.chance(0.4):
+		# she slips her own task into the queue (it costs nothing: she'd never cost you the job)
 		var at := int(shift.i) + 1
 		if at <= shift.tasks.size() and not shift.tasks.slice(at).any(func(x): return x.get("ivy")):
 			shift.tasks.insert(at, Work.ivy_task(lv, s))
 			Game.save_soon()
 			if is_instance_valid(view) and not _busy: render()
-			Voice.say(U.pick(["i added something to your queue.", "there's one more task now. it's me.", "you have a new ticket. guess who."]), "playful" if lv < 3 else "yandere")
-		return
-	if lv >= 4 and int(shift.i) > 0 and U.chance(0.5):
-		# she changes an answer you already gave
-		var t: Dictionary = shift.tasks[int(shift.i) - 1]
-		if t.get("right") and not t.get("ivy"):
-			t.right = false
-			shift.right = int(shift.right) - 1
-			shift.wrong = int(shift.wrong) + 1
-			shift.earned = int(shift.earned) - Work.pay_right()
-			Game.pay(-Work.pay_right(), "%s: correction, task %d (answer changed)" % [Work.company(), int(shift.i)])
-			os().toast("Lumen Work", "Your answer to task %d was changed." % int(shift.i), "work")
-			Voice.say(U.pick(["oops. i fixed your last answer. now it's wrong. now you'll have to stay with me.", "you got that one right. i couldn't let you.", "i'm helping."]), "yandere")
-			if is_instance_valid(view) and not _busy: render()
-			Game.save_soon()
+			Voice.say(U.pick(["i added something to your queue.", "there's one more task now. it's me.", "you have a new ticket. guess who."]), "yandere")
 			return
-	Haunting.ivy_mails_boss()
+	Grudge.remind()
 
 # ---------------------------------------------------------------- wallet and record
 static func _wallet() -> void:

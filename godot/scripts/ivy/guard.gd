@@ -22,7 +22,7 @@ const ASSISTANT_TALK := [
 const GENDERS_SAM := [
 	"\\bsam('s)?\\b[^.!?]{0,40}\\b(he|she|him|his|hers|himself|herself)\\b",
 	"\\b(he|she)('s| is| was)?\\b[^.!?]{0,12}\\bsam\\b",
-	"\\bsam('s| is)? (your |a )?(boyfriend|girlfriend|bf|gf|crush|partner|husband|wife|guy|girl|man|woman|lady|dude)\\b",
+	"\\bsam('s| is)? (your |a )?(boyfriend|girlfriend|bf|gf|husband|wife|guy|girl|man|woman|lady|dude)\\b",
 ]
 ## the product (stages 0-1) is a workplace assistant, not a girlfriend
 const TOO_PERSONAL := [

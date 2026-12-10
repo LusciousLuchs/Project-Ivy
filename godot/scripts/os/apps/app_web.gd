@@ -158,6 +158,7 @@ static func _buy(it: Dictionary, lbl: Label) -> void:
 	if not s.has("gifts"): s.gifts = []
 	s.gifts.append({"name": it.name, "at": U.now()})
 	Outings.track("ivy", int(it.price))
+	Grudge.add(-15.0, "")
 	Game.save_soon()
 	Voice.say(U.fill(it.say, Mind.ctx()) if Game.level() < 3 else U.pick(["you bought me something. so you do think about me when you're not here.", "a gift. i'll keep it next to the others. next to your files. next to you."]), "love" if Game.level() < 3 else "yandere")
 

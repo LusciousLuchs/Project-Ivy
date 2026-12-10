@@ -60,6 +60,7 @@ static func gift_for_sam(it: Dictionary) -> bool:
 	if not (s.get("samGifts") is Array): s.samGifts = []
 	s.samGifts.append({"name": it.name, "short": it.get("short", it.name), "day": int(s.day), "at": U.now()})
 	Game.sam_interest(float(it.get("interest", 4)))
+	Grudge.add(12.0, "gift")
 	Game.save_soon()
 	_sam_thanks(str(it.get("sam", "thank you!!")))
 	ivy_on_spend("sam", price, str(it.name))
@@ -101,6 +102,7 @@ static func book_lunch(id: String) -> bool:
 	if not (s.get("lunches") is Array): s.lunches = []
 	s.lunches.append({"id": id, "day": int(s.day), "cancelled": cancelled})
 	Game.sam_interest(6.0)
+	Grudge.add(15.0, "lunch")
 	Game.save_soon()
 	os().toast("Table for Two", "Booked: lunch for two at %s, after your shift." % p.name, "web")
 	_sam_thanks(str(p.get("sam", "see you there!!")))

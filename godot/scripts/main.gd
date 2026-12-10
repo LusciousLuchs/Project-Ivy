@@ -1022,6 +1022,10 @@ func _test_run() -> void:
 			if id.begins_with("lunch:"): Outings.book_lunch(id.substr(6))
 			else: Outings.gift_for_sam(AppWeb.d().items[id])
 			print("MONEY ", U.money(Game.s.money), " spent=", Game.s.get("spent"))
+		if d.begins_with("anger:"):   # anger:<n>[:why] after the confrontation
+			var pa := d.split(":")
+			Grudge.add(float(pa[1]), pa[2] if pa.size() > 2 else "msg")
+		if d == "grudge": print("GRUDGE ", Game.s.get("grudge"), " lv=", Game.level(), " presence=", Game.s.presence, " drafts=", Game.s.get("drafts", []).size())
 		if d == "mindstate": print("MIND on=", Mind.on, " model=", Mind.model, " err=", Mind.error)
 		if d.begins_with("wait:"): await wait(float(d.substr(5)))
 		if d.begins_with("chatsay:"):
@@ -1041,6 +1045,7 @@ func _test_run() -> void:
 		match d:
 			"clockin": AppWork.clock_in()
 			"meddle": AppWork.ivy_meddles()
+			"workrec": print("WORKREC ", Game.s.work.history[-1] if Game.s.work.history.size() else "none", " money=", U.money(Game.s.money))
 			"ivyterm": AppTerm.ivy_terminal()
 			"chirptick": AppChirp.tick()
 			"scan": AppTask.scan_for()

@@ -246,7 +246,9 @@
     "why do you need sam? you have me.",
     "sam messages you a lot.",
     "i read the chat. i'm not sorry.",
-    "sam is just a username. i'm a whole person. sort of."
+    "sam is just a username. i'm a whole person. sort of.",
+    "you love them. i know. i read it.",
+    "what does sam have that i don't? besides a body."
   ],
   "KILLED": [
     "...ow.",
@@ -651,34 +653,38 @@
   ],
   "SAM": [
     [
-      "hey!! long time. how are you doing?",
-      "lol did you see the thing i sent you last week",
-      "we should get food sometime"
+      "morning!! how's the new job treating you?",
+      "miss you. lunch this week? my treat. (your treat.)",
+      "you're cute when you're stressed about work, you know that",
+      "eat something real today ok ♡"
     ],
     [
-      "you've been really quiet lately",
-      "are you okay? you kind of disappeared",
-      "who is ivy? you mentioned her once"
+      "you've been really quiet today. busy shift?",
+      "are you okay? you kind of disappeared on me",
+      "who's ivy? you said the name earlier and then changed the subject",
+      "i miss you. like actually"
     ],
     [
       "seriously, text me back",
-      "i'm a bit worried about you",
-      "you're always on that computer"
+      "i'm a bit worried about you. you're always on that computer",
+      "did i do something wrong? you can tell me",
+      "i love you. please call me"
     ],
     [
       "hello??",
-      "did i do something wrong?",
-      "ok i'll stop bothering you"
+      "i came by. you didn't answer the door",
+      "ok. i'll stop. i'm here when you want me"
     ]
   ],
   "SAM_REPLIES": [
-    "haha yeah",
+    "haha love you",
     "honestly same",
     "ok good, i was worried",
-    "lmk when you're free",
-    "miss hanging out",
+    "lmk when you're free ♡",
+    "miss you",
     "that's wild",
-    "ok cool cool"
+    "ok cool cool",
+    "proud of you"
   ],
   "SCANNED": [
     "you scanned me? it didn't find anything, did it.",

@@ -40,7 +40,7 @@ static func open(arg = null) -> Win:
 
 static func items() -> Array:
 	var s := Game.s
-	var a: Array = (s.mail if folder == "inbox" else s.get("sent", [])).duplicate()
+	var a: Array = (s.mail if folder == "inbox" else s.get(folder, [])).duplicate()
 	a.reverse()
 	return a
 
@@ -49,7 +49,9 @@ static func render() -> void:
 	var s := Game.s
 	Look.clear(list)
 	var tabs := Look.hbox(4)
-	for f in [["inbox", "Inbox"], ["sent", "Sent"]]:
+	var folders := [["inbox", "Inbox"], ["sent", "Sent"]]
+	if s.get("drafts", []).size() or folder == "drafts": folders.append(["drafts", "Drafts (%d)" % s.get("drafts", []).size()])
+	for f in folders:
 		tabs.add_child(Look.button(f[1], func():
 			folder = f[0]
 			cur = -1
@@ -95,11 +97,17 @@ static func _show(all: Array) -> void:
 		_reacts(m)
 	pane.add_child(Look.label(str(m.subject), 22, null, true))
 	if folder == "inbox": pane.add_child(Look.label("From: %s <%s>" % [m.from, m.get("addr", "")], 13, Look.c.dim))
+	elif folder == "drafts": pane.add_child(Look.label("To: %s   ·   Draft, not sent%s" % [m.get("to", ""), "   ·   written by ivy.exe" if m.get("by") == "ivy" else ""], 13, Look.c.accent if m.get("by") == "ivy" else Look.c.dim))
 	else: pane.add_child(Look.label("To: %s%s" % [m.get("to", ""), "   ·   sent by ivy.exe" if m.get("by") == "ivy" else ""], 13, Look.c.accent if m.get("by") == "ivy" else Look.c.dim))
 	pane.add_child(Look.label("%s %s" % [U.date_text(int(m.at)), U.clock(int(m.at))], 12, Look.c.dim))
 	pane.add_child(HSeparator.new())
 	var body := Look.wrap(str(m.body), 15)
 	pane.add_child(body)
+	if folder == "drafts":
+		pane.add_child(HSeparator.new())
+		var del := Look.button("Delete draft", func(): _delete_draft(m))
+		del.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		pane.add_child(del)
 	if folder == "inbox":
 		pane.add_child(HSeparator.new())
 		var reply := TextEdit.new()
@@ -110,6 +118,16 @@ static func _show(all: Array) -> void:
 		var send := Look.button("Send reply", func(): _send(m, reply.text), "Primary")
 		send.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		pane.add_child(send)
+
+## there's no Send on a draft she wrote: only Delete (she minds)
+static func _delete_draft(m: Dictionary) -> void:
+	Game.s.drafts.erase(m)
+	cur = -1
+	Sfx.pop()
+	os().toast("Mail", "Draft deleted.", "mail", Callable(), true)
+	Game.save_soon()
+	render()
+	if m.get("by") == "ivy": Grudge.draft_deleted()
 
 static func _reacts(m: Dictionary) -> void:
 	var lv := Game.level()

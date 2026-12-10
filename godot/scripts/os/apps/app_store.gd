@@ -152,6 +152,7 @@ static func remove(id: String) -> void:
 	render()
 	await _progress("Removing %s" % a.name, ["Removing %s..." % a.name, "Cleaning up..."])
 	_busy = false
+	if id == "ivy": Grudge.add(20.0, "quit")
 	if id == "ivy" and lv >= 3:
 		Sfx.wrong()
 		await os().dialog("Software Center", "Ivy Companion couldn't be removed.\nSome of its files are in use.", ["OK"], {"icon": "store"})

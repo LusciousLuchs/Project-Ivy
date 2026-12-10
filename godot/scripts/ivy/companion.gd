@@ -36,6 +36,7 @@ static func greet(away: int) -> void:
 	_nudged = 0
 	if not Game.installed("ivy"): return
 	if st.ivy.quit and lv < 2: return
+	if Grudge.due(): return   # the day she asks about Sam: not a word until you clock in
 	if not st.ivy.quit and os().find("ivy") == null and morning and (setting("morning") or lv >= 2): os().open_app("ivy")
 	await os().wait(0.6)
 	# what the real clock says, set against the pretend one
@@ -233,6 +234,7 @@ static func quit() -> void:
 	st.ivy.quit = true
 	st.ivy.quitAt = U.now()
 	Game.note("quit")
+	Grudge.add(8.0, "quit")
 	Game.attach(-1.0)
 	Game.bump("love", -4)
 	for w in os().wins.duplicate():

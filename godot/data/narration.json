@@ -1,12 +1,12 @@
 {
   "_help": "The short narration shown before each workday. 'days' are written for particular workdays; other days pick from 'pool' by Ivy's stage (0-4). After it, what happened since yesterday: a lunch with Sam ('story' on the place in web.json's 'lunch', else 'lunch'), a lunch she cancelled ('lunchCancelled'), a gift that arrived ('gift'), a shift you skipped ('missed'). {name}, {day}, {company}, {boss}, {place} and {gift} are filled in.",
   "days": {
-    "1": "Your first day at {company}. The laptop they sent is on the kitchen table, next to a mug of coffee going cold. The job is remote: a queue of tickets, a team you'll only ever see as names in a chat.",
+    "1": "Your first day at {company}. The laptop they sent is on the kitchen table, next to a mug of coffee going cold. Sam's good-luck text is still on your lock screen. The job is remote: a queue of tickets, a team you'll only ever see as names in a chat.",
     "2": "The flat is quiet. You find the new routine already: coffee, the chair, the Haven computer humming awake.",
     "3": "It rained in the night. You sit down at the desk with wet hair and the window open a crack.",
     "4": "Your phone has a missed call from your mum and three memes from Sam. You'll get to them.",
     "5": "Halfway through the week. The coffee's better today: you found the good beans at the back of the cupboard.",
-    "6": "Saturday on the calendar, Tuesday in your bones. The queue doesn't care what day it is.",
+    "6": "Saturday on the calendar, Tuesday in your bones. Sam texted good morning with far too many hearts. The queue doesn't care what day it is.",
     "7": "A week at {company}. Your performance review is waiting somewhere in {boss}'s inbox."
   },
   "pool": {

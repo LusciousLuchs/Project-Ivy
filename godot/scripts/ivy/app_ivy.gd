@@ -252,7 +252,10 @@ static func submit(raw: String) -> void:
 	if int(s.today.get("talked", 0)) <= 12: Game.attach(0.6)
 	if RegEx.create_from_string("(?i)\\bsam\\b").search(text):
 		Game.sam_interest(3.0)
+		if RegEx.create_from_string("(?i)\\b(love|miss|adore|marry|choose)\\b").search(text): Grudge.add(10.0, "love")
+		else: Grudge.add(2.0, "")
 		if Game.level() >= 2: Game.grow(0.5)
+	elif RegEx.create_from_string("(?i)\\b(i love you|love you|ily|sorry|i'?m yours|only you|you'?re mine)\\b").search(text): Grudge.add(-6.0, "")
 	Game.save_soon()
 	if possessed:
 		Voice.say(U.pick(Lines.d.POSSESSED), "yandere")
@@ -412,6 +415,7 @@ static func hold_hand() -> void:
 	Game.bump("love", 9 if fresh else 2)
 	Game.bump("attention", 4)
 	Game.attach(1.0 if fresh else 0.2)
+	if fresh: Grudge.add(-4.0, "")
 	Game.save_soon()
 	var r: Dictionary = Lines.d.REACT.hand
 	Voice.say(U.pick(r.dark if dark() else r.normal if fresh else r.tired), "yandere" if dark() else "love")
@@ -420,7 +424,9 @@ static func headpat() -> void:
 	var fresh := cooldown("pat", 2 * U.MIN)
 	Game.bump("love", 5 if fresh else 1)
 	Game.bump("attention", 3)
-	if fresh: Game.attach(0.4)
+	if fresh:
+		Game.attach(0.4)
+		Grudge.add(-2.0, "")
 	Game.save_soon()
 	if Game.level() < 2:
 		Voice.say(U.pick(Lines.n.PAT), U.pick(["happy", "playful", "shy"]))
@@ -449,6 +455,7 @@ static func spend_time() -> void:
 		stage.queue_redraw()
 	Game.spending = false
 	Game.attach(2.0)
+	Grudge.add(-8.0, "")
 	Game.s.flags.spent = int(Game.s.flags.get("spent", 0)) + 1
 	Game.save_soon()
 	Voice.say(U.fill(U.pick(r.end), {"mins": "few"}), "love" if lv >= 2 else "happy")

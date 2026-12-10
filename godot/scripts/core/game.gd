@@ -107,7 +107,7 @@ func new_state(name: String, legacy = null) -> Dictionary:
 		"chirp": {"stage": 0, "next": t + 4 * U.MIN, "unread": 0, "blocked": false, "msgs": [
 			{"from": "sam", "text": "hey!! you got the new computer set up?", "at": t - U.DAY},
 			{"from": "you", "text": "yeah! the job sent it. apparently i have to install some companion app lol", "at": t - U.DAY + 3 * U.MIN},
-			{"from": "sam", "text": "lmao of course you do. good luck tomorrow!!", "at": t - U.DAY + 5 * U.MIN}],
+			{"from": "sam", "text": "lmao of course you do. good luck tomorrow!! proud of you ♡", "at": t - U.DAY + 5 * U.MIN}],
 			"team": [], "boss": [], "seenTeam": 0, "seenBoss": 0},
 		"flags": {}, "wallpaper": "meadow", "os": "Haven OS", "howLeft": "", "cool": {}, "present": 0, "sound": true,
 		"apps": {"work": true, "mail": true, "web": true, "files": true, "notes": true, "chirp": true, "term": true, "task": true, "settings": true, "bin": true, "store": true, "writer": true},
@@ -118,7 +118,8 @@ func new_state(name: String, legacy = null) -> Dictionary:
 		"money": 4000,
 		"ledger": [{"at": t, "what": "Lumen Data: welcome bonus", "cents": 4000}],
 		"work": {"day": 0, "on": false, "shift": null, "lastDate": "", "doneDay": 0, "rating": 100.0, "history": [], "seen": {}, "missed": 0},
-		"mail": [], "mailSeq": 0, "sent": [],
+		"mail": [], "mailSeq": 0, "sent": [], "drafts": [],
+		"grudge": {"confronted": 0, "anger": 0.0, "tier": 0, "escalated": false, "defied": 0, "answer": -1},
 		"web": {"visited": {}, "history": []},
 	}
 	if legacy is Dictionary:
@@ -135,7 +136,7 @@ func migrate(o: Dictionary) -> Dictionary:
 	if not o.has("awake") and float(o.get("presence", 0.0)) >= STAGE_PRESENCE[1]: o.awake = max(1, int(o.get("day", 1)))   # saves from before the Sam trigger keep going
 	for k in d:
 		if not o.has(k) or (o[k] == null and d[k] != null): o[k] = d[k]
-	for k in ["memory", "chirp", "work", "web", "ivy", "story", "apps"]:
+	for k in ["memory", "chirp", "work", "web", "ivy", "story", "apps", "grudge"]:
 		var m: Dictionary = d[k].duplicate(true)
 		if o[k] is Dictionary: m.merge(o[k], true)
 		o[k] = m
@@ -182,8 +183,13 @@ func mood_label(st: Dictionary = s) -> String:
 func level(st: Dictionary = s) -> int:
 	if st.is_empty() or not st.has("presence"): return 0
 	var lv := 0
+	var gr = st.get("grudge")
+	var confronted: bool = gr is Dictionary and int(gr.get("confronted", 0)) > 0
+	var escalated: bool = gr is Dictionary and bool(gr.get("escalated", false))
 	for i in range(1, 5):
-		if float(st.presence) >= STAGE_PRESENCE[i] and int(st.day) >= STAGE_DAY[i]: lv = i
+		# her question on day 6 opens stage 2; defying her threats opens stage 3 early
+		var day_ok: bool = int(st.day) >= STAGE_DAY[i] or (i == 2 and confronted) or (i <= 3 and escalated)
+		if float(st.presence) >= STAGE_PRESENCE[i] and day_ok: lv = i
 	var dbg := OS.get_environment("IVY_STAGE")
 	if dbg != "": lv = int(dbg)
 	return clamp(lv, 0, 4)
@@ -262,6 +268,7 @@ func end_day() -> int:
 	if not s.ivy.has("installedDay"): g = min(g, max(0.0, STAGE_PRESENCE[1] - 1 - float(s.presence)))  # never installed: nothing to haunt yet
 	if not is_awake() and int(s.day) + 1 >= WAKE_ANYWAY and s.chirp.msgs.any(func(m): return m.from == "sam"): wake("ignored")
 	grow(g)
+	Grudge.overnight()
 	s.day = int(s.day) + 1
 	s.dayStarted = false
 	s.today = {}

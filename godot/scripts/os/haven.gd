@@ -790,6 +790,8 @@ func dialog(title: String, text: String, buttons := ["OK"], opt := {}):
 	box.modulate.a = 0.0
 	create_tween().tween_property(box, "modulate:a", 1.0, 0.12)
 	Game.busy += 1 if opt.get("busy", false) else 0
+	if OS.get_environment("IVY_PICK") != "":   # tests: press a button by number
+		get_tree().create_timer(1.5).timeout.connect(func(): if result[0] == null: result[0] = clampi(int(OS.get_environment("IVY_PICK")), 0, buttons.size() - 1))
 	while result[0] == null and is_instance_valid(back): await get_tree().process_frame
 	if opt.get("busy", false): Game.busy -= 1
 	var value := input.text if input and is_instance_valid(input) else ""

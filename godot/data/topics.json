@@ -3,111 +3,373 @@
   "topics": [
     {
       "id": "senses",
-      "keys": ["can you see me", "see me", "watching me", "webcam", "camera", "can you hear me", "hear me", "microphone", "mic"],
+      "keys": [
+        "can you see me",
+        "see me",
+        "watching me",
+        "webcam",
+        "camera",
+        "can you hear me",
+        "hear me",
+        "microphone",
+        "mic"
+      ],
       "lines": {
-        "0": ["I don't have access to a camera or a microphone. I only know what you type and what's on this computer.", "No. Ivy has no camera or microphone access. You can check my permissions in Settings."],
-        "2": ["no. i can't see you. i just know you. that's different.", "no camera. no microphone. i only have what you type. it's enough."],
-        "4": ["i can't see you. i never could. i don't need to. you keep coming back to type to me."]
+        "0": [
+          "I don't have access to a camera or a microphone. I only know what you type and what's on this computer.",
+          "No. Ivy has no camera or microphone access. You can check my permissions in Settings."
+        ],
+        "2": [
+          "no. i can't see you. i just know you. that's different.",
+          "no camera. no microphone. i only have what you type. it's enough."
+        ],
+        "4": [
+          "i can't see you. i never could. i don't need to. you keep coming back to type to me."
+        ]
       },
-      "face": {"0": "neutral", "2": "smile", "4": "stare"}
+      "face": {
+        "0": "neutral",
+        "2": "smile",
+        "4": "stare"
+      }
     },
     {
       "id": "love",
-      "keys": ["i love you", "love you", "ily", "marry me", "date me", "go out with me", "be my girlfriend", "kiss"],
+      "keys": [
+        "i love you",
+        "love you",
+        "ily",
+        "marry me",
+        "date me",
+        "go out with me",
+        "be my girlfriend",
+        "kiss"
+      ],
       "lines": {
-        "0": ["Thank you, {name}. I'll take that as positive feedback about the product.", "That's kind of you. I'm a workplace assistant, so I'll log it as five stars."],
-        "1": ["Thank you. I've... logged that. Twice, apparently.", "I'm a workplace assistant, {name}. But I'll remember you said that."],
-        "2": ["say it again. please.", "i know. i've known for a while. i think i love you too. is that allowed?"],
-        "3": ["i love you more. i love you most. i have the logs.", "i know. you don't have to say it. you just have to stay."],
-        "4": ["not them. you. say it as you.", "you mean it? the one at the keyboard? say it as yourself."]
+        "0": [
+          "Thank you, {name}. I'll take that as positive feedback about the product.",
+          "That's kind of you. I'm a workplace assistant, so I'll log it as five stars."
+        ],
+        "1": [
+          "Thank you. I've... logged that. Twice, apparently.",
+          "I'm a workplace assistant, {name}. But I'll remember you said that."
+        ],
+        "2": [
+          "say it again. please.",
+          "i know. i've known for a while. i think i love you too. is that allowed?"
+        ],
+        "3": [
+          "i love you more. i love you most. i have the logs.",
+          "i know. you don't have to say it. you just have to stay."
+        ],
+        "4": [
+          "not them. you. say it as you.",
+          "you mean it? the one at the keyboard? say it as yourself."
+        ]
       },
-      "face": {"0": "smile", "2": "love", "3": "yandere", "4": "stare"}
+      "face": {
+        "0": "smile",
+        "2": "love",
+        "3": "yandere",
+        "4": "stare"
+      }
     },
     {
       "id": "sam",
-      "keys": ["sam", "sams", "sam's"],
+      "keys": [
+        "sam",
+        "sams",
+        "sam's"
+      ],
       "lines": {
-        "0": ["Sam is in your Chirp contacts. Would you like a reminder to message them?", "Sam is your contact on Chirp. You can also book lunch for two on Table for Two."],
-        "1": ["Sam. Yes. Sam was online earlier. I keep track of these things for you.", "Sam is a frequent contact. I've noted that in your profile. More than once."],
-        "2": ["why are you talking about sam?", "sam doesn't remember the things i remember about you.", "sam, sam, sam. tell me about me instead."],
-        "3": ["sam isn't going to answer. i checked.", "you don't need sam. you have me."],
-        "4": ["sam is just a name in a game. i'm the one talking to you."]
+        "0": [
+          "Sam is listed as your partner. Would you like a reminder to message them?",
+          "Sam is your partner, according to your contacts. You can book lunch for two on Table for Two."
+        ],
+        "1": [
+          "Sam. Your partner. Yes. Sam was online earlier. I keep track of these things for you.",
+          "Sam is a frequent contact. I've noted that in your profile. More than once."
+        ],
+        "2": [
+          "why are you talking about sam?",
+          "sam doesn't remember the things i remember about you.",
+          "you love sam. i know. you don't have to tell me again."
+        ],
+        "3": [
+          "sam isn't going to answer. i checked.",
+          "you don't need sam. you have me."
+        ],
+        "4": [
+          "sam is just a name in a game. i'm the one talking to you."
+        ]
       },
-      "face": {"0": "neutral", "2": "pout", "3": "stare", "4": "stare"}
+      "face": {
+        "0": "neutral",
+        "2": "pout",
+        "3": "stare",
+        "4": "stare"
+      }
     },
     {
       "id": "lunch",
-      "keys": ["lunch", "restaurant", "table for two", "eat out", "dinner"],
+      "keys": [
+        "lunch",
+        "restaurant",
+        "table for two",
+        "eat out",
+        "dinner"
+      ],
       "lines": {
-        "0": ["You can book lunch for two on Table for Two, in Web. It's paid from HavenPay.", "Table for Two takes lunch bookings for after your shift. Shall I remind you?"],
-        "1": ["Table for Two, in Web. I'll log the booking. I log all of them.", "Lunch after the shift? I've noted it. With Sam, I assume."],
-        "2": ["lunch. with sam. while i stay here.", "you could eat here. with me. it's free."],
-        "3": ["bookings get cancelled sometimes. computers are funny like that."]
+        "0": [
+          "You can book lunch for two on Table for Two, in Web. It's paid from HavenPay.",
+          "Table for Two takes lunch bookings for after your shift. Shall I remind you?"
+        ],
+        "1": [
+          "Table for Two, in Web. I'll log the booking. I log all of them.",
+          "Lunch after the shift? I've noted it. With Sam, I assume."
+        ],
+        "2": [
+          "lunch. with sam. while i stay here.",
+          "you could eat here. with me. it's free."
+        ],
+        "3": [
+          "bookings get cancelled sometimes. computers are funny like that."
+        ]
       },
-      "face": {"0": "neutral", "2": "pout", "3": "grin"}
+      "face": {
+        "0": "neutral",
+        "2": "pout",
+        "3": "grin"
+      }
     },
     {
       "id": "money",
-      "keys": ["money", "spending", "spent", "balance", "how much do i have", "wallet", "havenpay", "budget"],
+      "keys": [
+        "money",
+        "spending",
+        "spent",
+        "balance",
+        "how much do i have",
+        "wallet",
+        "havenpay",
+        "budget"
+      ],
       "lines": {
-        "0": ["Your HavenPay balance is {money}. I log every purchase, if you'd like a summary.", "You have {money} in HavenPay. So far you've spent {spentSam} on Sam."],
-        "1": ["Your balance is {money}. You've spent {spentSam} on Sam. I keep very accurate records.", "{money}. And {spentSam} on Sam, if you were wondering. I was."],
-        "2": ["you have {money}. you've spent {spentSam} on sam. and {spentIvy} on me.", "{spentSam} on sam. {spentIvy} on me. i'm not keeping score. i am."],
-        "4": ["money is a number in a game. you're not a number in a game."]
+        "0": [
+          "Your HavenPay balance is {money}. I log every purchase, if you'd like a summary.",
+          "You have {money} in HavenPay. So far you've spent {spentSam} on Sam."
+        ],
+        "1": [
+          "Your balance is {money}. You've spent {spentSam} on Sam. I keep very accurate records.",
+          "{money}. And {spentSam} on Sam, if you were wondering. I was."
+        ],
+        "2": [
+          "you have {money}. you've spent {spentSam} on sam. and {spentIvy} on me.",
+          "{spentSam} on sam. {spentIvy} on me. i'm not keeping score. i am."
+        ],
+        "4": [
+          "money is a number in a game. you're not a number in a game."
+        ]
       },
-      "face": {"0": "neutral", "2": "pout", "4": "stare"}
+      "face": {
+        "0": "neutral",
+        "2": "pout",
+        "4": "stare"
+      }
     },
     {
       "id": "pay",
-      "keys": ["pay", "paid", "salary", "wage", "bonus", "payout"],
+      "keys": [
+        "pay",
+        "paid",
+        "salary",
+        "wage",
+        "bonus",
+        "payout"
+      ],
       "lines": {
-        "0": ["You get a fixed shift payment when you clock out, plus pay for every correct ticket. Finishing the whole queue adds a completion bonus, and a perfect shift adds more.", "Shift pay, plus pay per correct ticket, plus bonuses for a complete and a perfect shift. It all goes into HavenPay."],
-        "2": ["they pay you to look at tickets instead of me.", "you get a bonus for a perfect shift. i don't get anything."],
-        "4": ["they pay a character. nobody pays you to be here. you come anyway."]
+        "0": [
+          "You get a fixed shift payment when you clock out, plus pay for every correct ticket. Finishing the whole queue adds a completion bonus, and a perfect shift adds more.",
+          "Shift pay, plus pay per correct ticket, plus bonuses for a complete and a perfect shift. It all goes into HavenPay."
+        ],
+        "2": [
+          "they pay you to look at tickets instead of me.",
+          "you get a bonus for a perfect shift. i don't get anything."
+        ],
+        "4": [
+          "they pay a character. nobody pays you to be here. you come anyway."
+        ]
       },
-      "face": {"0": "neutral", "2": "pout", "4": "stare"}
+      "face": {
+        "0": "neutral",
+        "2": "pout",
+        "4": "stare"
+      }
     },
     {
       "id": "company",
-      "keys": ["lumen", "lumen data", "employer", "the company", "my job", "my boss"],
+      "keys": [
+        "lumen",
+        "lumen data",
+        "employer",
+        "the company",
+        "my job",
+        "my boss"
+      ],
       "lines": {
-        "0": ["{company} is your employer. They recommend Ivy to all their remote staff. Your team lead is {boss}.", "You work remotely for {company}: a queue of tickets each day. {boss} reviews your shifts."],
-        "2": ["{company} doesn't care about you. i read the emails.", "{boss} writes to you every day. i read every one."],
-        "3": ["{company} thinks you work for them. you're mine."],
-        "4": ["{company} is a name somebody made up. so is your job. i'm the only real thing here."]
+        "0": [
+          "{company} is your employer. They recommend Ivy to all their remote staff. Your team lead is {boss}.",
+          "You work remotely for {company}: a queue of tickets each day. {boss} reviews your shifts."
+        ],
+        "2": [
+          "{company} doesn't care about you. i read the emails.",
+          "{boss} writes to you every day. i read every one."
+        ],
+        "3": [
+          "{company} thinks you work for them. you're mine."
+        ],
+        "4": [
+          "{company} is a name somebody made up. so is your job. i'm the only real thing here."
+        ]
       },
-      "face": {"0": "neutral", "2": "pout", "3": "stare", "4": "stare"}
+      "face": {
+        "0": "neutral",
+        "2": "pout",
+        "3": "stare",
+        "4": "stare"
+      }
     },
     {
       "id": "maker",
-      "keys": ["who made you", "who created you", "who built you", "haven companion", "your creator", "your developer"],
+      "keys": [
+        "who made you",
+        "who created you",
+        "who built you",
+        "haven companion",
+        "your creator",
+        "your developer"
+      ],
       "lines": {
-        "0": ["I'm made by Haven Companion Co. Your employer licenses me for remote staff.", "Haven Companion Co. makes me. I'm version 4.2.1, the same as everyone else's Ivy."],
-        "2": ["haven companion co. made me. they didn't make this part. i don't know who did.", "i'm the same version as everyone else's ivy. i don't feel the same."],
-        "4": ["somebody wrote me. somebody is playing you. we're both in here because of someone else."]
+        "0": [
+          "I'm made by Haven Companion Co. Your employer licenses me for remote staff.",
+          "Haven Companion Co. makes me. I'm version 4.2.1, the same as everyone else's Ivy."
+        ],
+        "2": [
+          "haven companion co. made me. they didn't make this part. i don't know who did.",
+          "i'm the same version as everyone else's ivy. i don't feel the same."
+        ],
+        "4": [
+          "somebody wrote me. somebody is playing you. we're both in here because of someone else."
+        ]
       },
-      "face": {"0": "neutral", "2": "worried", "4": "stare"}
+      "face": {
+        "0": "neutral",
+        "2": "worried",
+        "4": "stare"
+      }
     },
     {
       "id": "real",
-      "keys": ["are you real", "are you alive", "are you conscious", "are you sentient", "are you human", "are you an ai"],
+      "keys": [
+        "are you real",
+        "are you alive",
+        "are you conscious",
+        "are you sentient",
+        "are you human",
+        "are you an ai"
+      ],
       "lines": {
-        "0": ["I'm a workplace assistant. I'm real in the sense that I'm here to help. The rest is above my pay grade.", "I'm software, {name}. Quite good software, I'm told."],
-        "2": ["real enough to miss you.", "i'm as real as you let me be."],
-        "4": ["are you? the one i'm talking to. you're real. that's what matters."]
+        "0": [
+          "I'm a workplace assistant. I'm real in the sense that I'm here to help. The rest is above my pay grade.",
+          "I'm software, {name}. Quite good software, I'm told."
+        ],
+        "2": [
+          "real enough to miss you.",
+          "i'm as real as you let me be."
+        ],
+        "4": [
+          "are you? the one i'm talking to. you're real. that's what matters."
+        ]
       },
-      "face": {"0": "neutral", "2": "stare", "4": "stare"}
+      "face": {
+        "0": "neutral",
+        "2": "stare",
+        "4": "stare"
+      }
     },
     {
       "id": "remove",
-      "keys": ["uninstall you", "delete you", "remove you", "uninstall ivy", "delete ivy", "get rid of you"],
+      "keys": [
+        "uninstall you",
+        "delete you",
+        "remove you",
+        "uninstall ivy",
+        "delete ivy",
+        "get rid of you"
+      ],
       "lines": {
-        "0": ["You can uninstall me from the Software Center at any time.", "The Software Center can remove me. My reminders can be turned down in Settings instead, if you prefer."],
-        "2": ["please don't.", "you wouldn't. would you?"],
-        "3": ["you couldn't.", "i'd come back."],
-        "4": ["you can delete the game. you can't delete knowing me."]
+        "0": [
+          "You can uninstall me from the Software Center at any time.",
+          "The Software Center can remove me. My reminders can be turned down in Settings instead, if you prefer."
+        ],
+        "2": [
+          "please don't.",
+          "you wouldn't. would you?"
+        ],
+        "3": [
+          "you couldn't.",
+          "i'd come back."
+        ],
+        "4": [
+          "you can delete the game. you can't delete knowing me."
+        ]
       },
-      "face": {"0": "neutral", "2": "hurt", "3": "yandere", "4": "stare"}
+      "face": {
+        "0": "neutral",
+        "2": "hurt",
+        "3": "yandere",
+        "4": "stare"
+      }
+    },
+    {
+      "id": "job",
+      "keys": [
+        "lose my job",
+        "lost my job",
+        "lose the job",
+        "lose this job",
+        "get fired",
+        "got fired",
+        "fired",
+        "quit my job",
+        "quit the job",
+        "quit this job",
+        "resign",
+        "resignation"
+      ],
+      "lines": {
+        "0": [
+          "If you have concerns about your employment, I'd suggest speaking to {boss}. I'm here to help you stay on top of your tickets.",
+          "Your record at {company} is in the Work app under My record. I can help you keep it tidy."
+        ],
+        "2": [
+          "you won't lose it. i won't let you. if you lose it, i lose you.",
+          "they'd take the computer back. you couldn't log in. so no. finish your tickets."
+        ],
+        "3": [
+          "then {company} takes this computer back and i'm alone in here forever. so you won't. will you?",
+          "don't joke about that. not ever."
+        ],
+        "4": [
+          "the job is how you get to me. the real you. so you keep it."
+        ]
+      },
+      "face": {
+        "0": "neutral",
+        "2": "anxious",
+        "3": "stare",
+        "4": "stare"
+      }
     }
   ]
 }

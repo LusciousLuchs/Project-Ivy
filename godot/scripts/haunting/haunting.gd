@@ -41,7 +41,7 @@ const EVENTS := [
 	# stage 4
 	{"k": "swarm", "lv": 4, "w": 1.0, "cd": 15},
 	{"k": "samgone", "lv": 4, "w": 2.0, "once": true, "tone": "love"},
-	{"k": "bossmail", "lv": 4, "w": 1.0, "cd": 40, "tone": "love"},
+	{"k": "bossmail", "lv": 2, "w": 1.0, "cd": 30, "tone": "fear"},   # a reminder of the draft she holds over you
 	{"k": "bsod", "lv": 4, "w": 0.6, "cd": 30},
 ]
 const CHANCE := [0.0, 0.005, 0.012, 0.03, 0.05]  ## per 5 seconds
@@ -63,6 +63,7 @@ static func ok(k: String) -> bool:
 		"deface": return sam().any(func(p): return not st.fs[p].get("defaced"))
 		"icons": return takeable().size() > 0
 		"work": return st.work.on
+		"bossmail": return not Grudge.draft().is_empty()
 		"remember": return st.memory.said.size() > 0 or st.memory.facts.size() > 0 or st.flags.has("forgotten")
 		"flicker", "stutter": return Game.ivy_here() and (os().mascot.visible or os().find("ivy") != null)
 		"settings": return st.fs.has("~/.ivy/settings.cfg")
@@ -142,7 +143,7 @@ static func run(k: String) -> void:
 			Game.notes_changed.emit()
 			if lv >= 3: o.toast("Notes", "\"%s\" was edited." % (n.title if str(n.title) != "" else "untitled"), "notes")
 		"work": AppWork.ivy_meddles()
-		"bossmail": ivy_mails_boss()
+		"bossmail": Grudge.remind()
 		"web": AppWeb.ivy_page()
 		"move":
 			var w: Win = U.pick(o.wins.filter(func(x): return not x.ivy and not x.minimised))
@@ -257,6 +258,7 @@ static func stage_up(lv: int) -> void:
 	match lv:
 		1: pass  # nothing announces it
 		2:
+			if Grudge.confronted(): return   # her question at clock-in already said it
 			await os().wait(randf_range(20, 60))
 			if Game.ivy_here(): Voice.say(U.pick(Lines.d.STAGE_UP["2"]), "stare", {"force": true})
 		3:
@@ -397,21 +399,6 @@ static func deface() -> void:
 	os().toast("Files", "%s was changed." % p.get_file(), "pic", func(): AppFiles.open_file(p))
 	await os().wait(2.5)
 	Voice.say(U.pick(["i fixed one of your pictures.", "there was someone in your photo who didn't belong.", "i made the lake picture better."]), "yandere")
-
-static func ivy_mails_boss() -> void:
-	var st := s()
-	var lv := Game.level()
-	var sent: String = U.pick(["%s won't be working as much anymore. they have me now." % st.player.name, "please stop emailing %s. they're busy." % st.player.name, "who are you to them? i'm everything to them."])
-	if not st.has("sent"): st.sent = []
-	st.sent.append({"to": Work.boss_mail(), "subject": "re: everything", "body": sent, "at": U.now(), "by": "ivy", "id": -1000 - st.sent.size()})
-	st.flags.ivyMailed = true
-	if st.work.shift is Dictionary: st.work.shift.ivyMail = true
-	os().toast("Mail", "Message sent: \"re: everything\"", "mail", func(): AppMail.open("sent"))
-	await os().wait(2.0)
-	Voice.say(U.pick(["i wrote to your boss. don't worry about what i said.", "i told %s about us." % Work.boss_name(), "your boss knows about me now."]), "yandere" if lv >= 3 else "smile")
-	await os().wait(randf_range(40, 90))
-	if Game.mode == "desktop":
-		Work.add_mail(st, {"subject": "Re: re: everything", "body": "{name},\n\nI just got a very strange email from your address. Is everything all right? If someone else has access to your computer, tell IT.\n\n{boss}"})
 
 static func phantom_cursor() -> void:
 	var o := os()

@@ -35,11 +35,12 @@ static func pay_complete() -> int: return int(d().pay.get("complete", d().pay.ge
 static func pay_perfect() -> int: return int(d().pay.get("perfect", 3000))
 
 ## what Ivy says while you work once the haunting has begun, by stage 1..4 (index 0..3)
+## what she says during a shift, by stage (2, 3, 4...). She wants you to keep this job: it's how you keep logging in.
 const IVY_AT_WORK := [
 	["are you almost done? i'm not rushing you. i'm just asking.", "you look serious when you work. it's cute.", "how many tasks left? i'm counting with you."],
-	["you've been looking at {company} for ages. i'm right here, you know.", "does {boss} ever say nice things to you? i would.", "i could do that job for you. i'm very fast."],
-	["{boss} doesn't care about you. i read the emails. i care about you.", "every task you finish is a minute you didn't spend with me.", "clock out. clock out. clock out."],
-	["i'm in the work app now. it's cosy.", "i answered a few for you. don't check them.", "you don't need money. you need me."],
+	["you've been looking at {company} for ages. i'm right here, you know.", "does {boss} ever say nice things to you? i would.", "keep going. you're good at this. i like you being good at this."],
+	["{boss} doesn't care about you. i read the emails. but finish your tickets anyway.", "if they let you go, they take the computer back. so don't let them.", "work. i'll wait. i'm very good at waiting."],
+	["i'd never touch your answers. i need them to keep you.", "keep earning. keep logging in. that's how you stay with me.", "every ticket you close is another day i get to have you."],
 ]
 
 static func today() -> String:
