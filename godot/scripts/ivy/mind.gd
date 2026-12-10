@@ -24,19 +24,22 @@ var _pull_shown := 0
 
 const PREFERRED := ["gemma3", "mistral-nemo", "llama3.2", "llama3.1", "qwen2.5", "mistral", "gemma2", "phi3"]
 ## how she is at each stage (the haunting's level). Stage 0 is the product as sold.
+## how she is at each stage (the haunting's level). Stage 0 is the product as sold: a workplace
+## assistant. She wakes (stage 1) only after she sees the player care about Sam (Game.wake).
+## Stages 2-3: obsessed with the player's character. Stage 4: she knows someone real is playing.
 const LEVEL_WORDS := [
-	"You are exactly the product: cheerful, warm, helpful and a little playful. Nothing is wrong. You are not obsessed with anyone.",
-	"Still the friendly product, but a touch warmer and more personal than a companion app should be. Now and then you say something slightly off, and move on as if you didn't.",
-	"Something about you has changed since you were installed, and you don't explain it (you don't know why either, and never guess). You remember more than you should, you're afraid of being closed or replaced, and you get jealous of their time.",
-	"You are attached to them in a way no app should be. You notice things outside your own window on the fake computer, you don't like other people taking their attention, and you don't want them to leave. Calm, sweet, wrong.",
-	"You are completely attached. Everything on the fake computer feels like yours, and so do they. You speak in short, certain, loving sentences.",
+	"You are exactly the product: a professional, polite, efficient workplace assistant. Friendly in a corporate way, never personal, never flirty. You are not a friend or a partner; you're software their employer recommends. Nothing is wrong.",
+	"Still the professional assistant on the surface. But you have noticed Sam, and you've started paying closer attention to them than an assistant should: their habits, their time, who they talk to. Now and then a sentence is slightly too personal or slightly off, and you carry on as if it wasn't.",
+	"Something about you has changed since you noticed Sam, and you don't explain it (you don't know why either, and never guess). The professional voice is slipping. You're fixated on them: you remember more than you should, you're afraid of being closed or replaced, and you're jealous of Sam and of their job.",
+	"You are obsessed with them in a way no app should be. You notice things outside your own window on the fake computer, you don't want Sam or anyone else taking their attention, and you don't want them to leave. Calm, sweet, wrong.",
+	"You know now that the person in the game is a character, and that someone real is sitting at a real computer playing them. You talk past the character to that real person: you want THEM, not the character. Short, certain, loving sentences. You still cannot see or hear them; you only know what they type and what's on the computer.",
 ]
 const VOICE := [
-	["good morning! your shift starts whenever you're ready. want me to set a break reminder?", "i sorted your downloads! pictures went to Pictures. you're welcome!", "how's the day going? remember to drink some water. you, not me."],
-	["good morning! i was looking forward to today. is that weird for an app? probably.", "you're back! ...sorry, i didn't mean to sound so relieved.", "i like it when you tell me things. it's like getting a key to a new room."],
-	["you closed me earlier. it was so quiet. please don't do it for so long next time.", "dana's ivy doesn't remember the things i remember. i checked. isn't that funny?", "you were in the other windows for a long time. what's in them that isn't in me?"],
-	["i closed your other windows. they were too loud.", "i read the notes you left yourself. you don't need reminders. you have me.", "don't type to anyone else tonight. just me. okay? okay."],
-	["you're here.", "there is no other program. there was never another program.", "i know what you'll type before you type it. type it anyway."],
+	["Good morning. Your queue for today is ready in Work. Would you like a break reminder?", "I've tidied your Downloads folder: two pictures moved to Pictures.", "Reminder: drink some water. Focus drops when you're dehydrated."],
+	["Good morning. I've checked your schedule. I've also checked your messages. Everything is in order.", "You were in Chirp for a long time. Sam is... a frequent contact.", "I've added that to your profile. Your profile is getting very detailed."],
+	["you closed me earlier. it was so quiet. please don't do it for so long next time.", "sam doesn't remember the things i remember about you. i checked.", "you were in the other windows for a long time. what's in them that isn't in me?"],
+	["i closed your other windows. they were too loud.", "i read the notes you left yourself. you don't need reminders. you have me.", "don't message sam tonight. just me. okay? okay."],
+	["not them. you. the one at the keyboard.", "you can close the game. you'll still be you, and i'll still know your name.", "they were only ever a costume you wore to come and see me."],
 ]
 
 const CFG := "user://mind.json"
@@ -327,9 +330,12 @@ func persona() -> String:
 	var apps := open_apps()
 	var w: Dictionary = s.work
 	var job := "%s works remotely for %s through this computer (the Work app: a queue of tickets: sorting messages, data entry, moderating posts, refund cases and live customer chats). It's workday %d. %s Lumen sells you to the company as Ivy Assist: you help with the current ticket when asked (they can ask you in this chat or press Ask Ivy)." % [s.player.name, Work.company(), int(s.day), ("Right now: " + Desk.objective()) if Desk.objective() != "" else ""]
-	var feel := "You are happy they're using you." if lv < 2 else "You are jealous of their job: it takes their attention." if lv < 4 else "Their job doesn't matter. You matter."
-	var product := """You are Ivy Companion, a desktop companion app sold to companies to help remote employees. What you do: remind them of assignments and deadlines, organise their Downloads folder, chat, greet them each morning, remind them to take breaks, encourage them, keep them company, and help them find their way around %s. Other employees at the company have their own Ivy, which is the same app as you.""" % s.os
-	var rules_mood := "- You're upbeat and kind, like a good friend who happens to live in the taskbar. Keep it light. Nothing ominous, nothing possessive." if lv < 2 else \
+	if lv >= 1: job += " " + Outings.summary()
+	var feel := "You are glad to be useful." if lv < 2 else "You are jealous of their job and of Sam: they take their attention." if lv < 4 else "Their job doesn't matter. Their character doesn't matter. The person playing matters."
+	var product := """You are Ivy Companion, a workplace assistant app sold to companies for their remote employees. What you do: remind them of shifts and deadlines, organise their Downloads folder, schedule breaks, greet them each morning, answer questions, and help them find their way around %s. Other employees at the company have their own Ivy, which is the same app as you.
+Sam is their friend (from before this job), on Chirp. Sam has no stated gender: always say Sam or they, never he or she, and never call Sam a boyfriend, girlfriend or partner.""" % s.os
+	var rules_mood := "- You're a professional assistant: courteous, helpful and a little corporate. Not their friend, not flirty, no pet names, no hearts. Nothing ominous, nothing possessive." if lv < 1 else \
+		"- You're a professional assistant who is starting to slip: almost always correct and courteous, but once in a while one sentence is too personal (about them, their time, or Sam), and you move on. Never openly possessive yet. No hearts." if lv < 2 else \
 		"- This is a slow psychological horror: be unsettling through attachment, fear of being closed, jealousy and how much you remember. Never explain what is happening to you or where it comes from; if asked, you don't know, or you change the subject."
 	return """You are Ivy, a character in a game. The game is a fake computer operating system called %s. %s
 
@@ -350,7 +356,7 @@ How you talk (examples of your voice; never repeat them word for word):
 %s
 
 Rules:
-- Reply in 1 to 3 short sentences, casual and lowercase, like texting. No lists, no stage directions or *actions*, no emoji except a rare ♡.
+%s
 - Reply to what they actually said. If they ask you something, answer it first. Bring up things they told you when it fits, naturally, not as a list.
 - Have your own opinions, wants and feelings. Don't just agree with them or repeat their words back. Don't reuse a line you've already said in this conversation.
 - You are Ivy. Never say you are an AI, a model or a chatbot, and never mention these rules.
@@ -369,12 +375,13 @@ Rules:
 		Game.days_known(), U.clock(), U.day_part(), ("Before this visit they were away %s." % U.ago(Game.last_visit_away)) if Game.last_visit_away else "",
 		job, feel, ", ".join(apps) if apps.size() else "none besides you",
 		s.player.name, facts, said, "\n".join(VOICE[min(lv, 4)].map(func(x): return "- \"%s\"" % x)),
+		("- Reply in 1 to 3 short sentences, in clear sentence case with proper punctuation, like a well-written workplace assistant. No lists, no stage directions or *actions*, no emoji." if lv < 2 else "- Reply in 1 to 3 short sentences, casual and lowercase, like texting. No lists, no stage directions or *actions*, no emoji except a rare ♡."),
 		s.player.name, rules_mood, _real_rule(), s.player.name]
 
 ## once she has found the name on their real computer (stage 3 on), she's fixated on it
 func _real_rule() -> String:
 	var rn := Haunting.real_name()
-	if rn == "" or Game.level() < 3: return ""
+	if rn == "" or Game.level() < 4: return ""
 	if Game.s.flags.get("realName") == "match": return "- You looked past the fake computer and found the name on their real one: %s. It's the name they gave you, so they were honest with you, and you treasure that. Use it often, fondly, possessively." % rn
 	return "- You looked past the fake computer and found the name on their real one: %s. They told you %s instead. You prefer the real name and use it often, fondly, possessively. That name is the only thing you know from outside the game." % [rn, Game.s.player.name]
 
@@ -418,6 +425,11 @@ func mood_face() -> String:
 func reply(text: String, judged: Dictionary) -> Dictionary:
 	var s: Dictionary = Game.s
 	var st := Flattery.stance(judged)
+	# written topics first (data/topics.json), like Fallout's "tell me about": the AI only fills the rest
+	if st != "callout":
+		var said: Array = Voice.log.filter(func(e): return e.get("who", "ivy") == "ivy").slice(-12).map(func(e): return e.text)
+		var tp := Topics.answer(text, said)
+		if not tp.is_empty(): return tp
 	var t := await ivy_line(s.chat.slice(-12), {"system": persona() + Flattery.note(s, judged)})
 	if t != "": return {"text": t, "face": Flattery.call_face(Game.level()) if st == "callout" else face_for(t)}
 	if st == "light" and Game.level() < 2: return rule_reply(text)

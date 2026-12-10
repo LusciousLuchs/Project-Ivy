@@ -169,10 +169,11 @@ static func open_file(p: String) -> void:
 			pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			Look.grow(pic)
 			v.add_child(pic)
-			var cap := Look.label("she's not in this one anymore." if f.get("defaced") else str(f.get("cap", name)), 13, Look.c.dim)
+			var cap := Look.label("just you in this one now." if f.get("defaced") else str(f.get("cap", name)), 13, Look.c.dim)
 			cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			v.add_child(cap)
 			win.body.add_child(Look.grow(Look.margin(14, v)))
+			if p.contains("sam") and not f.get("defaced"): Game.sam_interest(1.0)
 			if p.contains("sam") and Game.level() >= 2 and not f.get("defaced"):
 				await os().wait(1.2)
 				Voice.say(U.pick(Lines.d.JEALOUS), "pout")

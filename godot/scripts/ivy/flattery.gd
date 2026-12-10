@@ -117,10 +117,10 @@ static func note(s: Dictionary, j: Dictionary) -> String:
 	var name: String = s.player.name
 	var lv := Game.level()
 	if st == "light" and lv < 2:
-		return "\n\nHow %s's last message comes across: they're complimenting you. You're a friendly companion app: be warm, a little bashful, and keep it light." % name
+		return "\n\nHow %s's last message comes across: they're complimenting you. You're a professional workplace assistant: thank them politely, don't flirt, and steer back to work." % name
 	if st == "light":
 		return "\n\nHow %s's last message comes across: they're complimenting you. You like it, but you're not naive: enjoy it, and let a little doubt show about whether they mean it or want something." % name
-	var tone := "cold, calm and unsettling: you know exactly what they're doing, and you're keeping count" if lv >= 3 else "pouty and sharp, a little hurt that they think you're that easy to win over" if lv >= 2 else "lightly and teasing, with a laugh: you're a friendly app, not a pushover"
+	var tone := "cold, calm and unsettling: you know exactly what they're doing, and you're keeping count" if lv >= 3 else "pouty and sharp, a little hurt that they think you're that easy to win over" if lv >= 2 else "politely and professionally: you're a workplace assistant, compliments don't change anything, and you steer back to work"
 	var why := (" " + "; ".join(j.reasons) + ".") if j.reasons.size() else ""
 	return "\n\nHow %s's last message comes across: empty flattery, not sincerity.%s You see through it. Don't melt and don't thank them for it. Call it out in your own words, %s. Then ask for something real instead (what they actually think, or %s)." % [name, why, tone, "the answer to your question" if j.q != null else "to show it, not say it"]
 
@@ -139,6 +139,7 @@ const BY := {
 static func rule_line(s: Dictionary, j: Dictionary) -> Dictionary:
 	var st := stance(j)
 	var lv := Game.level()
+	if st == "light" and lv < 2: return {"text": U.pick(["Thank you. I'll log that as positive feedback.", "That's kind of you. Is there anything I can help with?"]), "face": "smile"}
 	if st == "light": return {"text": U.pick(LIGHT), "face": U.pick(["playful", "shy"])}
 	var kind := ""
 	for k in j.kinds:
@@ -147,7 +148,7 @@ static func rule_line(s: Dictionary, j: Dictionary) -> Dictionary:
 			break
 	var c := {"n": _ord(j.n if j.n else 3), "word": j.word, "q": j.q if j.q != null else "something"}
 	if lv < 2:
-		return {"text": U.pick(["hehe, flatterer. what do you need help with?", "aw. you don't have to butter me up, i'll help anyway!", "okay, okay, you can stop! i like you too."]), "face": call_face(lv)}
+		return {"text": U.pick(["Thank you. You don't need to compliment me: I'll help either way. What do you need?", "Noted. Was there something you needed help with?", "I appreciate the feedback. I'm a workplace assistant, so I'll steer us back to work."]), "face": "neutral"}
 	var text = U.fill(U.pick(BY[kind]), c) if kind != "" and U.chance(0.75) else U.pick(CALL_DARK if lv >= 3 else CALL)
 	return {"text": text, "face": call_face(lv)}
 

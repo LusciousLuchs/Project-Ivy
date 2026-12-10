@@ -91,7 +91,7 @@
           "wait": 2,
           "mail": {
             "subject": "Welcome to the team, {name}",
-            "body": "Hi {name},\n\nWelcome to the Remote Data team at {company}. I am {boss}, your team lead.\n\nYour Haven computer is all set. Each day, open Work and clock in. You will receive a queue of ten tickets: sorting customer mail, typing up forms, moderating posts, checking refund claims and chatting live with customers. The rules for each kind are shown on the task. Please take your time today: accuracy matters more than speed.\n\nYou are paid for every correct task, directly into HavenPay, and there is a bonus for a clean shift. When you have finished for the day, shut down your computer.\n\nPlease reply on Chirp to confirm you have received this.\n\nKind regards,\n{boss}"
+            "body": "Hi {name},\n\nWelcome to the Remote Data team at {company}. I am {boss}, your team lead.\n\nYour Haven computer is all set. Each day, open Work and clock in. You will receive a queue of ten tickets: sorting customer mail, typing up forms, moderating posts, checking refund claims and chatting live with customers. The rules for each kind are shown on the task. Please take your time today: accuracy matters more than speed.\n\nYou receive a fixed shift payment plus a payment for every correct task, directly into HavenPay. There is a bonus for completing your full queue, and a further bonus if every ticket is correct. When you have finished for the day, shut down your computer.\n\nPlease reply on Chirp to confirm you have received this.\n\nKind regards,\n{boss}"
           }
         },
         {

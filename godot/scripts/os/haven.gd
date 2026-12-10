@@ -397,6 +397,8 @@ func _start_first() -> void:
 	toggle_start(false)
 	open_app(k)
 
+func start_open() -> bool: return is_instance_valid(start_menu) and start_menu.visible
+
 func toggle_start(on = null) -> void:
 	var want: bool = (not start_menu.visible) if on == null else on
 	start_menu.visible = want

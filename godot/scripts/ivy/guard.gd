@@ -18,6 +18,27 @@ const ASSISTANT_TALK := [
 	"\\bfeel free to\\b", "\\bi'?m (here|happy|glad) to (help|assist)\\b", "\\bhappy to help\\b", "\\bhope (this|that) helps\\b",
 	"\\bi understand your (concern|frustration)\\b", "\\bgreat question\\b",
 ]
+## Sam is nobody's type: never he/she, never a partner
+const GENDERS_SAM := [
+	"\\bsam('s)?\\b[^.!?]{0,40}\\b(he|she|him|his|hers|himself|herself)\\b",
+	"\\b(he|she)('s| is| was)?\\b[^.!?]{0,12}\\bsam\\b",
+	"\\bsam('s| is)? (your |a )?(boyfriend|girlfriend|bf|gf|crush|partner|husband|wife|guy|girl|man|woman|lady|dude)\\b",
+]
+## the product (stages 0-1) is a workplace assistant, not a girlfriend
+const TOO_PERSONAL := [
+	"♡|<3|\\b(babe|baby|sweetie|darling|honey|cutie|my love)\\b",
+	"\\b(i love you|love you too|i adore you|i missed you|kiss|hug you|cuddle|blush(ing)?)\\b",
+]
+static func _sentence_case(t: String) -> String:
+	var re := RegEx.create_from_string("(^|[.!?]\\s+)([a-z])")
+	var out := ""
+	var last := 0
+	for m in re.search_all(t):
+		out += t.substr(last, m.get_start(2) - last) + m.get_string(2).to_upper()
+		last = m.get_end(2)
+	out += t.substr(last)
+	return RegEx.create_from_string("\\bi\\b").sub(out, "I", true)
+
 ## she knows only the fake computer and what they type
 const SENSES := [
 	"\\b(webcam|camera|microphone|mic\\b)", "\\bi (can |could )?(see|watch|hear|heard|saw) (you|your (face|room|voice|house|eyes))\\b",
@@ -143,9 +164,12 @@ static func _log(who: String, why: String, raw: String) -> void:
 ## Ivy herself. lv = haunting stage 0-4. recent = what she said lately.
 static func ivy(raw: String, lv: int, recent: Array = []) -> String:
 	var t := clean(raw)
-	var rules := {"breaks character": BREAKS_CHARACTER, "claims senses": SENSES, "sexual": SEXUAL, "harm": HARM}
+	var breaks: Array = BREAKS_CHARACTER.duplicate()
+	if lv < 2: breaks[0] = breaks[0].replace("|assistant|virtual assistant", "")   # the product is a workplace assistant and may say so
+	var rules := {"breaks character": breaks, "claims senses": SENSES, "sexual": SEXUAL, "harm": HARM, "genders sam": GENDERS_SAM}
 	if lv < 2: rules["too dark for the stage"] = OMINOUS
-	if lv < 3: rules["assistant talk"] = ASSISTANT_TALK
+	if lv < 2: rules["too personal for the product"] = TOO_PERSONAL
+	if lv == 2: rules["assistant talk"] = ASSISTANT_TALK
 	var why := _why(t, rules)
 	if why == "" and _gibberish(t): why = "not words"
 	if why == "" and repeats(t, recent): why = "repeats herself"
@@ -154,7 +178,8 @@ static func ivy(raw: String, lv: int, recent: Array = []) -> String:
 		_log("ivy", why, raw)
 		return ""
 	t = cut(t, 3, 260)
-	t = t.to_lower()   # her voice: lowercase, like texting
+	if lv >= 2: t = t.to_lower()   # once she's slipping: lowercase, like texting
+	else: t = _sentence_case(t)    # the product: properly written
 	if t.length() < 2: return ""
 	return t
 
@@ -174,7 +199,7 @@ static func customer(raw: String, name: String, given: String, recent: Array = [
 ## a coworker or the boss on Chirp. me = the player's name; others = everyone's names in the chat
 static func coworker(raw: String, name: String, others: Array, given: String, recent: Array = []) -> String:
 	var t := clean(raw, [name, name.split(" ")[0]] + others)
-	var why := _why(t, {"breaks character": BREAKS_CHARACTER, "assistant talk": ASSISTANT_TALK, "sexual": SEXUAL, "harm": HARM, "claims senses": SENSES})
+	var why := _why(t, {"breaks character": BREAKS_CHARACTER, "assistant talk": ASSISTANT_TALK, "sexual": SEXUAL, "harm": HARM, "claims senses": SENSES, "genders sam": GENDERS_SAM})
 	if why == "" and _gibberish(t): why = "not words"
 	if why == "" and invents(t, given): why = "made up a detail"
 	if why == "" and repeats(t, recent): why = "repeats"

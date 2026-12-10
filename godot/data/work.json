@@ -1,5 +1,5 @@
 {
-  "_help": "Everything the job says. Edit freely: the game reads this file when it starts. {name} is the player's name, {company} the company, {boss} the team lead, {day} the shift number. 'days' are written shifts: their 'tasks' come first that day (each {\"day\": n, \"tasks\": [...]}). The day's mail and team chat are in story.json. Days you don't write are filled from 'pool'. Sort answers must be one of 'categories'; review answers are 'approve' or 'remove'. 'chats' are live customer chats: each step's 'need' is a list of regex alternatives one of which the reply must match to move on ('say' is the customer's answer then, 'miss' if not); 'never' are things the reply must not do before a step (a policy breach); 'ideal' is what Ivy Assist suggests at each step. 'odd' posts show up in the review queue from a story stage ('stageMin'). 'grades' are the job's titles and pay per task (cents). Timers ('limits') are seconds per task kind.",
+  "_help": "Everything the job says. Edit freely: the game reads this file when it starts. {name} is the player's name, {company} the company, {boss} the team lead, {day} the shift number. 'days' are written shifts: their 'tasks' come first that day (each {\"day\": n, \"tasks\": [...]}). The day's mail and team chat are in story.json. Days you don't write are filled from 'pool'. Sort answers must be one of 'categories'; review answers are 'approve' or 'remove'. 'chats' are live customer chats: each step's 'need' is a list of regex alternatives one of which the reply must match to move on ('say' is the customer's answer then, 'miss' if not); 'never' are things the reply must not do before a step (a policy breach); 'ideal' is what Ivy Assist suggests at each step. 'odd' posts show up in the review queue from a story stage ('stageMin'). 'grades' are the job's titles, pay per task and shift payout (cents). Timers ('limits') are seconds per task kind.",
   "company": "Lumen Data",
   "boss": {
     "name": "Marion Reyes",
@@ -8,10 +8,12 @@
   },
   "quota": 10,
   "pay": {
+    "_help": "cents. 'shift' is the fixed payout for a shift (cut to the share done if you clock out early; grades have their own), 'right' per correct ticket, 'speed' extra for a ticket done inside its time, 'complete' for finishing every ticket, 'perfect' (on top) when every ticket is right.",
+    "shift": 8000,
     "right": 150,
-    "bonus": 500,
-    "_help": "cents: per correct task, the clean-shift bonus (90% or better), and the bonus for a task done inside its time",
-    "speed": 50
+    "speed": 50,
+    "complete": 1500,
+    "perfect": 3000
   },
   "categories": [
     "Billing",
@@ -365,7 +367,7 @@
     "great": [
       {
         "subject": "Today's shift",
-        "body": "Thank you for a clean shift today, {name}. Your bonus has been paid into HavenPay.\n\nPlease confirm you received it."
+        "body": "Thank you for a strong shift today, {name}. Your pay has been deposited into HavenPay.\n\nPlease confirm you received it."
       },
       {
         "subject": "Shift summary",
@@ -416,19 +418,23 @@
   "grades": [
     {
       "title": "Data Associate",
-      "pay": 150
+      "pay": 150,
+      "shift": 8000
     },
     {
       "title": "Senior Data Associate",
-      "pay": 190
+      "pay": 190,
+      "shift": 9500
     },
     {
       "title": "Customer Specialist",
-      "pay": 240
+      "pay": 240,
+      "shift": 11500
     },
     {
       "title": "Team Specialist",
-      "pay": 300
+      "pay": 300,
+      "shift": 14000
     }
   ],
   "assist": {

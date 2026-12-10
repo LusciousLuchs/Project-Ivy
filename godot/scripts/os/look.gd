@@ -177,9 +177,12 @@ static func build(level: int) -> Theme:
 	_panel(t, "Card", shadowed(box(c.panel, 8, 30, c.outline, 1), 28, c.shadow, Vector2(0, 8)))
 	_panel(t, "Toast", shadowed(box(c.panel if not dark else c.panel2, 6, 12, c.outline, 1), 16, Color(c.shadow, c.shadow.a * 0.8), Vector2(0, 3)))
 	_panel(t, "Dialog", shadowed(box(c.panel2, 6, 0, c.outline, 1), 32, c.shadow, Vector2(0, 8)))
-	# Ivy's own app keeps her pink branding: a chat bubble and the visual-novel box
-	_panel(t, "Bubble", shadowed(box(Color.WHITE if not dark else c.panel2, 14, 12, Color("#ffd2e4") if not dark else Color("#5a1d36"), 1), 12, Color(0, 0, 0, 0.14)))
-	_panel(t, "VN", shadowed(box(Color("#fffffff0") if not dark else Color("#1a1216f0"), 12, 16, Color("#ffd2e4") if not dark else Color("#6a1d3e"), 2), 14, Color(0, 0, 0, 0.2)))
+	# Ivy's chat bubble and visual-novel box: the company's teal while she's a work assistant, pink once she's attached (level 2)
+	var warm := level >= 2
+	var rim := (Color("#ffd2e4") if not dark else Color("#5a1d36")) if warm else (Color("#c7e6ec") if not dark else Color("#1d4a55"))
+	var rim2 := (Color("#ffd2e4") if not dark else Color("#6a1d3e")) if warm else (Color("#c7e6ec") if not dark else Color("#1d4a55"))
+	_panel(t, "Bubble", shadowed(box(Color.WHITE if not dark else c.panel2, 14, 12, rim, 1), 12, Color(0, 0, 0, 0.14)))
+	_panel(t, "VN", shadowed(box(Color("#fffffff0") if not dark else (Color("#1a1216f0") if warm else Color("#121a1cf0")), 12, 16, rim2, 2), 14, Color(0, 0, 0, 0.2)))
 	var bar := box(c.panel2, 0, 6)
 	bar.border_width_top = 1
 	bar.border_color = c.line

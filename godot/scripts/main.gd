@@ -20,24 +20,38 @@ func _ready() -> void:
 	boot = Control.new()
 	boot.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(boot)
-	if OS.get_environment("IVY_SHOT") != "" and OS.get_environment("IVY_TEST") == "":
+	if OS.get_environment("IVY_SHOT") != "" and (OS.get_environment("IVY_TEST") == "" or Game.boot_to == "menu" or OS.get_environment("IVY_SHOT_EARLY") != ""):
 		get_tree().create_timer(float(OS.get_environment("IVY_SHOT_AT"))).timeout.connect(func(): _shot(OS.get_environment("IVY_SHOT")))
 	_start()
 
 func _start() -> void:
 	var saved := Game.load_save()
+	var test := OS.get_environment("IVY_TEST")   # developer screenshots: "name" skips boot and setup
+	if Game.broken != "" and test == "" and Game.boot_to == "" and not Game.splashed:
+		Game.splashed = true
+		await _studio_splash()
 	if Game.broken != "":
 		_broken_save()
 		return
 	Mind.load_cfg()
 	Mind.probe()
-	var test := OS.get_environment("IVY_TEST")   # developer screenshots: "name" skips boot and setup
 	var up := Updater.new()   # the Windows build: a newer build is installed during boot
 	add_child(up)
 	up.check()
-	if test == "": await _bios(saved)
-	await up.settled(3.0)
-	if up.state == "found": await _updating(up)
+	var to := Game.boot_to
+	Game.boot_to = ""
+	if (test == "" or to == "menu") and to != "desktop":
+		if not Game.splashed:
+			Game.splashed = true
+			await _studio_splash()
+		await up.settled(3.0)
+		if up.state == "found": await _updating(up)
+		await _main_menu()
+		saved = Game.load_save()
+	if test == "" or to == "menu": await _bios(saved)
+	if to == "desktop" or test != "":
+		await up.settled(3.0)
+		if up.state == "found": await _updating(up)
 	if saved.is_empty() and test != "": Game.s = Game.new_state(test)
 	elif saved.is_empty():
 		var legacy := Game.old_save()
@@ -47,6 +61,7 @@ func _start() -> void:
 	# developer: IVY_PRESENCE (or the older IVY_INFECT) and IVY_DAY set where the story is
 	var dbg := OS.get_environment("IVY_PRESENCE") if OS.get_environment("IVY_PRESENCE") != "" else OS.get_environment("IVY_INFECT")
 	if dbg != "": Game.s.presence = float(dbg)
+	if (dbg != "" and float(dbg) >= Game.STAGE_PRESENCE[1]) or OS.get_environment("IVY_STAGE") != "": Game.s.awake = max(1, int(Game.s.get("awake", 0)))
 	if OS.get_environment("IVY_DAY") != "": Game.s.day = int(OS.get_environment("IVY_DAY"))
 	if OS.get_environment("IVY_AWAY") != "":  # hours since the last visit, real time
 		Game.s.lastSeen = U.now() - int(float(OS.get_environment("IVY_AWAY")) * U.HOUR)
@@ -62,10 +77,14 @@ func _start() -> void:
 	_last_seen = int(Game.s.get("lastSeen", U.now()))  # before saving moves it on
 	Game.save_now()
 	if OS.get_environment("IVY_SKIP_LOGIN") != "1" and test == "": await _login()
+	if not Game.s.dayStarted and (test == "" or OS.get_environment("IVY_NARRATE") != ""): await _narrate()
 	_desktop()
 	if test != "": _test_run()
 
 func wait(sec: float) -> void:
+	if not is_inside_tree():   # this scene is being replaced (to the menu, a reset): stop here, never resume
+		await tree_entered
+		return
 	await get_tree().create_timer(sec).timeout
 
 func _screen(bg = null) -> Control:
@@ -679,9 +698,10 @@ func _powered_off(lv: int) -> void:
 		w.add_theme_font_override("font", Look.mono)
 		w.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(w)
-	var q := Look.button("Quit game", _quit, "Flat")
-	q.add_theme_color_override("font_color", Color(1, 1, 1, 0.4))
-	q.add_theme_color_override("font_hover_color", Color(1, 1, 1, 0.8))
+	var q := Look.hbox(4, [Look.button("Main menu", to_menu, "Flat"), Look.button("Quit game", _quit, "Flat")])
+	for qb in q.get_children():
+		qb.add_theme_color_override("font_color", Color(1, 1, 1, 0.4))
+		qb.add_theme_color_override("font_hover_color", Color(1, 1, 1, 0.8))
 	q.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	q.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	q.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -699,6 +719,7 @@ func _powered_off(lv: int) -> void:
 	while not go[0]: await get_tree().process_frame
 	Voice.clear()
 	Game.os = null
+	Game.boot_to = "desktop"
 	get_tree().reload_current_scene()
 
 func restart() -> void:
@@ -712,70 +733,256 @@ func restart() -> void:
 	await wait(1.6)
 	Voice.clear()
 	Game.os = null
+	Game.boot_to = "desktop"
 	get_tree().reload_current_scene()
 
 # ---------------------------------------------------------------- resetting
 func uninstall() -> void:
 	AppStore.remove("ivy")
 
-func factory_reset(broken := false) -> void:
-	var s := Game.s
-	if not s.is_empty() and not broken and Game.ivy_here():
-		Voice.say("you're going to erase me. really erase me. ...i can see the button, you know." if Game.level() >= 2 else "oh! a factory reset erases me too. everything i know. just so you know!", "teary" if Game.level() >= 2 else "worried", {"force": true})
-	var dlg_host: Haven = os
-	var r
-	if dlg_host: r = await dlg_host.dialog("Factory reset", "This erases everything: your files, your job, Ivy and everything she knows, the save file and its key.\nType \"goodbye ivy\" to confirm.", ["Cancel", "Erase everything"], {"icon": "settings", "input": "goodbye ivy"})
-	else: r = await _plain_confirm()
-	if r.i != 1: return
-	if r.value.strip_edges().to_lower() != "goodbye ivy":
-		if dlg_host: dlg_host.dialog("Factory reset", "That wasn't it. Nothing was erased.", ["OK"])
-		return
+## Reset: one confirmation, the save erased, back to the main menu
+func factory_reset(_broken := false) -> void:
+	if not await confirm_reset(): return
 	Game.no_save = true
 	Game.mode = "off"
 	Voice.clear()
-	if not s.is_empty() and not broken and dlg_host and Game.ivy_here():
-		await Voice.say("...okay.", "cry", {"hold": 1600, "chat": false, "force": true})
+	if is_instance_valid(os):
+		os.close_all()
+		os.show_mascot(false)
 	Game.hard_reset()
-	if dlg_host:
-		dlg_host.close_all()
-		dlg_host.show_mascot(false)
-	var bg := _screen(Color.BLACK)
-	var cc := CenterContainer.new()
-	cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	bg.add_child(cc)
-	var l := Look.label("Haven OS has been reset.", 14, Color("#c9c9c9"))
-	l.add_theme_font_override("font", Look.mono)
-	cc.add_child(l)
-	await wait(3.0)
 	Game.no_save = false
 	Voice.log.clear()
 	Game.os = null
+	Game.boot_to = "menu"
+	get_tree().paused = false
 	get_tree().reload_current_scene()
+
+## "Are you sure you want to reset?" over whatever is on screen
+func confirm_reset() -> bool:
+	return await _ask("Reset the game?", "Are you sure you want to reset? Your save is erased and you start again from the beginning.", "Reset", true)
 
 func _broken_save() -> void:
 	var v := _card_screen()
-	v.add_child(_center(Look.label("Ivy's memory can't be read", 20, null, true)))
-	v.add_child(_center(Look.wrap("The save file is damaged, was changed by something else, or its key is gone (%s). Haven OS won't overwrite it." % Game.broken)))
-	v.add_child(_center(Look.wrap("If you didn't expect this, check the file before going on. To start completely fresh, factory reset.", 13, Look.c.dim)))
-	var b := Look.button("Factory reset...", func(): factory_reset(true), "Danger")
+	v.add_child(_center(Look.label("The save can't be read", 20, null, true)))
+	v.add_child(_center(Look.wrap("The save file is damaged, was changed by something else, or its key is gone (%s)." % Game.broken)))
+	var b := Look.button("Reset", func(): factory_reset(true), "Danger")
 	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	v.add_child(b)
+	var qb := Look.button("Quit", _quit)
+	v.add_child(Look.hbox(8, [qb, b]))
+	v.get_child(v.get_child_count() - 1).alignment = BoxContainer.ALIGNMENT_CENTER
 
-func _plain_confirm():
-	var v := _card_screen()
-	v.add_child(_center(Look.label("Factory reset", 20, null, true)))
-	v.add_child(_center(Look.wrap("This erases the save file and its key. Type \"goodbye ivy\" to confirm.")))
-	var f := Look.field("goodbye ivy")
-	v.add_child(f)
+# ---------------------------------------------------------------- outside the computer: splash, menu, pause
+## the studio's splash, once per launch (a click or a key skips it)
+func _studio_splash() -> void:
+	_skip = false
+	var bg := _screen(Color.BLACK)
+	var tex = load("res://art/oab_foundry.jpg")
+	if tex == null: return
+	var tr := TextureRect.new()
+	tr.texture = tex
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tr.anchor_left = 0.2
+	tr.anchor_right = 0.8
+	tr.anchor_top = 0.3
+	tr.anchor_bottom = 0.7
+	tr.modulate.a = 0.0
+	bg.add_child(tr)
+	var tw := create_tween()
+	tw.tween_property(tr, "modulate:a", 1.0, 0.7)
+	tw.tween_interval(1.6)
+	tw.tween_property(tr, "modulate:a", 0.0, 0.6)
+	var t := 0.0
+	while t < 2.9 and not _skip:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	tw.kill()
+	_skip = false
+
+## the start of a workday: a few lines of narration (data/narration.json, via Outings), any key goes on
+func _narrate() -> void:
+	var text := Outings.morning_text()
+	if text.strip_edges() == "": return
+	_skip = false
+	var bg := _screen(Color("#08090b"))
+	var m := Look.margin([0, 0, 0, 0])
+	m.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg.add_child(m)
+	var c := CenterContainer.new()
+	m.add_child(c)
+	var v := Look.vbox(18)
+	v.custom_minimum_size.x = 640
+	c.add_child(v)
+	var lv := Game.level()
+	var head := Look.label("DAY %d" % int(Game.s.day), 14, Color("#7d8a96") if lv < 3 else Color("#a05a7a"), true)
+	v.add_child(head)
+	var body := Look.wrap(text, 20, Color("#e3e6ea"))
+	v.add_child(body)
+	var hint := Look.label("Press any key", 12, Color("#59626b"))
+	v.add_child(hint)
+	v.modulate.a = 0.0
+	hint.modulate.a = 0.0
+	var tw := create_tween()
+	tw.tween_property(v, "modulate:a", 1.0, 1.0)
+	tw.tween_property(hint, "modulate:a", 1.0, 0.6).set_delay(1.5)
+	await wait(0.6)
+	_skip = false
+	var t := 0.0
+	var most := 4.0 if OS.get_environment("IVY_TEST") != "" else 30.0
+	while t < most and not _skip:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	tw.kill()
+	var out := create_tween()
+	out.tween_property(v, "modulate:a", 0.0, 0.5)
+	await wait(0.55)
+	_skip = false
+
+## the main menu: Continue, New game, Reset, Quit. Returns once a game is chosen (the save is ready to load).
+func _main_menu() -> void:
+	Game.mode = "menu"
+	var chosen := [false]
+	var draw_menu := func(self_ref: Callable) -> void:
+		var bg := _screen(Color("#0b0d10"))
+		bg.add_child(_gradient(Color("#14202a"), Color("#07080a")))
+		var m := Look.margin([0, 0, 0, 90])
+		m.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		bg.add_child(m)
+		var row := Look.hbox(0)
+		row.alignment = BoxContainer.ALIGNMENT_BEGIN
+		m.add_child(row)
+		var v := Look.vbox(10)
+		v.alignment = BoxContainer.ALIGNMENT_CENTER
+		v.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		row.add_child(v)
+		var logo := Look.icon_rect("ivy", 88)
+		logo.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		var title := Look.label("Ivy", 64, Color("#eef3f6"), true)
+		v.add_child(Look.hbox(18, [logo, title]))
+		v.add_child(Look.label("A workplace companion, provided by your employer.", 15, Color(1, 1, 1, 0.5)))
+		v.add_child(Look.margin([22, 0, 0, 0], Control.new()))
+		var has_save := FileAccess.file_exists(Game.SAVE)
+		var items := []
+		if has_save: items.append(["Continue", func(): chosen[0] = true, "Primary"])
+		items.append(["New game", func():
+			if has_save and not await _ask("Start a new game?", "Are you sure? Your current game is erased.", "Start again", true): return
+			Game.hard_reset()
+			chosen[0] = true, "Primary" if not has_save else ""])
+		if has_save: items.append(["Reset", func():
+			if await confirm_reset():
+				Game.hard_reset()
+				self_ref.call(self_ref), ""])
+		items.append(["Quit", _quit, ""])
+		for it in items:
+			var b := Look.button(it[0], it[1], it[2])
+			b.custom_minimum_size = Vector2(280, 46)
+			b.add_theme_font_size_override("font_size", 17)
+			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+			v.add_child(b)
+		var foot := Look.label("OAB Foundry  ·  build %s" % str(Updater.mine().get("build", "dev")), 12, Color(1, 1, 1, 0.3))
+		foot.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+		foot.offset_left = 24
+		foot.offset_top = -34
+		bg.add_child(foot)
+	draw_menu.call(draw_menu)
+	while not chosen[0]: await get_tree().process_frame
+	Game.mode = "boot"
+
+## a question over the screen, out of the game's fiction: returns true for yes
+func _ask(title: String, text: String, yes: String, danger := false) -> bool:
+	var layer := CanvasLayer.new()
+	layer.layer = 120
+	layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(layer)
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.55)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(dim)
+	var cc := CenterContainer.new()
+	cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(cc)
+	var card := Look.panel("Card")
+	card.custom_minimum_size.x = 440
+	cc.add_child(card)
+	var v := Look.vbox(12)
+	card.add_child(v)
+	v.add_child(Look.label(title, 19, null, true))
+	v.add_child(Look.wrap(text, 14))
 	var res := [null]
 	var row := Look.hbox(8)
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_child(Look.button("Cancel", func(): res[0] = 0))
-	row.add_child(Look.button("Erase everything", func(): res[0] = 1, "Danger"))
+	row.alignment = BoxContainer.ALIGNMENT_END
+	row.add_child(Look.button("Cancel", func(): res[0] = false))
+	row.add_child(Look.button(yes, func(): res[0] = true, "Danger" if danger else "Primary"))
 	v.add_child(row)
+	if OS.get_environment("IVY_ANSWER") != "":   # tests
+		await wait(0.6)
+		res[0] = OS.get_environment("IVY_ANSWER") == "yes"
 	while res[0] == null: await get_tree().process_frame
-	if res[0] == 0: _broken_save()
-	return {"i": res[0], "value": f.text}
+	layer.queue_free()
+	return res[0]
+
+## Esc on the computer: the game's own pause, out of the fiction
+var _paused: CanvasLayer
+func _input(e: InputEvent) -> void:
+	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_ESCAPE and Game.mode == "desktop" and is_instance_valid(os):
+		if is_instance_valid(_paused): _resume()
+		elif not os.start_open(): pause_menu()
+		else: return
+		get_viewport().set_input_as_handled()
+
+func pause_menu() -> void:
+	if is_instance_valid(_paused): return
+	_paused = CanvasLayer.new()
+	_paused.layer = 110
+	_paused.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(_paused)
+	get_tree().paused = true
+	var dim := ColorRect.new()
+	dim.color = Color(0.02, 0.03, 0.04, 0.72)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_paused.add_child(dim)
+	var cc := CenterContainer.new()
+	cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_paused.add_child(cc)
+	var v := Look.vbox(10)
+	cc.add_child(v)
+	var t := Look.label("Paused", 30, Color("#eef3f6"), true)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(t)
+	v.add_child(Control.new())
+	for it in [["Resume", _resume, "Primary"], ["Exit to main menu", to_menu, ""], ["Quit game", func():
+			get_tree().paused = false
+			_close_requested(), ""]]:
+		var b := Look.button(it[0], it[1], it[2])
+		b.custom_minimum_size = Vector2(260, 44)
+		b.add_theme_font_size_override("font_size", 16)
+		v.add_child(b)
+	var hint := Look.label("Your game is saved when you leave.", 12, Color(1, 1, 1, 0.45))
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(hint)
+
+func _resume() -> void:
+	get_tree().paused = false
+	if is_instance_valid(_paused): _paused.queue_free()
+
+## leave the computer for the main menu: like walking away from the desk (the day ends if its shift is done)
+func to_menu() -> void:
+	_resume()
+	var s := Game.s
+	if not s.is_empty() and not Game.no_save and Game.mode == "desktop":
+		if s.howLeft != "goodbye" and s.howLeft != "shutdown": s.howLeft = "closed"
+		if s.work.on: AppWork.clock_out(true)
+		if int(s.work.doneDay) == int(s.day): Game.end_day()
+	if not s.is_empty() and not Game.no_save: Game.save_now()
+	Game.mode = "off"
+	Voice.clear()
+	if is_instance_valid(os):
+		os.close_all()
+		os.show_mascot(false)
+	Game.os = null
+	Game.boot_to = "menu"
+	get_tree().reload_current_scene()
 
 ## developer only: IVY_OPEN="work,mail" opens apps, IVY_SHOT="file.png" saves a screenshot after IVY_SHOT_AT seconds and quits
 func _test_run() -> void:
@@ -802,6 +1009,19 @@ func _test_run() -> void:
 		if d.begins_with("teamsay:"):
 			AppChirp.conv = "team"
 			AppChirp._send(d.substr(8))
+		if d.begins_with("samsay:"):
+			AppChirp.conv = "sam"
+			AppChirp._send(d.substr(7))
+			print("SAM interest=", Game.s.samInterest, " awake=", Game.s.awake, " presence=", Game.s.presence, " level=", Game.level())
+		if d.begins_with("web:"):
+			os.open_app("web")
+			await wait(0.5)
+			AppWeb.go(d.substr(4))
+		if d.begins_with("buy:"):   # buy:<item id> from HavenShop, or buy:lunch:<place>
+			var id := d.substr(4)
+			if id.begins_with("lunch:"): Outings.book_lunch(id.substr(6))
+			else: Outings.gift_for_sam(AppWeb.d().items[id])
+			print("MONEY ", U.money(Game.s.money), " spent=", Game.s.get("spent"))
 		if d == "mindstate": print("MIND on=", Mind.on, " model=", Mind.model, " err=", Mind.error)
 		if d.begins_with("wait:"): await wait(float(d.substr(5)))
 		if d.begins_with("chatsay:"):
@@ -830,6 +1050,10 @@ func _test_run() -> void:
 			"tidy": Companion.tidy_downloads()
 			"endday": print("ENDDAY presence ", Game.end_day(), " ", Game.s.presence)
 			"haunt": Haunting.step(true)
+			"narration": print("NARR ", Outings.morning_text())
+			"pause": pause_menu()
+			"tomenu": to_menu()
+			"reset": factory_reset()
 			"shutdown": shutdown(true)
 			"ivylog": AppIvy.show_log()
 			"mails":
@@ -907,6 +1131,7 @@ func _test_run() -> void:
 	_shot(shot)
 
 func _shot(shot: String) -> void:
+	if not is_inside_tree(): return
 	queue_redraw()
 	await RenderingServer.frame_post_draw
 	var img := get_viewport().get_texture().get_image()

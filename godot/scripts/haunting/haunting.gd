@@ -36,8 +36,8 @@ const EVENTS := [
 	{"k": "icons", "lv": 3, "w": 1.0, "cd": 12},
 	{"k": "wallpaper", "lv": 3, "w": 1.5, "once": true},
 	{"k": "eyes", "lv": 3, "w": 0.4, "cd": 25},
-	{"k": "realname", "lv": 3, "w": 4.0, "once": true, "tone": "love"},
-	{"k": "sayname", "lv": 3, "w": 1.5, "cd": 20, "tone": "love"},
+	{"k": "realname", "lv": 4, "w": 4.0, "once": true, "tone": "love"},
+	{"k": "sayname", "lv": 4, "w": 1.5, "cd": 20, "tone": "love"},
 	# stage 4
 	{"k": "swarm", "lv": 4, "w": 1.0, "cd": 15},
 	{"k": "samgone", "lv": 4, "w": 2.0, "once": true, "tone": "love"},

@@ -23,8 +23,9 @@ class Stage extends Control:
 	func _draw() -> void:
 		var w := size.x
 		var h := size.y
-		var tops := [Color("#fbe9f4"), Color("#fbe9f4"), Color("#ead9e8"), Color("#3a2440"), Color("#4a0e24")]
-		var bots := [Color("#e8dcfb"), Color("#e8dcfb"), Color("#cfc3e6"), Color("#1c1026"), Color("#090308")]
+		# stages 0-1: a cool, corporate office backdrop; from 2 it warms to pink, then darkens
+		var tops := [Color("#eef3f6"), Color("#eaf0f3"), Color("#fbe9f4"), Color("#3a2440"), Color("#4a0e24")]
+		var bots := [Color("#d9e5ec"), Color("#d6e0e6"), Color("#e8dcfb"), Color("#1c1026"), Color("#090308")]
 		var a: Color = tops[min(lv, 4)]
 		var b: Color = bots[min(lv, 4)]
 		draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(w, 0), Vector2(w, h), Vector2(0, h)]), PackedColorArray([a, a, b, b]))
@@ -32,7 +33,7 @@ class Stage extends Control:
 		var win := Rect2(w * 0.07, h * 0.08, w * 0.3, h * 0.4)
 		draw_rect(win.grow(8), Color("#4d3657") if lv >= 3 else Color.WHITE)
 		var s1 := Color("#141533") if lv >= 3 else Color("#a9d8ff")
-		var s2 := Color("#3b1d40") if lv >= 3 else Color("#ffd9ec")
+		var s2 := Color("#3b1d40") if lv >= 3 else Color("#ffd9ec") if lv == 2 else Color("#e3f1fa")
 		if together == "movie": s1 = Color("#222"); s2 = Color("#444")
 		draw_polygon(PackedVector2Array([win.position, Vector2(win.end.x, win.position.y), win.end, Vector2(win.position.x, win.end.y)]), PackedColorArray([s1, s1, s2, s2]))
 		draw_rect(Rect2(win.get_center().x - 3, win.position.y, 6, win.size.y), Color("#4d3657") if lv >= 3 else Color.WHITE)
@@ -42,7 +43,7 @@ class Stage extends Control:
 			draw_colored_polygon(PackedVector2Array([c + Vector2(-10, -14), c + Vector2(14, 0), c + Vector2(-10, 14)]), Color(1, 1, 1, k))
 		var sh := Rect2(w * 0.7, h * 0.22, w * 0.24, 8)
 		draw_rect(sh, Color("#e6cfa7"))
-		draw_circle(sh.position + Vector2(20, -14), 10, Color("#ffb7cf"))
+		draw_circle(sh.position + Vector2(20, -14), 10, Color("#ffb7cf") if lv >= 2 else Color("#9cc7d6"))
 		draw_circle(sh.position + Vector2(48, -12), 9, Color("#b9e6c9"))
 		if together == "music":
 			for i in 3:
@@ -181,9 +182,11 @@ static func _build(win: Win) -> void:
 ## the buttons on her panel: what the app does, plus what turns up later
 static func actions() -> Array:
 	var lv := Game.level()
-	var a := [["Tidy Downloads", func(): Companion.tidy_downloads()], ["Remind me...", ask_reminder], ["Take a break", spend_time], ["Ask me something", func(): ask_me()],
-		["Help with Haven", ask_help], ["Headpat", headpat]]
-	if lv >= 2: a.append(["Hold her hand", hold_hand])
+	if lv < 2:   # the product: a work assistant's menu
+		return [["Tidy Downloads", func(): Companion.tidy_downloads()], ["Set a reminder...", ask_reminder], ["Take a break", spend_time],
+			["Personalise Ivy", func(): ask_me()], ["Help with Haven", ask_help], ["Sign off for the day", say_goodbye], ["Quit Ivy", func(): Companion.quit()]]
+	var a := [["Tidy Downloads", func(): Companion.tidy_downloads()], ["Remind me...", ask_reminder], ["Spend time with her", spend_time], ["Ask me something", func(): ask_me()],
+		["Help with Haven", ask_help], ["Headpat", headpat], ["Hold her hand", hold_hand]]
 	if lv >= 3: a.append(["Her diary", open_diary])
 	a.append(["Say good night", say_goodbye])
 	if lv < 4: a.append(["Quit Ivy", func(): Companion.quit()])
@@ -193,10 +196,12 @@ static func refresh(rebuild := false) -> void:
 	var s := Game.s
 	if not is_instance_valid(mood_l) or not mood_l.is_inside_tree(): return
 	var lv := Game.level()
-	bars.love.name.text = "Mood"
+	bars.love.name.text = "Status" if lv < 2 else "Mood"
+	bars.love.bar.visible = lv >= 2
 	bars.love.bar.value = s.stats.love
 	bars.love.num.text = Game.mood_label()
-	bars.attachment.name.text = ["Friendship", "Friendship", "Friendship", "Attachment", "♡"][lv]
+	for k in ["name", "bar", "num"]: bars.attachment[k].visible = lv >= 2   # a product has no feelings to show
+	bars.attachment.name.text = ["Rapport", "Rapport", "Attachment", "Attachment", "♡"][lv]
 	bars.attachment.bar.value = s.attachment
 	bars.attachment.num.text = str(roundi(s.attachment)) if lv < 4 else "∞"
 	mood_l.text = "running" if Game.ivy_on() else "quit" if s.ivy.installed else "not installed"
@@ -245,7 +250,9 @@ static func submit(raw: String) -> void:
 	Game.bump("love", 1.2)
 	Game.note("talked")
 	if int(s.today.get("talked", 0)) <= 12: Game.attach(0.6)
-	if Game.level() >= 2 and RegEx.create_from_string("(?i)\\bsam\\b").search(text): Game.grow(0.5)
+	if RegEx.create_from_string("(?i)\\bsam\\b").search(text):
+		Game.sam_interest(3.0)
+		if Game.level() >= 2: Game.grow(0.5)
 	Game.save_soon()
 	if possessed:
 		Voice.say(U.pick(Lines.d.POSSESSED), "yandere")
@@ -425,16 +432,18 @@ static func headpat() -> void:
 static func spend_time() -> void:
 	if Game.spending: return
 	var lv := Game.level()
-	var what = await os().dialog("Take a break with Ivy" if lv < 2 else "Spend time with Ivy", "What do you want to do?", ["Watch something", "Listen to music", "Just sit"])
+	var what
+	if lv < 2: what = await os().dialog("Take a short break", "Ivy can guide a five-minute break.", ["Stretch", "Breathe", "Rest my eyes"])
+	else: what = await os().dialog("Spend time with Ivy", "What do you want to do?", ["Watch something", "Listen to music", "Just sit"])
 	Game.spending = true
 	var r: Dictionary = Lines.n.HAVE_A_BREAK if lv < 2 else Lines.d.REACT.time
 	Voice.say(U.pick(r.start), "happy")
-	if is_instance_valid(stage): stage.together = ["movie", "music", "sit"][what]
+	if is_instance_valid(stage): stage.together = ["sit", "music", "sit"][what] if lv < 2 else ["movie", "music", "sit"][what]
 	for i in 3:
 		await os().wait(9.0)
 		Game.bump("attention", 7)
 		Game.bump("love", 2)
-		if i < 2: Voice.say(U.pick(r.during), "stare" if dark() else U.pick(["love", "happy", "smile"]))
+		if i < 2: Voice.say(U.pick(r.during), "stare" if dark() else U.pick(["neutral", "smile"]) if lv < 2 else U.pick(["love", "happy", "smile"]))
 	if is_instance_valid(stage):
 		stage.together = ""
 		stage.queue_redraw()

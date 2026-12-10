@@ -1,0 +1,56 @@
+{
+  "_help": "The short narration shown before each workday. 'days' are written for particular workdays; other days pick from 'pool' by Ivy's stage (0-4). After it, what happened since yesterday: a lunch with Sam ('story' on the place in web.json's 'lunch', else 'lunch'), a lunch she cancelled ('lunchCancelled'), a gift that arrived ('gift'), a shift you skipped ('missed'). {name}, {day}, {company}, {boss}, {place} and {gift} are filled in.",
+  "days": {
+    "1": "Your first day at {company}. The laptop they sent is on the kitchen table, next to a mug of coffee going cold. The job is remote: a queue of tickets, a team you'll only ever see as names in a chat.",
+    "2": "The flat is quiet. You find the new routine already: coffee, the chair, the Haven computer humming awake.",
+    "3": "It rained in the night. You sit down at the desk with wet hair and the window open a crack.",
+    "4": "Your phone has a missed call from your mum and three memes from Sam. You'll get to them.",
+    "5": "Halfway through the week. The coffee's better today: you found the good beans at the back of the cupboard.",
+    "6": "Saturday on the calendar, Tuesday in your bones. The queue doesn't care what day it is.",
+    "7": "A week at {company}. Your performance review is waiting somewhere in {boss}'s inbox."
+  },
+  "pool": {
+    "0": [
+      "Another workday. Coffee, the chair, the familiar start-up chime.",
+      "The street outside is busy. Inside, it's you and the queue.",
+      "You open the curtains, then close them again because of the glare on the screen.",
+      "The kettle clicks off as the computer finishes starting."
+    ],
+    "1": [
+      "The computer was already on when you sat down. You must have forgotten to shut it down.",
+      "You slept badly. You dreamed of a chime, over and over.",
+      "The coffee's fine. The computer's fan is louder than you remember."
+    ],
+    "2": [
+      "You don't remember leaving the screen this bright.",
+      "You go to make coffee and find yourself back at the desk instead.",
+      "The flat feels smaller today. The screen feels closer."
+    ],
+    "3": [
+      "The computer was warm when you touched it, like it had been running all night.",
+      "You haven't been outside in a while. It doesn't feel like a while.",
+      "You sit down. You don't remember deciding to."
+    ],
+    "4": [
+      "You.",
+      "The game is still open. It always is.",
+      "There is a chair, a screen, and you."
+    ]
+  },
+  "lunch": [
+    "Yesterday you had lunch with Sam at {place}. It was the first time in ages you laughed until your face hurt.",
+    "Lunch with Sam at {place} ran long. You didn't mind."
+  ],
+  "lunchCancelled": [
+    "Yesterday, Sam waited at {place} for forty minutes. Your booking had been cancelled. You never got the message.",
+    "You went to {place} yesterday. There was no booking under your name, and Sam had gone home."
+  ],
+  "gift": [
+    "Sam's {gift} arrived yesterday. There's a photo of it in your messages, and a lot of exclamation marks.",
+    "Sam got the {gift}. You can tell from the messages that it landed well."
+  ],
+  "missed": [
+    "You didn't work yesterday. Nobody at {company} has said anything about it. Yet.",
+    "Yesterday's queue is still sitting there, unclaimed."
+  ]
+}

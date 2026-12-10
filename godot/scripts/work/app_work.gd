@@ -69,7 +69,7 @@ static func _shift() -> void:
 		if Work.can_start(s):
 			view.add_child(_h("Day %d" % int(s.day)))
 			view.add_child(Look.label(Work.title(), 14, Look.c.dim, true))
-			view.add_child(Look.wrap("Today's queue: %d tickets. You're paid %s for every one you get right, %s more if it's done inside its time, and a %s bonus for a clean shift (90%% or better)." % [Work.quota(), U.money(Work.pay_right()), U.money(Work.pay_speed()), U.money(Work.pay_bonus())], 15))
+			view.add_child(Look.wrap("Today's queue: %d tickets. Shift pay: %s when you clock out. Each ticket you get right adds %s, and %s more if it's done inside its time.\nFinish every ticket: +%s. Get them all right: +%s more." % [Work.quota(), U.money(Work.pay_shift()), U.money(Work.pay_right()), U.money(Work.pay_speed()), U.money(Work.pay_complete()), U.money(Work.pay_perfect())], 15))
 			if Work.ivy_queue(s): view.add_child(Look.wrap("Your queue runs through Ivy Companion: she'll bring you each ticket in her chat.", 14, Look.c.accent))
 			if lv >= 4: view.add_child(Look.wrap("ivy is also signed in to this account.", 13, Look.c.accent))
 			var b := Look.button("Clock in", clock_in, "Primary")
@@ -492,9 +492,20 @@ static func finish() -> void:
 	wk.doneDay = int(s.day)
 	var done: int = int(shift.right) + int(shift.wrong)
 	var acc: float = float(shift.right) / max(1, done)
-	if not shift.early and acc >= 0.9:
-		Game.pay(Work.pay_bonus(), "%s: clean shift bonus, shift %d" % [Work.company(), shift.day])
-		shift.earned = int(shift.earned) + Work.pay_bonus()
+	# the shift payout (the share done, if they left early), then the completion and perfect bonuses
+	var base := Work.pay_shift() if not shift.early else roundi(Work.pay_shift() * float(done) / max(1, shift.tasks.size()))
+	if base > 0:
+		Game.pay(base, "%s: shift pay, shift %d" % [Work.company(), shift.day])
+		shift.earned = int(shift.earned) + base
+	shift.bonus = []
+	if not shift.early and done > 0:
+		Game.pay(Work.pay_complete(), "%s: completion bonus, shift %d" % [Work.company(), shift.day])
+		shift.earned = int(shift.earned) + Work.pay_complete()
+		shift.bonus.append("complete")
+		if int(shift.wrong) == 0:
+			Game.pay(Work.pay_perfect(), "%s: perfect shift bonus, shift %d" % [Work.company(), shift.day])
+			shift.earned = int(shift.earned) + Work.pay_perfect()
+			shift.bonus.append("perfect")
 	var score = acc * 100.0 if not shift.early else acc * 100.0 * float(done) / max(1, shift.tasks.size())
 	wk.rating = clamp(float(wk.rating) * 0.7 + score * 0.3, 0.0, 100.0)
 	wk.history.append({"day": shift.day, "date": wk.lastDate, "right": shift.right, "wrong": shift.wrong, "earned": shift.earned, "early": shift.early, "ivy": shift.ivyMail, "fast": int(shift.get("fast", 0))})
@@ -505,6 +516,10 @@ static func finish() -> void:
 	if is_instance_valid(view):
 		render()
 		view.add_child(Look.label("Shift done: %d right, %d wrong, %s earned." % [shift.right, shift.wrong, U.money(shift.earned)], 16, Look.c.accent, true))
+		var lines := ["Shift pay: %s" % U.money(base)]
+		if "complete" in shift.bonus: lines.append("Completion bonus: %s" % U.money(Work.pay_complete()))
+		if "perfect" in shift.bonus: lines.append("Perfect shift bonus: %s" % U.money(Work.pay_perfect()))
+		view.add_child(Look.label("\n".join(lines), 14, Look.c.dim))
 	Story.event("clockout")
 	var lv := Game.level()
 	if Game.mode == "desktop":
@@ -522,7 +537,7 @@ static func clock_out(quiet := false) -> void:
 	if not w().on: return
 	var shift: Dictionary = sh()
 	if not quiet and int(shift.i) < shift.tasks.size():
-		var r = await os().dialog("Clock out", "You've done %d of %d tasks. Clock out early? You won't get the clean-shift bonus." % [shift.i, shift.tasks.size()], ["Keep working", "Clock out"], {"icon": "work"})
+		var r = await os().dialog("Clock out", "You've done %d of %d tasks. Clock out early? You'll only get that share of your shift pay, and no bonuses." % [shift.i, shift.tasks.size()], ["Keep working", "Clock out"], {"icon": "work"})
 		if r != 1: return
 	shift.early = int(shift.i) < shift.tasks.size()
 	finish()

@@ -63,14 +63,20 @@ static func greet(away: int) -> void:
 static func shift_note() -> String:
 	var st := s()
 	if Work.can_start(st): return "today's queue is ready in Work."
-	if int(st.work.doneDay) == int(st.day): return "your shift's already done!"
-	return "everything's on track."
+	if int(st.work.doneDay) == int(st.day): return "your shift is already done."
+	return "everything is on track."
 
 # ---------------------------------------------------------------- every second
 static func tick() -> void:
 	var st := s()
 	if not Game.ivy_on() or Game.busy > 0 or Voice.busy or Game.spending: return
 	var t := U.now()
+	# the moment she noticed Sam: said once, calmly, a few seconds after
+	if st.flags.has("samNoticeAt") and t >= int(st.flags.samNoticeAt):
+		st.flags.erase("samNoticeAt")
+		say("SAM_NOTICE_IGNORED" if st.flags.get("wokeBy") == "ignored" else "SAM_NOTICE", "neutral")
+		Voice.flash_face("stare", 0.15)
+		return
 	# shift reminder: once a few minutes into the day, again later
 	if Work.can_start(st) and not st.work.on and t - _day_began > NUDGE_AFTER * (1 + _nudged * 3) and _nudged < 2 and setting("reminders"):
 		_nudged += 1

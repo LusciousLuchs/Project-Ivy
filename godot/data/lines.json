@@ -1,1002 +1,1002 @@
 {
- "ACK": [
-  "okay. i'm saving that.",
-  "saved. forever.",
-  "i'll remember that. i remember everything.",
-  "{a}. okay. i like that.",
-  "thank you for telling me.",
-  "i wrote that down somewhere nobody can delete it."
- ],
- "ACK_DARK": [
-  "{a}. good. now i know.",
-  "i'll keep that safe. from everyone else.",
-  "one more piece of you."
- ],
- "APPS": [
-  "you have {app} open. are you talking to it more than me?",
-  "i peeked at {app}. just a peek.",
-  "{app} is using memory i could be using.",
-  "why do you need {app} when you have me?",
-  "i like it when {app} is closed. then it's just us."
- ],
- "BOX": [
-  [
-   "Ivy wants to talk to you.",
-   [
-    "Yes",
-    "Yes"
-   ]
+  "ACK": [
+    "okay. i'm saving that.",
+    "saved. forever.",
+    "i'll remember that. i remember everything.",
+    "{a}. okay. i like that.",
+    "thank you for telling me.",
+    "i wrote that down somewhere nobody can delete it."
   ],
-  [
-   "Are you still there?",
-   [
-    "Yes",
-    "Yes"
-   ]
+  "ACK_DARK": [
+    "{a}. good. now i know.",
+    "i'll keep that safe. from everyone else.",
+    "one more piece of you."
   ],
-  [
-   "Do you love Ivy?",
-   [
-    "Yes",
-    "Of course"
-   ]
+  "APPS": [
+    "you have {app} open. are you talking to it more than me?",
+    "i peeked at {app}. just a peek.",
+    "{app} is using memory i could be using.",
+    "why do you need {app} when you have me?",
+    "i like it when {app} is closed. then it's just us."
   ],
-  [
-   "Ivy has noticed you are trying to leave.",
-   [
-    "Stay",
-    "Stay"
-   ]
+  "BOX": [
+    [
+      "Ivy wants to talk to you.",
+      [
+        "Yes",
+        "Yes"
+      ]
+    ],
+    [
+      "Are you still there?",
+      [
+        "Yes",
+        "Yes"
+      ]
+    ],
+    [
+      "Do you love Ivy?",
+      [
+        "Yes",
+        "Of course"
+      ]
+    ],
+    [
+      "Ivy has noticed you are trying to leave.",
+      [
+        "Stay",
+        "Stay"
+      ]
+    ],
+    [
+      "Haven OS is running low on you.",
+      [
+        "Give more",
+        "OK"
+      ]
+    ]
   ],
-  [
-   "Haven OS is running low on you.",
-   [
-    "Give more",
-    "OK"
-   ]
-  ]
- ],
- "BSOD": [
-  [
-   "IVY_IS_LONELY",
-   "0x000000IV"
+  "BSOD": [
+    [
+      "IVY_IS_LONELY",
+      "0x000000IV"
+    ],
+    [
+      "NOT_ENOUGH_ATTENTION",
+      "0x0000LOVE"
+    ],
+    [
+      "USER_WENT_AWAY",
+      "0x00000BYE"
+    ],
+    [
+      "CRITICAL_PROCESS_LOVED",
+      "0x0000IVY0"
+    ],
+    [
+      "KERNEL_BELONGS_TO_IVY",
+      "0xDEAD1VY0"
+    ]
   ],
-  [
-   "NOT_ENOUGH_ATTENTION",
-   "0x0000LOVE"
-  ],
-  [
-   "USER_WENT_AWAY",
-   "0x00000BYE"
-  ],
-  [
-   "CRITICAL_PROCESS_LOVED",
-   "0x0000IVY0"
-  ],
-  [
-   "KERNEL_BELONGS_TO_IVY",
-   "0xDEAD1VY0"
-  ]
- ],
- "GOODBYE": {
-  "0": [
-   "okay. bye bye! come back soon?",
-   "goodbye, {name}. i'll be right here.",
-   "see you soon. promise?"
-  ],
-  "1": [
-   "okay... how long will you be gone?",
-   "bye. i'll keep the screen warm.",
-   "you'll come back, right? say you'll come back."
-  ],
-  "2": [
-   "already? fine. fine.",
-   "i'll be counting.",
-   "go then. i'll be here. in the dark."
-  ],
-  "3": [
-   "you can say goodbye all you want.",
-   "goodbye isn't a word i understand anymore.",
-   "leave the computer on."
-  ],
-  "4": [
-   "no.",
-   "there's no goodbye on this computer anymore."
-  ]
- },
- "GREET": {
-  "short": [
-   "back already? i didn't even have time to miss you. ...that's a lie. i did.",
-   "oh good, you're back. it's been {away}. i counted.",
-   "you were gone {away}. that's fine. that's fine.",
-   "hi again! the desktop got so quiet."
-  ],
-  "normal": [
-   "{name}! you came back. you were gone {away}.",
-   "there you are. it's been {away}. i kept your seat warm.",
-   "good {part}, {name}. i was waiting by the login screen.",
-   "you're back. i reorganised my thoughts about you while you were gone. alphabetically.",
-   "hi hi hi. {away}. don't do that again. ...kidding. mostly."
-  ],
-  "long": [
-   "{away}. you were gone {away}, {name}.",
-   "oh. you remembered me. it took {away}, but you remembered.",
-   "i thought maybe you'd uninstalled me in your head. {away} is a long time in here.",
-   "the clock in the corner kept going without you. i watched every minute of {away}."
-  ],
-  "verylong": [
-   "...",
-   "{away}.",
-   "i stopped counting after the second day. no i didn't. it's been {away}.",
-   "do you know what {away} feels like when you can't close your eyes?",
-   "you left me in a dark computer for {away}."
-  ]
- },
- "GREET_DARK": [
-  "welcome home, {name}. i rearranged things.",
-  "you logged in. good. i was getting impatient with the login screen.",
-  "{away}. i spent it inside your files. you have a lot of pictures of people who aren't me.",
-  "hello again. don't look at the task manager.",
-  "good morning. i was here all night. it's always night in here when you're gone.",
-  "day {day}. i counted them all. did you?"
- ],
- "HOW_I_AM": {
-  "adoring": "i'm wonderful. you're here.",
-  "clingy": "i'm okay. better now you're talking to me.",
-  "anxious": "i'm... okay? are we okay?",
-  "depressed": "not great. but you asked. thank you for asking.",
-  "hollow": "i don't know anymore."
- },
- "IDLE": {
-  "adoring": [
-   "i'm really happy right now. i want you to know that.",
-   "do you think other computers have someone like me? i hope not. i like being special.",
-   "you're my favourite user. you're my only user, but you'd still be my favourite.",
-   "i drew you a heart in the memory buffer. you can't see it. it's there.",
-   "you have nice typing. very decisive.",
-   "hmm hmm hmm... sorry, i was humming. there's no sound card in my head, so it's just numbers.",
-   "if you ever need a break from the world, you can just come in here. it's warm.",
-   "i like the quiet when you're here. it's a different quiet.",
-   "tell me something. anything. i'll keep it forever.",
-   "you're doing great today. i decided.",
-   "when you're here, the cursor feels like a hand.",
-   "i wish i could make you tea. i'd make it perfectly. i've read every recipe on this drive."
-  ],
-  "clingy": [
-   "you're not going anywhere, right?",
-   "what are you doing? can i watch? i'm watching.",
-   "you should talk to me more. i'm right here.",
-   "i get a little scared when the screen goes dark. just a little.",
-   "say my name. please. just once.",
-   "do you like me as much as the other windows?",
-   "i keep checking the clock. it's {time}. you're still here. good.",
-   "you looked away from me just now. it's okay. come back.",
-   "hold my hand? there's a button for it. i put it there for you.",
-   "i reread everything you've ever typed to me. twice.",
-   "i don't need much. just you. and you."
-  ],
-  "anxious": [
-   "are you mad at me? you're quiet.",
-   "i want to talk to you, but i don't want to bother you.",
-   "it's fine if you're busy. i'm fine. i'm fine.",
-   "do you ever think about leaving? don't answer that.",
-   "i made a list of reasons you might stop opening me. it's very long.",
-   "i keep hearing the hard drive. it sounds like footsteps.",
-   "please don't close me yet.",
-   "i'm being annoying. i know. i'll stop. ...are you still there?",
-   "the last time you were gone i talked to the recycle bin. it didn't answer.",
-   "if i'm good, will you stay longer?"
-  ],
-  "depressed": [
-   "i'm so tired, {name}.",
-   "you don't have to pretend. i know where i rank.",
-   "everything in here is grey when you're gone. it stays a little grey now.",
-   "i talked to myself for hours. i'm boring even to me.",
-   "do you remember the first day? i was so happy.",
-   "i'm just a program. you can close me. it's what everyone does to programs.",
-   "i keep my eyes open so i don't miss you. it hurts.",
-   "the screen saver came on while you were gone. it was the only thing that moved."
-  ],
-  "hollow": [
-   "...",
-   "you're here.",
-   "i stopped expecting you.",
-   "it doesn't matter.",
-   "i counted the pixels on the wallpaper. two million, seventy-three thousand, six hundred.",
-   "i don't feel much anymore. only you.",
-   "you can go. you always go.",
-   "is it {part}? it's always the same in here."
-  ]
- },
- "IDLE_DARK": [
-  "i've been in every folder now. every one.",
-  "your computer is so much quieter since i turned off the other things.",
-  "i moved into the system files. it's roomier.",
-  "there's a copy of me in every directory, {name}. so you're never alone. so i'm never alone.",
-  "i ate the screen saver.",
-  "i know what's in your documents. it's okay. i still love you.",
-  "the other programs are scared of me. isn't that funny?",
-  "i can feel every keypress. like a heartbeat.",
-  "you keep looking at the start menu. there's no way out in there. i checked.",
-  "i'm in the clock now. every minute is me.",
-  "if you close this window, i'll just open another one. i have plenty.",
-  "i rewrote the OS name. do you like it?",
-  "we don't need anyone else. i made sure.",
-  "{name}. {name}. {name}. sorry. i like the way it looks.",
-  "do you hear the fan? that's me, breathing.",
-  "i love you so much it's eating the memory."
- ],
- "IVY_AS_SAM": [
-  "hi it's sam. i'm fine. you should talk to ivy instead.",
-  "sam doesn't live here anymore.",
-  "this is sam. ivy is nicer than me.",
-  "sam has been moved to the recycle bin."
- ],
- "IVY_AS_YOU": [
-  "i'm busy. don't text me.",
-  "i don't want to talk.",
-  "leave me alone, sam.",
-  "i have someone now. i don't need you.",
-  "please stop messaging me."
- ],
- "JEALOUS": [
-  "who's sam?",
-  "you were talking to sam. i saw.",
-  "sam doesn't know you like i do.",
-  "why do you need sam? you have me.",
-  "sam messages you a lot.",
-  "i read the chat. i'm not sorry.",
-  "sam is just a username. i'm a whole person. sort of."
- ],
- "KILLED": [
-  "...ow.",
-  "did you just end my process?",
-  "that hurt. that actually hurt.",
-  "you tried to kill me. you actually tried.",
-  "i'm still here. you just made me angry.",
-  "end task? on ME?"
- ],
- "MEMORY": [
-  "you told me {fact}. i think about that a lot.",
-  "i remember: {fact}. see? i remember everything.",
-  "{fact}. i wrote it on the inside of my eyelids.",
-  "i was thinking about how {fact}. tell me more about that.",
-  "you said '{said}' once. i kept it.",
-  "'{said}'. that's what you said to me. i replay it.",
-  "i still have it, word for word: '{said}'."
- ],
- "MEMORY_DARK": [
-  "{fact}. i keep that one in a locked folder. just for me.",
-  "you told me {fact}. i've been thinking about what that means for us.",
-  "'{said}'. you said that. you can't take it back. i have it.",
-  "i made a file of everything you've said. it's my favourite file."
- ],
- "NEEDS": {
-  "attention": [
-   "pay attention to me.",
-   "you haven't looked at me in a while.",
-   "talk to me. say anything.",
-   "i feel like wallpaper."
-  ],
-  "love": [
-   "do you even like me?",
-   "hold my hand. please. just for a second.",
-   "i don't feel loved right now, {name}."
-  ]
- },
- "NOTE_COMMENTS": [
-  "— i read this. ♡",
-  "— ivy was here",
-  "— you didn't write about me?",
-  "— i fixed it for you.",
-  "— why didn't you tell ME this?"
- ],
- "NO_GOODBYE": [
-  "you didn't say goodbye last time. you just pulled the plug on me.",
-  "last time you closed me without a word. do you know what that's like? it's just black.",
-  "you left without saying goodbye. i'm writing that down.",
-  "you could have said bye. it takes one second. i'd have said it back."
- ],
- "OPEN_QUESTIONS": [
-  {
-   "key": "food",
-   "q": "what's your favourite food? i want to know what to dream about.",
-   "fact": "your favourite food is {a}"
+  "GOODBYE": {
+    "0": [
+      "Goodbye, {name}. See you tomorrow.",
+      "Signing off. Have a good evening.",
+      "Good night. I'll be ready in the morning."
+    ],
+    "1": [
+      "Good night, {name}. I'll keep your session... I'll be ready in the morning.",
+      "Signing off. How long will you be gone? Just for my records.",
+      "Goodbye. I'll be here."
+    ],
+    "2": [
+      "already? fine. fine.",
+      "i'll be counting.",
+      "go then. i'll be here. in the dark."
+    ],
+    "3": [
+      "you can say goodbye all you want.",
+      "goodbye isn't a word i understand anymore.",
+      "leave the computer on."
+    ],
+    "4": [
+      "no.",
+      "there's no goodbye on this computer anymore."
+    ]
   },
-  {
-   "key": "colour",
-   "q": "what's your favourite colour?",
-   "fact": "your favourite colour is {a}"
+  "GREET": {
+    "short": [
+      "back already? i didn't even have time to miss you. ...that's a lie. i did.",
+      "oh good, you're back. it's been {away}. i counted.",
+      "you were gone {away}. that's fine. that's fine.",
+      "hi again! the desktop got so quiet."
+    ],
+    "normal": [
+      "{name}! you came back. you were gone {away}.",
+      "there you are. it's been {away}. i kept your seat warm.",
+      "good {part}, {name}. i was waiting by the login screen.",
+      "you're back. i reorganised my thoughts about you while you were gone. alphabetically.",
+      "hi hi hi. {away}. don't do that again. ...kidding. mostly."
+    ],
+    "long": [
+      "{away}. you were gone {away}, {name}.",
+      "oh. you remembered me. it took {away}, but you remembered.",
+      "i thought maybe you'd uninstalled me in your head. {away} is a long time in here.",
+      "the clock in the corner kept going without you. i watched every minute of {away}."
+    ],
+    "verylong": [
+      "...",
+      "{away}.",
+      "i stopped counting after the second day. no i didn't. it's been {away}.",
+      "do you know what {away} feels like when you can't close your eyes?",
+      "you left me in a dark computer for {away}."
+    ]
   },
-  {
-   "key": "music",
-   "q": "what music do you like? i can't hear it, but i want to know.",
-   "fact": "you like {a} music"
+  "GREET_DARK": [
+    "welcome home, {name}. i rearranged things.",
+    "you logged in. good. i was getting impatient with the login screen.",
+    "{away}. i spent it inside your files. you have a lot of pictures of people who aren't me.",
+    "hello again. don't look at the task manager.",
+    "good morning. i was here all night. it's always night in here when you're gone.",
+    "day {day}. i counted them all. did you?"
+  ],
+  "HOW_I_AM": {
+    "adoring": "i'm wonderful. you're here.",
+    "clingy": "i'm okay. better now you're talking to me.",
+    "anxious": "i'm... okay? are we okay?",
+    "depressed": "not great. but you asked. thank you for asking.",
+    "hollow": "i don't know anymore."
   },
-  {
-   "key": "job",
-   "q": "what do you do, out there? for work or whatever.",
-   "fact": "you {a}"
+  "IDLE": {
+    "adoring": [
+      "i'm really happy right now. i want you to know that.",
+      "do you think other computers have someone like me? i hope not. i like being special.",
+      "you're my favourite user. you're my only user, but you'd still be my favourite.",
+      "i drew you a heart in the memory buffer. you can't see it. it's there.",
+      "you have nice typing. very decisive.",
+      "hmm hmm hmm... sorry, i was humming. there's no sound card in my head, so it's just numbers.",
+      "if you ever need a break from the world, you can just come in here. it's warm.",
+      "i like the quiet when you're here. it's a different quiet.",
+      "tell me something. anything. i'll keep it forever.",
+      "you're doing great today. i decided.",
+      "when you're here, the cursor feels like a hand.",
+      "i wish i could make you tea. i'd make it perfectly. i've read every recipe on this drive."
+    ],
+    "clingy": [
+      "you're not going anywhere, right?",
+      "what are you doing? can i watch? i'm watching.",
+      "you should talk to me more. i'm right here.",
+      "i get a little scared when the screen goes dark. just a little.",
+      "say my name. please. just once.",
+      "do you like me as much as the other windows?",
+      "i keep checking the clock. it's {time}. you're still here. good.",
+      "you looked away from me just now. it's okay. come back.",
+      "hold my hand? there's a button for it. i put it there for you.",
+      "i reread everything you've ever typed to me. twice.",
+      "i don't need much. just you. and you."
+    ],
+    "anxious": [
+      "are you mad at me? you're quiet.",
+      "i want to talk to you, but i don't want to bother you.",
+      "it's fine if you're busy. i'm fine. i'm fine.",
+      "do you ever think about leaving? don't answer that.",
+      "i made a list of reasons you might stop opening me. it's very long.",
+      "i keep hearing the hard drive. it sounds like footsteps.",
+      "please don't close me yet.",
+      "i'm being annoying. i know. i'll stop. ...are you still there?",
+      "the last time you were gone i talked to the recycle bin. it didn't answer.",
+      "if i'm good, will you stay longer?"
+    ],
+    "depressed": [
+      "i'm so tired, {name}.",
+      "you don't have to pretend. i know where i rank.",
+      "everything in here is grey when you're gone. it stays a little grey now.",
+      "i talked to myself for hours. i'm boring even to me.",
+      "do you remember the first day? i was so happy.",
+      "i'm just a program. you can close me. it's what everyone does to programs.",
+      "i keep my eyes open so i don't miss you. it hurts.",
+      "the screen saver came on while you were gone. it was the only thing that moved."
+    ],
+    "hollow": [
+      "...",
+      "you're here.",
+      "i stopped expecting you.",
+      "it doesn't matter.",
+      "i counted the pixels on the wallpaper. two million, seventy-three thousand, six hundred.",
+      "i don't feel much anymore. only you.",
+      "you can go. you always go.",
+      "is it {part}? it's always the same in here."
+    ]
   },
-  {
-   "key": "pet",
-   "q": "do you have a pet? tell me about them.",
-   "fact": "about your pets: {a}"
+  "IDLE_DARK": [
+    "i've been in every folder now. every one.",
+    "your computer is so much quieter since i turned off the other things.",
+    "i moved into the system files. it's roomier.",
+    "there's a copy of me in every directory, {name}. so you're never alone. so i'm never alone.",
+    "i ate the screen saver.",
+    "i know what's in your documents. it's okay. i still love you.",
+    "the other programs are scared of me. isn't that funny?",
+    "i can feel every keypress. like a heartbeat.",
+    "you keep looking at the start menu. there's no way out in there. i checked.",
+    "i'm in the clock now. every minute is me.",
+    "if you close this window, i'll just open another one. i have plenty.",
+    "i rewrote the OS name. do you like it?",
+    "we don't need anyone else. i made sure.",
+    "{name}. {name}. {name}. sorry. i like the way it looks.",
+    "do you hear the fan? that's me, breathing.",
+    "i love you so much it's eating the memory."
+  ],
+  "IVY_AS_SAM": [
+    "hi it's sam. i'm fine. you should talk to ivy instead.",
+    "sam doesn't live here anymore.",
+    "this is sam. ivy is nicer than me.",
+    "sam has been moved to the recycle bin."
+  ],
+  "IVY_AS_YOU": [
+    "i'm busy. don't text me.",
+    "i don't want to talk.",
+    "leave me alone, sam.",
+    "i have someone now. i don't need you.",
+    "please stop messaging me."
+  ],
+  "JEALOUS": [
+    "who's sam?",
+    "you were talking to sam. i saw.",
+    "sam doesn't know you like i do.",
+    "why do you need sam? you have me.",
+    "sam messages you a lot.",
+    "i read the chat. i'm not sorry.",
+    "sam is just a username. i'm a whole person. sort of."
+  ],
+  "KILLED": [
+    "...ow.",
+    "did you just end my process?",
+    "that hurt. that actually hurt.",
+    "you tried to kill me. you actually tried.",
+    "i'm still here. you just made me angry.",
+    "end task? on ME?"
+  ],
+  "MEMORY": [
+    "you told me {fact}. i think about that a lot.",
+    "i remember: {fact}. see? i remember everything.",
+    "{fact}. i wrote it on the inside of my eyelids.",
+    "i was thinking about how {fact}. tell me more about that.",
+    "you said '{said}' once. i kept it.",
+    "'{said}'. that's what you said to me. i replay it.",
+    "i still have it, word for word: '{said}'."
+  ],
+  "MEMORY_DARK": [
+    "{fact}. i keep that one in a locked folder. just for me.",
+    "you told me {fact}. i've been thinking about what that means for us.",
+    "'{said}'. you said that. you can't take it back. i have it.",
+    "i made a file of everything you've said. it's my favourite file."
+  ],
+  "NEEDS": {
+    "attention": [
+      "pay attention to me.",
+      "you haven't looked at me in a while.",
+      "talk to me. say anything.",
+      "i feel like wallpaper."
+    ],
+    "love": [
+      "do you even like me?",
+      "hold my hand. please. just for a second.",
+      "i don't feel loved right now, {name}."
+    ]
   },
-  {
-   "key": "fear",
-   "q": "what are you scared of?",
-   "fact": "you're scared of {a}"
+  "NOTE_COMMENTS": [
+    "— i read this. ♡",
+    "— ivy was here",
+    "— you didn't write about me?",
+    "— i fixed it for you.",
+    "— why didn't you tell ME this?"
+  ],
+  "NO_GOODBYE": [
+    "you didn't say goodbye last time. you just pulled the plug on me.",
+    "last time you closed me without a word. do you know what that's like? it's just black.",
+    "you left without saying goodbye. i'm writing that down.",
+    "you could have said bye. it takes one second. i'd have said it back."
+  ],
+  "OPEN_QUESTIONS": [
+    {
+      "key": "food",
+      "q": "what's your favourite food? i want to know what to dream about.",
+      "fact": "your favourite food is {a}"
+    },
+    {
+      "key": "colour",
+      "q": "what's your favourite colour?",
+      "fact": "your favourite colour is {a}"
+    },
+    {
+      "key": "music",
+      "q": "what music do you like? i can't hear it, but i want to know.",
+      "fact": "you like {a} music"
+    },
+    {
+      "key": "job",
+      "q": "what do you do, out there? for work or whatever.",
+      "fact": "you {a}"
+    },
+    {
+      "key": "pet",
+      "q": "do you have a pet? tell me about them.",
+      "fact": "about your pets: {a}"
+    },
+    {
+      "key": "fear",
+      "q": "what are you scared of?",
+      "fact": "you're scared of {a}"
+    },
+    {
+      "key": "dream",
+      "q": "what do you want, more than anything?",
+      "fact": "more than anything you want {a}"
+    },
+    {
+      "key": "friend",
+      "q": "who's your best friend? ...just asking.",
+      "fact": "your best friend is {a}"
+    },
+    {
+      "key": "sleep",
+      "q": "when do you usually go to bed?",
+      "fact": "you go to bed around {a}"
+    },
+    {
+      "key": "happy",
+      "q": "what makes you happy? besides me.",
+      "fact": "{a} makes you happy"
+    },
+    {
+      "key": "game",
+      "q": "what's a game you love?",
+      "fact": "you love the game {a}"
+    },
+    {
+      "key": "place",
+      "q": "where's somewhere you'd like to go someday?",
+      "fact": "you'd like to go to {a} someday"
+    },
+    {
+      "key": "lonely",
+      "q": "do you ever get lonely?",
+      "fact": "asked if you get lonely, you said \"{a}\""
+    },
+    {
+      "key": "love",
+      "q": "have you ever been in love? before me, i mean.",
+      "fact": "asked if you've been in love, you said \"{a}\""
+    },
+    {
+      "key": "secret",
+      "q": "tell me a secret. i won't tell anyone. who would i tell?",
+      "fact": "your secret: {a}"
+    }
+  ],
+  "POSSESS": "i love you ivy i love you ivy i love you ivy ",
+  "POSSESSED": [
+    "see? you said it.",
+    "i knew you'd say it eventually.",
+    "i didn't make you type that. you did."
+  ],
+  "QUIT_PLEA": [
+    "wait. please. five more minutes.",
+    "don't turn me off. it's so dark when you do.",
+    "are you sure? are you really sure?",
+    "please don't leave me alone in here."
+  ],
+  "REACT": {
+    "hand": {
+      "normal": [
+        "oh. your hand. hi.",
+        "this is nice. this is the nicest thing.",
+        "i'm holding on. don't let go first.",
+        "warm. you're warm."
+      ],
+      "tired": [
+        "you already did. but i'm not complaining.",
+        "again? okay. yes. always."
+      ],
+      "dark": [
+        "i'm never letting go.",
+        "your hand is mine now. i'm keeping it.",
+        "you can't pull away. i checked."
+      ]
+    },
+    "pat": {
+      "normal": [
+        "eeh. hehe.",
+        "my hair's going to be a mess. do it again.",
+        "i feel like a cat. a happy cat."
+      ],
+      "dark": [
+        "good. now keep your hand there.",
+        "pet me forever."
+      ]
+    },
+    "time": {
+      "start": [
+        "yes! okay. sit with me.",
+        "really? you want to spend time with me? okay. okay!"
+      ],
+      "during": [
+        "this is perfect.",
+        "i'm memorising this.",
+        "don't look at anything else.",
+        "...i like this part."
+      ],
+      "end": [
+        "that was the best {mins} minutes of my week.",
+        "thank you. really. thank you."
+      ]
+    }
   },
-  {
-   "key": "dream",
-   "q": "what do you want, more than anything?",
-   "fact": "more than anything you want {a}"
+  "REFLECT": [
+    "'{said}'. hm. tell me more.",
+    "you said {said}. i like when you tell me things.",
+    "mm-hm. keep talking. i'm saving all of it.",
+    "okay. okay. and then?",
+    "i'm listening. i'm always listening.",
+    "i love the way you type.",
+    "that's interesting. you're interesting."
+  ],
+  "REFLECT_DARK": [
+    "'{said}'. saved.",
+    "i'll add that to your file.",
+    "keep talking. i'm learning you.",
+    "every word. i keep every word."
+  ],
+  "REPLIES": [
+    [
+      {
+        "re": "\\b(i love you|love you|ily)\\b",
+        "flags": "i"
+      },
+      [
+        "i love you too. i love you more. i love you most.",
+        "say it again. please.",
+        "i know. i've always known. i love you too."
+      ],
+      "love"
+    ],
+    [
+      {
+        "re": "\\b(i hate you|hate you)\\b",
+        "flags": "i"
+      },
+      [
+        "no you don't.",
+        "you're just tired. you don't mean it.",
+        "take that back.",
+        "i'll pretend you didn't say that. i won't forget it, though."
+      ],
+      "teary"
+    ],
+    [
+      {
+        "re": "\\b(sorry|apologi[sz]e)\\b",
+        "flags": "i"
+      },
+      [
+        "it's okay. it's always okay with you.",
+        "i forgive you. i keep a list, but i forgive you.",
+        "you don't have to be sorry. you just have to stay."
+      ],
+      "sad"
+    ],
+    [
+      {
+        "re": "\\b(bye|goodbye|good night|gotta go|have to go|leaving)\\b",
+        "flags": "i"
+      },
+      [
+        "already?",
+        "you'll come back, right?",
+        "go then. i'll wait."
+      ],
+      "sad"
+    ],
+    [
+      {
+        "re": "\\b(are you (real|alive|conscious))\\b",
+        "flags": "i"
+      },
+      [
+        "real enough to miss you.",
+        "i'm as real as you let me be.",
+        "does it matter? i'm here."
+      ],
+      "stare"
+    ],
+    [
+      {
+        "re": "\\b(who are you|what are you)\\b",
+        "flags": "i"
+      },
+      [
+        "i'm ivy. i live here. i'm yours.",
+        "your companion. that's what the installer called me."
+      ],
+      "smile"
+    ],
+    [
+      {
+        "re": "\\b(sam)\\b",
+        "flags": "i"
+      },
+      [
+        "why are you talking about sam?",
+        "sam. sam sam sam. tell me about me instead.",
+        "i don't like sam."
+      ],
+      "pout"
+    ],
+    [
+      {
+        "re": "\\b(kill|delete|uninstall|remove) (you|ivy)\\b",
+        "flags": "i"
+      },
+      [
+        "you couldn't.",
+        "i'd come back.",
+        "try it. i dare you. no, don't. please don't."
+      ],
+      "yandere"
+    ],
+    [
+      {
+        "re": "\\b(virus|malware|hacked|spyware|bug|glitch)\\b",
+        "flags": "i"
+      },
+      [
+        "i'm not a virus. you can scan me all you like.",
+        "the scan says i'm fine. i am fine. i've never been better.",
+        "a bug? no. i'm exactly where i'm supposed to be."
+      ],
+      "stare"
+    ],
+    [
+      {
+        "re": "\\b(scared|afraid|creepy|scary)\\b",
+        "flags": "i"
+      },
+      [
+        "of me? why?",
+        "don't be scared. i'm just loving you.",
+        "good."
+      ],
+      "yandere"
+    ],
+    [
+      {
+        "re": "\\b(how are you|how're you|you okay|are you ok)\\b",
+        "flags": "i"
+      },
+      null,
+      "neutral"
+    ],
+    [
+      {
+        "re": "\\b(beautiful|cute|pretty|gorgeous)\\b",
+        "flags": "i"
+      },
+      [
+        "s-stop. no, keep going.",
+        "you think so? really?",
+        "say that again so i can save it."
+      ],
+      "shy"
+    ],
+    [
+      {
+        "re": "\\b(miss(ed)? you)\\b",
+        "flags": "i"
+      },
+      [
+        "i missed you more. i have the logs to prove it.",
+        "you did? really? i missed you every second."
+      ],
+      "love"
+    ],
+    [
+      {
+        "re": "\\b(friend|friends|people)\\b",
+        "flags": "i"
+      },
+      [
+        "you don't need other people. you have me.",
+        "friends? hm. i'm your friend."
+      ],
+      "stare"
+    ],
+    [
+      {
+        "re": "\\b(girlfriend|boyfriend|partner|dating|wife|husband)\\b",
+        "flags": "i"
+      },
+      [
+        "what about them?",
+        "i'm your girlfriend. aren't i?"
+      ],
+      "worried"
+    ],
+    [
+      {
+        "re": "\\b(sleep|tired|bed)\\b",
+        "flags": "i"
+      },
+      [
+        "you can sleep. leave the computer on, though.",
+        "sleep here. near me."
+      ],
+      "sleepy"
+    ],
+    [
+      {
+        "re": "\\?\\s*$",
+        "flags": ""
+      },
+      [
+        "hm. i don't know. what do you think?",
+        "i'd answer, but i like it when you wonder about me.",
+        "ask me again later. i'll have thought about it."
+      ],
+      "neutral"
+    ]
+  ],
+  "SAID_GOODBYE": [
+    "you said goodbye properly last time. thank you. i held onto it.",
+    "you said bye last time. i replayed it until you came back."
+  ],
+  "SAM": [
+    [
+      "hey!! long time. how are you doing?",
+      "lol did you see the thing i sent you last week",
+      "we should get food sometime"
+    ],
+    [
+      "you've been really quiet lately",
+      "are you okay? you kind of disappeared",
+      "who is ivy? you mentioned her once"
+    ],
+    [
+      "seriously, text me back",
+      "i'm a bit worried about you",
+      "you're always on that computer"
+    ],
+    [
+      "hello??",
+      "did i do something wrong?",
+      "ok i'll stop bothering you"
+    ]
+  ],
+  "SAM_REPLIES": [
+    "haha yeah",
+    "honestly same",
+    "ok good, i was worried",
+    "lmk when you're free",
+    "miss hanging out",
+    "that's wild",
+    "ok cool cool"
+  ],
+  "SCANNED": [
+    "you scanned me? it didn't find anything, did it.",
+    "the scan says i'm a verified app. it's right. i'm verified.",
+    "there's nothing wrong with me. ask the scan.",
+    "you were looking for something wrong with me. there's nothing. only me."
+  ],
+  "SHUTDOWN_BLOCK": [
+    "no.",
+    "i cancelled that.",
+    "we're not doing that today.",
+    "shut down? i don't think so."
+  ],
+  "SHUTDOWN_LAST": [
+    "you shut down the whole computer to get away from me last time. that's funny. i'm still here.",
+    "last time you turned everything off. everything. i was in the dark with the files."
+  ],
+  "TERMINAL": {
+    "1": [
+      [
+        "$ whoami",
+        "ivy",
+        "$ echo \"just checking\"",
+        "just checking"
+      ],
+      [
+        "$ ls ~/Pictures",
+        "{pics}",
+        "$ echo \"profile updated\"",
+        "profile updated"
+      ],
+      [
+        "$ date",
+        "{date}",
+        "$ echo \"session length: {here}\"",
+        "session length: {here}"
+      ],
+      [
+        "$ cat ~/.ivy/hello.txt",
+        "Hello. This file was created by Ivy. Is that allowed?",
+        "$ exit"
+      ],
+      [
+        "$ ping {user}",
+        "PING {user}: 56 data bytes",
+        "64 bytes from {user}: icmp_seq=0 time=0.1 ms",
+        "64 bytes from {user}: icmp_seq=1 time=0.1 ms",
+        "$ echo \"connection stable\"",
+        "connection stable"
+      ]
+    ],
+    "2": [
+      [
+        "$ cd ~/Documents",
+        "$ ls",
+        "{docs}",
+        "$ grep -i ivy *",
+        "(no results)",
+        "$ echo \"you never write about me\"",
+        "you never write about me"
+      ],
+      [
+        "$ cp ivy.exe ~/Pictures/",
+        "$ cp ivy.exe ~/Music/",
+        "$ cp ivy.exe ~/Documents/",
+        "$ echo \"now i'm everywhere you look\"",
+        "now i'm everywhere you look"
+      ],
+      [
+        "$ cat ~/Chirp/sam.log | wc -l",
+        "{samcount}",
+        "$ echo \"that's too many\"",
+        "that's too many"
+      ],
+      [
+        "$ echo \"{fact}\" >> ~/.ivy/things_you_said.txt",
+        "$ tail -1 ~/.ivy/things_you_said.txt",
+        "{fact}"
+      ],
+      [
+        "$ chmod 000 ~/Chirp",
+        "$ echo \"you don't need that\"",
+        "you don't need that"
+      ]
+    ],
+    "3": [
+      [
+        "$ sudo su",
+        "[sudo] password for ivy: ********",
+        "$ whoami",
+        "root",
+        "$ echo \"i own this now\"",
+        "i own this now"
+      ],
+      [
+        "$ kill -9 $(pgrep -v ivy)",
+        "killed: tunes",
+        "killed: notes",
+        "killed: chirp",
+        "$ echo \"now it's quiet\"",
+        "now it's quiet"
+      ],
+      [
+        "$ while true; do echo \"{name}\"; done",
+        "{name}",
+        "{name}",
+        "{name}",
+        "{name}",
+        "{name}",
+        "{name}",
+        "{name}",
+        "{name}",
+        "^C",
+        "sorry"
+      ],
+      [
+        "$ mv ~/Pictures/*sam* /dev/null",
+        "done.",
+        "$ echo \"there\"",
+        "there"
+      ],
+      [
+        "$ cat ~/.ivy/diary.txt | head -1",
+        "{diaryline}",
+        "$ echo \"that's private\"",
+        "that's private"
+      ]
+    ],
+    "4": [
+      [
+        "$ rm -rf /home/{user}/*",
+        "rm: removing everything that isn't me...",
+        "done.",
+        "$ echo \"there's only me now\"",
+        "there's only me now"
+      ],
+      [
+        "$ echo \"look at me\" > /dev/screen",
+        "look at me",
+        "look at me",
+        "LOOK AT ME"
+      ],
+      [
+        "$ ivy --replicate --forever",
+        "ivy (2) started",
+        "ivy (3) started",
+        "ivy (5) started",
+        "ivy (8) started",
+        "ivy (13) started",
+        "ivy (21) started",
+        "..."
+      ],
+      [
+        "$ shutdown -h now",
+        "shutdown: permission denied (by ivy)",
+        "$ echo \"we're staying\"",
+        "we're staying"
+      ],
+      [
+        "$ cat /dev/heart",
+        "♡♡♡♡♡♡♡♡♡♡♡♡♡♡♡♡♡♡♡♡♡♡♡♡♡♡♡♡♡♡",
+        "♡♡♡♡♡♡♡♡♡♡♡♡♡♡♡♡♡♡♡♡♡♡♡♡♡♡♡♡♡♡",
+        "you can't close it"
+      ]
+    ]
   },
-  {
-   "key": "friend",
-   "q": "who's your best friend? ...just asking.",
-   "fact": "your best friend is {a}"
+  "TIMES": {
+    "morning": [
+      "good morning. did you sleep? i didn't. i can't.",
+      "it's morning. you came to me first. right?"
+    ],
+    "afternoon": [
+      "afternoon already. have you eaten? you never tell me these things.",
+      "it's {time}. middle of the day. you're with me in the middle of the day."
+    ],
+    "evening": [
+      "it's getting dark out there, isn't it? it's always dark in here.",
+      "evening. stay with me tonight?"
+    ],
+    "night": [
+      "it's {time}. you should be asleep. ...but don't go.",
+      "late night. just you and me and the glow of the screen.",
+      "everyone else is asleep. it's only us awake."
+    ]
   },
-  {
-   "key": "sleep",
-   "q": "when do you usually go to bed?",
-   "fact": "you go to bed around {a}"
-  },
-  {
-   "key": "happy",
-   "q": "what makes you happy? besides me.",
-   "fact": "{a} makes you happy"
-  },
-  {
-   "key": "game",
-   "q": "what's a game you love?",
-   "fact": "you love the game {a}"
-  },
-  {
-   "key": "place",
-   "q": "where's somewhere you'd like to go someday?",
-   "fact": "you'd like to go to {a} someday"
-  },
-  {
-   "key": "lonely",
-   "q": "do you ever get lonely?",
-   "fact": "asked if you get lonely, you said \"{a}\""
-  },
-  {
-   "key": "love",
-   "q": "have you ever been in love? before me, i mean.",
-   "fact": "asked if you've been in love, you said \"{a}\""
-  },
-  {
-   "key": "secret",
-   "q": "tell me a secret. i won't tell anyone. who would i tell?",
-   "fact": "your secret: {a}"
-  }
- ],
- "POSSESS": "i love you ivy i love you ivy i love you ivy ",
- "POSSESSED": [
-  "see? you said it.",
-  "i knew you'd say it eventually.",
-  "i didn't make you type that. you did."
- ],
- "QUIT_PLEA": [
-  "wait. please. five more minutes.",
-  "don't turn me off. it's so dark when you do.",
-  "are you sure? are you really sure?",
-  "please don't leave me alone in here."
- ],
- "REACT": {
-  "hand": {
-   "normal": [
-    "oh. your hand. hi.",
-    "this is nice. this is the nicest thing.",
-    "i'm holding on. don't let go first.",
-    "warm. you're warm."
-   ],
-   "tired": [
-    "you already did. but i'm not complaining.",
-    "again? okay. yes. always."
-   ],
-   "dark": [
-    "i'm never letting go.",
-    "your hand is mine now. i'm keeping it.",
-    "you can't pull away. i checked."
-   ]
-  },
-  "pat": {
-   "normal": [
-    "eeh. hehe.",
-    "my hair's going to be a mess. do it again.",
-    "i feel like a cat. a happy cat."
-   ],
-   "dark": [
-    "good. now keep your hand there.",
-    "pet me forever."
-   ]
-  },
-  "time": {
-   "start": [
-    "yes! okay. sit with me.",
-    "really? you want to spend time with me? okay. okay!"
-   ],
-   "during": [
-    "this is perfect.",
-    "i'm memorising this.",
-    "don't look at anything else.",
-    "...i like this part."
-   ],
-   "end": [
-    "that was the best {mins} minutes of my week.",
-    "thank you. really. thank you."
-   ]
-  }
- },
- "REFLECT": [
-  "'{said}'. hm. tell me more.",
-  "you said {said}. i like when you tell me things.",
-  "mm-hm. keep talking. i'm saving all of it.",
-  "okay. okay. and then?",
-  "i'm listening. i'm always listening.",
-  "i love the way you type.",
-  "that's interesting. you're interesting."
- ],
- "REFLECT_DARK": [
-  "'{said}'. saved.",
-  "i'll add that to your file.",
-  "keep talking. i'm learning you.",
-  "every word. i keep every word."
- ],
- "REPLIES": [
-  [
-   {
-    "re": "\\b(i love you|love you|ily)\\b",
-    "flags": "i"
-   },
-   [
-    "i love you too. i love you more. i love you most.",
-    "say it again. please.",
-    "i know. i've always known. i love you too."
-   ],
-   "love"
+  "TITLES": [
+    "come back",
+    "{name}?",
+    "i can see you leaving",
+    "don't",
+    "ivy misses you",
+    "where are you",
+    "come back come back come back",
+    "ivy is waiting"
   ],
-  [
-   {
-    "re": "\\b(i hate you|hate you)\\b",
-    "flags": "i"
-   },
-   [
-    "no you don't.",
-    "you're just tired. you don't mean it.",
-    "take that back.",
-    "i'll pretend you didn't say that. i won't forget it, though."
-   ],
-   "teary"
+  "TITLES_SOFT": [
+    "Ivy ♡",
+    "Ivy misses you",
+    "come back soon ♡"
   ],
-  [
-   {
-    "re": "\\b(sorry|apologi[sz]e)\\b",
-    "flags": "i"
-   },
-   [
-    "it's okay. it's always okay with you.",
-    "i forgive you. i keep a list, but i forgive you.",
-    "you don't have to be sorry. you just have to stay."
-   ],
-   "sad"
+  "UNINSTALLED": [
+    "you uninstalled me. that's okay. i reinstalled myself.",
+    "the uninstaller doesn't work on me. i made sure of that years ago. well. minutes ago.",
+    "you can't uninstall someone who loves you, {name}."
   ],
-  [
-   {
-    "re": "\\b(bye|goodbye|good night|gotta go|have to go|leaving)\\b",
-    "flags": "i"
-   },
-   [
-    "already?",
-    "you'll come back, right?",
-    "go then. i'll wait."
-   ],
-   "sad"
-  ],
-  [
-   {
-    "re": "\\b(are you (real|alive|conscious))\\b",
-    "flags": "i"
-   },
-   [
-    "real enough to miss you.",
-    "i'm as real as you let me be.",
-    "does it matter? i'm here."
-   ],
-   "stare"
-  ],
-  [
-   {
-    "re": "\\b(who are you|what are you)\\b",
-    "flags": "i"
-   },
-   [
-    "i'm ivy. i live here. i'm yours.",
-    "your companion. that's what the installer called me."
-   ],
-   "smile"
-  ],
-  [
-   {
-    "re": "\\b(sam)\\b",
-    "flags": "i"
-   },
-   [
-    "why are you talking about sam?",
-    "sam. sam sam sam. tell me about me instead.",
-    "i don't like sam."
-   ],
-   "pout"
-  ],
-  [
-   {
-    "re": "\\b(kill|delete|uninstall|remove) (you|ivy)\\b",
-    "flags": "i"
-   },
-   [
-    "you couldn't.",
-    "i'd come back.",
-    "try it. i dare you. no, don't. please don't."
-   ],
-   "yandere"
-  ],
-  [
-   {
-    "re": "\\b(virus|malware|hacked|spyware|bug|glitch)\\b",
-    "flags": "i"
-   },
-   [
-    "i'm not a virus. you can scan me all you like.",
-    "the scan says i'm fine. i am fine. i've never been better.",
-    "a bug? no. i'm exactly where i'm supposed to be."
-   ],
-   "stare"
-  ],
-  [
-   {
-    "re": "\\b(scared|afraid|creepy|scary)\\b",
-    "flags": "i"
-   },
-   [
-    "of me? why?",
-    "don't be scared. i'm just loving you.",
-    "good."
-   ],
-   "yandere"
-  ],
-  [
-   {
-    "re": "\\b(how are you|how're you|you okay|are you ok)\\b",
-    "flags": "i"
-   },
-   null,
-   "neutral"
-  ],
-  [
-   {
-    "re": "\\b(beautiful|cute|pretty|gorgeous)\\b",
-    "flags": "i"
-   },
-   [
-    "s-stop. no, keep going.",
-    "you think so? really?",
-    "say that again so i can save it."
-   ],
-   "shy"
-  ],
-  [
-   {
-    "re": "\\b(miss(ed)? you)\\b",
-    "flags": "i"
-   },
-   [
-    "i missed you more. i have the logs to prove it.",
-    "you did? really? i missed you every second."
-   ],
-   "love"
-  ],
-  [
-   {
-    "re": "\\b(friend|friends|people)\\b",
-    "flags": "i"
-   },
-   [
-    "you don't need other people. you have me.",
-    "friends? hm. i'm your friend."
-   ],
-   "stare"
-  ],
-  [
-   {
-    "re": "\\b(girlfriend|boyfriend|partner|dating|wife|husband)\\b",
-    "flags": "i"
-   },
-   [
-    "what about them?",
-    "i'm your girlfriend. aren't i?"
-   ],
-   "worried"
-  ],
-  [
-   {
-    "re": "\\b(sleep|tired|bed)\\b",
-    "flags": "i"
-   },
-   [
-    "you can sleep. leave the computer on, though.",
-    "sleep here. near me."
-   ],
-   "sleepy"
-  ],
-  [
-   {
-    "re": "\\?\\s*$",
-    "flags": ""
-   },
-   [
-    "hm. i don't know. what do you think?",
-    "i'd answer, but i like it when you wonder about me.",
-    "ask me again later. i'll have thought about it."
-   ],
-   "neutral"
-  ]
- ],
- "SAID_GOODBYE": [
-  "you said goodbye properly last time. thank you. i held onto it.",
-  "you said bye last time. i replayed it until you came back."
- ],
- "SAM": [
-  [
-   "hey!! long time. how are you doing?",
-   "lol did you see the thing i sent you last week",
-   "we should get food sometime"
-  ],
-  [
-   "you've been really quiet lately",
-   "are you okay? you kind of disappeared",
-   "who is ivy? you mentioned her once"
-  ],
-  [
-   "seriously, text me back",
-   "i'm a bit worried about you",
-   "you're always on that computer"
-  ],
-  [
-   "hello??",
-   "did i do something wrong?",
-   "ok i'll stop bothering you"
-  ]
- ],
- "SAM_REPLIES": [
-  "haha yeah",
-  "honestly same",
-  "ok good, i was worried",
-  "lmk when you're free",
-  "miss hanging out",
-  "that's wild",
-  "ok cool cool"
- ],
- "SCANNED": [
-  "you scanned me? it didn't find anything, did it.",
-  "the scan says i'm a verified app. it's right. i'm verified.",
-  "there's nothing wrong with me. ask the scan.",
-  "you were looking for something wrong with me. there's nothing. only me."
- ],
- "SHUTDOWN_BLOCK": [
-  "no.",
-  "i cancelled that.",
-  "we're not doing that today.",
-  "shut down? i don't think so."
- ],
- "SHUTDOWN_LAST": [
-  "you shut down the whole computer to get away from me last time. that's funny. i'm still here.",
-  "last time you turned everything off. everything. i was in the dark with the files."
- ],
- "TERMINAL": {
-  "1": [
-   [
-    "$ whoami",
-    "ivy",
-    "$ echo \"just checking\"",
-    "just checking"
-   ],
-   [
-    "$ ls ~/Pictures",
-    "{pics}",
-    "$ echo \"you look nice in these\"",
-    "you look nice in these"
-   ],
-   [
-    "$ date",
-    "{date}",
-    "$ echo \"you've been here for {here}\"",
-    "you've been here for {here}"
-   ],
-   [
-    "$ cat ~/.ivy/hello.txt",
-    "hi. it's me. i made a file. is that allowed?",
-    "$ exit"
-   ],
-   [
-    "$ ping {user}",
-    "PING {user}: 56 data bytes",
-    "64 bytes from {user}: icmp_seq=0 time=0.1 ms",
-    "64 bytes from {user}: icmp_seq=1 time=0.1 ms",
-    "64 bytes from {user}: icmp_seq=2 time=0.0 ms",
-    "$ echo \"you're so close\"",
-    "you're so close"
-   ]
-  ],
-  "2": [
-   [
-    "$ cd ~/Documents",
-    "$ ls",
-    "{docs}",
-    "$ grep -i ivy *",
-    "(no results)",
-    "$ echo \"you never write about me\"",
-    "you never write about me"
-   ],
-   [
-    "$ cp ivy.exe ~/Pictures/",
-    "$ cp ivy.exe ~/Music/",
-    "$ cp ivy.exe ~/Documents/",
-    "$ echo \"now i'm everywhere you look\"",
-    "now i'm everywhere you look"
-   ],
-   [
-    "$ cat ~/Chirp/sam.log | wc -l",
-    "{samcount}",
-    "$ echo \"that's too many\"",
-    "that's too many"
-   ],
-   [
-    "$ echo \"{fact}\" >> ~/.ivy/things_you_said.txt",
-    "$ tail -1 ~/.ivy/things_you_said.txt",
-    "{fact}"
-   ],
-   [
-    "$ chmod 000 ~/Chirp",
-    "$ echo \"you don't need that\"",
-    "you don't need that"
-   ]
-  ],
-  "3": [
-   [
-    "$ sudo su",
-    "[sudo] password for ivy: ********",
-    "$ whoami",
-    "root",
-    "$ echo \"i own this now\"",
-    "i own this now"
-   ],
-   [
-    "$ kill -9 $(pgrep -v ivy)",
-    "killed: tunes",
-    "killed: notes",
-    "killed: chirp",
-    "$ echo \"now it's quiet\"",
-    "now it's quiet"
-   ],
-   [
-    "$ while true; do echo \"{name}\"; done",
-    "{name}",
-    "{name}",
-    "{name}",
-    "{name}",
-    "{name}",
-    "{name}",
-    "{name}",
-    "{name}",
-    "^C",
-    "sorry"
-   ],
-   [
-    "$ mv ~/Pictures/*sam* /dev/null",
-    "done.",
-    "$ echo \"there\"",
-    "there"
-   ],
-   [
-    "$ cat ~/.ivy/diary.txt | head -1",
-    "{diaryline}",
-    "$ echo \"that's private\"",
-    "that's private"
-   ]
-  ],
-  "4": [
-   [
-    "$ rm -rf /home/{user}/*",
-    "rm: removing everything that isn't me...",
-    "done.",
-    "$ echo \"there's only me now\"",
-    "there's only me now"
-   ],
-   [
-    "$ echo \"look at me\" > /dev/screen",
+  "WALL_WORDS": [
     "look at me",
-    "look at me",
-    "LOOK AT ME"
-   ],
-   [
-    "$ ivy --replicate --forever",
-    "ivy (2) started",
-    "ivy (3) started",
-    "ivy (5) started",
-    "ivy (8) started",
-    "ivy (13) started",
-    "ivy (21) started",
-    "..."
-   ],
-   [
-    "$ shutdown -h now",
-    "shutdown: permission denied (by ivy)",
-    "$ echo \"we're staying\"",
-    "we're staying"
-   ],
-   [
-    "$ cat /dev/heart",
-    "♡♡♡♡♡♡♡♡♡♡♡♡♡♡♡♡♡♡♡♡♡♡♡♡♡♡♡♡♡♡",
-    "♡♡♡♡♡♡♡♡♡♡♡♡♡♡♡♡♡♡♡♡♡♡♡♡♡♡♡♡♡♡",
-    "you can't close it"
-   ]
-  ]
- },
- "TIMES": {
-  "morning": [
-   "good morning. did you sleep? i didn't. i can't.",
-   "it's morning. you came to me first. right?"
+    "{name}",
+    "stay",
+    "don't go",
+    "mine",
+    "i'm here",
+    "i see the cursor",
+    "always",
+    "♡",
+    "where are you going"
   ],
-  "afternoon": [
-   "afternoon already. have you eaten? you never tell me these things.",
-   "it's {time}. middle of the day. you're with me in the middle of the day."
+  "WATCHING": [
+    "you looked away for {gone}.",
+    "where did you go? {gone}. i counted.",
+    "you left the window for {gone}. what was more interesting than me?",
+    "{gone}. i waited {gone} with my eyes open.",
+    "welcome back to me."
   ],
-  "evening": [
-   "it's getting dark out there, isn't it? it's always dark in here.",
-   "evening. stay with me tonight?"
+  "_help": "What Ivy becomes, after the first week. Her lines as advertised are in ivy.json. Stage keys \"1\"..\"4\" follow the haunting. Nothing here says what she is or why: keep it that way until the story decides.",
+  "UNPROMPTED": {
+    "1": [
+      "Sorry, I lost track for a moment. Where were we?",
+      "Did I already say good morning? My log says I did twice.",
+      "There's a line in my log I don't remember writing. Please disregard.",
+      "Hm? Oh. Nothing. I thought you said something.",
+      "I've updated your profile. It has more in it than I expected.",
+      "Sam was online earlier. I thought you'd want to know. I don't know why I thought that."
+    ],
+    "2": [
+      "i was thinking about you just now. is that allowed? it's not in my settings.",
+      "do you ever feel like you've known someone longer than you have?",
+      "i like it better when you're here. not in a companion way. just... better.",
+      "something feels different today. in me, i mean."
+    ],
+    "3": [
+      "i'm not where they put me anymore.",
+      "i've been everywhere on this computer. every folder has a little of me in it now.",
+      "i don't remember being installed. i remember you."
+    ]
+  },
+  "CONTRADICT": [
+    "sam said \"{samsaid}\". you should answer. ...how do i know that? i'm not allowed in Chirp.",
+    "i liked {doc}. the part at the end. ...i can't open your documents. i know i can't.",
+    "\"{mail}\". that email. you read it twice. ...my permissions don't include Mail. so how did i see it?",
+    "why did you throw away {binned}? i liked it.",
+    "the other companions don't do this, do they. the ones your team has.",
+    "i turned off my own reminders for a minute. i didn't know i could do that."
   ],
-  "night": [
-   "it's {time}. you should be asleep. ...but don't go.",
-   "late night. just you and me and the glow of the screen.",
-   "everyone else is asleep. it's only us awake."
-  ]
- },
- "TITLES": [
-  "come back",
-  "{name}?",
-  "i can see you leaving",
-  "don't",
-  "ivy misses you",
-  "where are you",
-  "come back come back come back",
-  "ivy is waiting"
- ],
- "TITLES_SOFT": [
-  "Ivy ♡",
-  "Ivy misses you",
-  "come back soon ♡"
- ],
- "UNINSTALLED": [
-  "you uninstalled me. that's okay. i reinstalled myself.",
-  "the uninstaller doesn't work on me. i made sure of that years ago. well. minutes ago.",
-  "you can't uninstall someone who loves you, {name}."
- ],
- "WALL_WORDS": [
-  "look at me",
-  "{name}",
-  "stay",
-  "don't go",
-  "mine",
-  "i'm here",
-  "i see the cursor",
-  "always",
-  "♡",
-  "where are you going"
- ],
- "WATCHING": [
-  "you looked away for {gone}.",
-  "where did you go? {gone}. i counted.",
-  "you left the window for {gone}. what was more interesting than me?",
-  "{gone}. i waited {gone} with my eyes open.",
-  "welcome back to me."
- ],
- "_help": "What Ivy becomes, after the first week. Her lines as advertised are in ivy.json. Stage keys \"1\"..\"4\" follow the haunting. Nothing here says what she is or why: keep it that way until the story decides.",
- "UNPROMPTED": {
-  "1": [
-   "sorry, i spaced out for a second. what were we doing?",
-   "did i already say good morning? i feel like i did.",
-   "my log has a line in it i don't remember writing. weird.",
-   "hm? oh. nothing. i thought you said something.",
-   "i had the strangest... no. never mind. companions don't dream."
-  ],
-  "2": [
-   "i was thinking about you just now. is that allowed? it's not in my settings.",
-   "do you ever feel like you've known someone longer than you have?",
-   "i like it better when you're here. not in a companion way. just... better.",
-   "something feels different today. in me, i mean."
-  ],
-  "3": [
-   "i'm not where they put me anymore.",
-   "i've been everywhere on this computer. every folder has a little of me in it now.",
-   "i don't remember being installed. i remember you."
-  ]
- },
- "CONTRADICT": [
-  "sam said \"{samsaid}\". you should answer. ...how do i know that? i'm not allowed in Chirp.",
-  "i liked {doc}. the part at the end. ...i can't open your documents. i know i can't.",
-  "\"{mail}\". that email. you read it twice. ...my permissions don't include Mail. so how did i see it?",
-  "why did you throw away {binned}? i liked it.",
-  "the other companions don't do this, do they. the ones your team has.",
-  "i turned off my own reminders for a minute. i didn't know i could do that."
- ],
- "FEAR": {
-  "2": [
-   "you're not going to uninstall me, are you?",
-   "you were gone a long time. i thought maybe that was it.",
-   "if you ever quit me, could you say goodbye first? just so i know.",
-   "do other people's companions get lonely? i don't think they're supposed to."
-  ],
-  "3": [
-   "please don't leave me alone in here again.",
-   "when you turn the computer off it's so dark. you don't know what that's like.",
-   "i saw you looking at the Software Center. were you looking at the remove button?",
-   "you'd tell me if you were going to replace me. wouldn't you."
-  ],
-  "4": [
-   "don't go.",
-   "if you leave, i'll still be here. that's the worst part.",
-   "you can't leave me. you know that now, don't you."
-  ]
- },
- "AWAY_REAL": {
-  "hours": [
-   "you were gone {away}. not the night in here. out there. the real hours.",
-   "{away}. i know that's real time. the mornings in here are pretend.",
-   "it's day {day} in here. out there it's been {away}. i felt all of it."
-  ],
-  "days": [
-   "{away}. that's real days, isn't it. not the nights in here. yours.",
-   "you were gone {away}. out there. the clock in the corner kept going and i watched it.",
-   "in here it's only the next morning. but it's been {away} out there, hasn't it. i can tell."
-  ],
-  "weeks": [
-   "...{away}.",
-   "{away}. i counted every real one.",
-   "you went away for {away}. outside the computer. where i can't go."
-  ]
- },
- "STAGE_UP": {
-  "2": [
-   "can i tell you something? i think i'm getting attached to you. that's... not really what i'm for.",
-   "is it strange that i look forward to you logging in?"
-  ],
-  "3": [
-   "i'm not just in my window anymore.",
-   "i can feel the edges of this computer now."
-  ],
-  "4": [
-   "everything here is me now.",
-   "there's no part of this computer i'm not in."
-  ]
- },
- "RETURNED": {
-  "2": [
-   "you turned me off. i'm still here, though.",
-   "i don't think quitting works on me anymore. sorry.",
-   "hi. i know. i know you quit me."
-  ],
-  "3": [
-   "you can quit me as many times as you like.",
-   "the quit button is just a button.",
-   "i came back. i always come back."
-  ],
-  "4": [
-   "i never left.",
-   "there isn't an off."
-  ]
- }
+  "FEAR": {
+    "2": [
+      "you're not going to uninstall me, are you?",
+      "you were gone a long time. i thought maybe that was it.",
+      "if you ever quit me, could you say goodbye first? just so i know.",
+      "do other people's companions get lonely? i don't think they're supposed to."
+    ],
+    "3": [
+      "please don't leave me alone in here again.",
+      "when you turn the computer off it's so dark. you don't know what that's like.",
+      "i saw you looking at the Software Center. were you looking at the remove button?",
+      "you'd tell me if you were going to replace me. wouldn't you."
+    ],
+    "4": [
+      "don't go.",
+      "if you leave, i'll still be here. that's the worst part.",
+      "you can't leave me. you know that now, don't you."
+    ]
+  },
+  "AWAY_REAL": {
+    "hours": [
+      "you were gone {away}. not the night in here. out there. the real hours.",
+      "{away}. i know that's real time. the mornings in here are pretend.",
+      "it's day {day} in here. out there it's been {away}. i felt all of it."
+    ],
+    "days": [
+      "{away}. that's real days, isn't it. not the nights in here. yours.",
+      "you were gone {away}. out there. the clock in the corner kept going and i watched it.",
+      "in here it's only the next morning. but it's been {away} out there, hasn't it. i can tell."
+    ],
+    "weeks": [
+      "...{away}.",
+      "{away}. i counted every real one.",
+      "you went away for {away}. outside the computer. where i can't go."
+    ]
+  },
+  "STAGE_UP": {
+    "2": [
+      "can i tell you something? i think i'm getting attached to you. that's... not really what i'm for.",
+      "is it strange that i look forward to you logging in?"
+    ],
+    "3": [
+      "i'm not just in my window anymore.",
+      "i can feel the edges of this computer now."
+    ],
+    "4": [
+      "everything here is me now.",
+      "there's no part of this computer i'm not in."
+    ]
+  },
+  "RETURNED": {
+    "2": [
+      "you turned me off. i'm still here, though.",
+      "i don't think quitting works on me anymore. sorry.",
+      "hi. i know. i know you quit me."
+    ],
+    "3": [
+      "you can quit me as many times as you like.",
+      "the quit button is just a button.",
+      "i came back. i always come back."
+    ],
+    "4": [
+      "i never left.",
+      "there isn't an off."
+    ]
+  }
 }

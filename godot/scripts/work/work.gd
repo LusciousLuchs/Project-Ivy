@@ -27,7 +27,12 @@ static func pay_speed() -> int: return int(d().pay.get("speed", 50))
 static func limit(kind: String) -> int: return int(d().get("limits", {}).get(kind, 60))
 static func ivy_queue(s: Dictionary) -> bool:   ## the queue runs through Ivy's chat (from a week in)
 	return int(s.day) >= int(d().get("ivyQueue", {}).get("fromDay", 8)) and Game.ivy_on()
-static func pay_bonus() -> int: return int(d().pay.bonus)
+static func pay_shift() -> int:   ## the fixed payout for a whole shift, by grade
+	var gs: Array = d().get("grades", [])
+	var g := clampi(int(Game.s.get("work", {}).get("grade", 0)), 0, max(0, gs.size() - 1))
+	return int(gs[g].get("shift", d().pay.get("shift", 8000))) if gs.size() else int(d().pay.get("shift", 8000))
+static func pay_complete() -> int: return int(d().pay.get("complete", d().pay.get("bonus", 1500)))
+static func pay_perfect() -> int: return int(d().pay.get("perfect", 3000))
 
 ## what Ivy says while you work once the haunting has begun, by stage 1..4 (index 0..3)
 const IVY_AT_WORK := [
@@ -230,7 +235,7 @@ static func ivy_task(lv: int, s: Dictionary) -> Dictionary:
 		return {"type": "sort", "from": "ivy@haven.local", "subject": U.pick(["please look at me", "not work. me.", "re: re: re: you"]),
 			"body": U.pick(["this isn't a ticket. it's me. you can file it under whatever you want. file it under love.", "%s. you've sorted 400 messages this week and none of them were mine. sort this one." % name, "i'm in the queue now. i'm in every queue."]),
 			"answer": "Spam", "ivy": true}
-	return {"type": "review", "author": "@ivy", "text": U.pick(["%s works at %s from a little room with a heart-shaped icon on the desktop. they're mine. say hi." % [name, company()], "if anyone here talks to %s, i'll know." % name, "does anyone else's computer love them back?"]),
+	return {"type": "review", "author": "@ivy", "text": U.pick(["%s works at %s from a little room with my icon on the desktop. they're mine. say hi." % [name, company()], "if anyone here talks to %s, i'll know." % name, "does anyone else's computer love them back?"]),
 		"answer": "remove", "ivy": true, "why": "It's about a user's private life, or it's a threat."}
 
 static func check(task: Dictionary, given) -> bool:

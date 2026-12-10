@@ -67,6 +67,7 @@ static func go(url: String, push := true) -> void:
 	if win: win.set_title(str(p.title))
 	var c := Mind.ctx()
 	for b in p.blocks:
+		if lv < int(b.get("lv", 0)): continue
 		if b.has("h"): page.add_child(Look.wrap(U.fill(b.h, c), 22))
 		elif b.has("p"):
 			var l := Look.wrap(_text(b.p, c), 15)
@@ -83,11 +84,15 @@ static func go(url: String, push := true) -> void:
 					go(ln[1]))
 				page.add_child(lb)
 		elif b.has("shop"): _shop(b.shop)
+		elif b.has("lunch"): _lunch(b.lunch)
 	# her fingerprints on ordinary pages
 	if lv >= 2 and url != "ivy://here" and U.chance(0.15 + 0.1 * lv):
 		var hid := Look.label(U.pick(["i'm here too", "{name} ♡", "look at me instead", "she was here"]).replace("{name}", str(s.player.name)), 11, Look.c.accent)
 		hid.modulate.a = 0.45
 		page.add_child(hid)
+	if url == "samcooks.blog" and not s.today.get("samBlog"):
+		s.today["samBlog"] = 1
+		Game.sam_interest(2.0)
 	if url == "samcooks.blog" and lv >= 2 and Game.ivy_here() and U.chance(0.6):
 		await os().wait(1.4)
 		Voice.say(U.pick(Lines.d.JEALOUS), "pout" if lv < 3 else "yandere")
@@ -104,14 +109,41 @@ static func _shop(ids: Array) -> void:
 	page.add_child(lbl)
 	for id in ids:
 		var it: Dictionary = items[id]
+		var for_sam: bool = it.get("for", "ivy") == "sam"
 		var name := Look.label(it.name, 16, null, true)
 		name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var buy := Look.button("Buy for Ivy  " + U.money(it.price), func(): _buy(it, lbl), "Primary")
-		var row := Look.hbox(10, [Look.icon_rect("ivy", 28), name, buy])
+		var buy := Look.button(("Send to Sam  " if for_sam else "Buy for Ivy  ") + U.money(it.price), func(): _buy(it, lbl), "Primary")
+		var row := Look.hbox(10, [Look.icon_rect("chirp" if for_sam else "ivy", 28), name, buy])
 		page.add_child(Look.panel("Box", row))
+
+## Table for Two: lunch with Sam after the shift
+static func _lunch(ids: Array) -> void:
+	var places: Dictionary = Outings.lunch_places()
+	var lbl := Look.label("HavenPay: " + U.money(Game.s.money), 13, Look.c.dim, true)
+	page.add_child(lbl)
+	var booked := Outings.lunch_today()
+	if booked != "": page.add_child(Look.wrap("Booked for today: lunch with Sam at %s." % places.get(booked, {}).get("name", booked), 14, Look.c.accent))
+	for id in ids:
+		var p: Dictionary = places.get(id, {})
+		if p.is_empty(): continue
+		var col := Look.vbox(2, [Look.label(str(p.name), 16, null, true), Look.label(str(p.what), 13, Look.c.dim)])
+		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var b := Look.button("Book with Sam  " + U.money(p.price), func():
+			if Outings.book_lunch(id): go(cur, false), "Primary")
+		b.disabled = booked != ""
+		page.add_child(Look.panel("Box", Look.hbox(10, [Look.icon_rect("chirp", 28), col, b])))
 
 static func _buy(it: Dictionary, lbl: Label) -> void:
 	var s := Game.s
+	if it.get("for", "ivy") == "sam":
+		if Outings.gift_for_sam(it):
+			Sfx.coin()
+			lbl.text = "HavenPay: " + U.money(s.money)
+			os().toast("HavenShop", "Sent to Sam: %s. It'll arrive today." % it.name, "wallet")
+		else:
+			Sfx.wrong()
+			os().toast("HavenPay", "Not enough money. You have %s." % U.money(s.money), "wallet")
+		return
 	if not s.ivy.installed:
 		os().toast("HavenShop", "These are items for Ivy Companion. Install Ivy from the Software Center first.", "wallet")
 		return
@@ -125,6 +157,7 @@ static func _buy(it: Dictionary, lbl: Label) -> void:
 	Game.bump("attention", float(it.attention))
 	if not s.has("gifts"): s.gifts = []
 	s.gifts.append({"name": it.name, "at": U.now()})
+	Outings.track("ivy", int(it.price))
 	Game.save_soon()
 	Voice.say(U.fill(it.say, Mind.ctx()) if Game.level() < 3 else U.pick(["you bought me something. so you do think about me when you're not here.", "a gift. i'll keep it next to the others. next to your files. next to you."]), "love" if Game.level() < 3 else "yandere")
 

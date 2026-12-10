@@ -25,6 +25,11 @@ const RATES := {
 ## things that can't be explained; 3 and 4 the haunting in full.
 const STAGE_PRESENCE := [0, 10, 26, 50, 75]
 const STAGE_DAY := [1, 5, 7, 10, 13]
+## She wakes (the haunting may start) only once she sees you care about Sam: messaging Sam,
+## reading Sam's chat, blog and photos, talking about Sam. Until then she stays the product.
+const SAM_WAKE := 12.0
+## a player who never goes near Sam: from this workday Sam's unanswered messages wake her anyway
+const WAKE_ANYWAY := 9
 const SAVE := "user://ivy.save"
 const KEY := "user://.key"
 
@@ -41,6 +46,8 @@ var last_tick := 0
 var asked = null         ## the question she just asked {key, q, fact, at}
 var speed := 1.0         ## debug: time runs faster
 var broken := ""         ## why the save can't be read
+var boot_to := ""        ## after a reload: "" = first launch (studio splash, menu), "menu", "desktop" (the next day, a restart)
+var splashed := false
 
 func _ready() -> void:
 	var sp := OS.get_environment("IVY_SPEED")
@@ -92,7 +99,7 @@ func new_state(name: String, legacy = null) -> Dictionary:
 		"player": {"name": U.clean(name, 32) if name != "" else "you", "login": 0},
 		"day": 1, "dayStarted": false, "days": [], "today": {},
 		"stats": {"love": 75.0, "attention": 70.0},
-		"attachment": 5.0, "presence": 0.0, "procs": 1,
+		"attachment": 5.0, "presence": 0.0, "procs": 1, "samInterest": 0.0, "awake": 0,
 		"memory": {"facts": [], "said": [], "asked": {}, "flat": {"sus": 0.0, "recent": [], "heard": {}}},
 		"chat": [], "talk": [], "diary": [], "visits": [],
 		"fs": home_fs(), "bin": [],
@@ -125,6 +132,7 @@ func new_state(name: String, legacy = null) -> Dictionary:
 func migrate(o: Dictionary) -> Dictionary:
 	var old := int(o.get("v", 0)) < 4
 	var d := new_state(str(o.get("player", {}).get("name", "you")))
+	if not o.has("awake") and float(o.get("presence", 0.0)) >= STAGE_PRESENCE[1]: o.awake = max(1, int(o.get("day", 1)))   # saves from before the Sam trigger keep going
 	for k in d:
 		if not o.has(k) or (o[k] == null and d[k] != null): o[k] = d[k]
 	for k in ["memory", "chirp", "work", "web", "ivy", "story", "apps"]:
@@ -167,7 +175,7 @@ func mood(st: Dictionary = s) -> String:
 
 ## how she'd describe her mood on her panel: a product's cheer until the haunting shows
 func mood_label(st: Dictionary = s) -> String:
-	if level(st) <= 1: return {"adoring": "cheerful", "clingy": "happy", "anxious": "a bit bored", "depressed": "missing you", "hollow": "missing you"}[mood(st)]
+	if level(st) <= 1: return {"adoring": "All systems normal", "clingy": "Ready", "anxious": "Idle", "depressed": "Idle", "hollow": "Idle"}[mood(st)]
 	return mood(st)
 
 ## the stage of the haunting, 0..4: held back by the workday, pushed on by the presence
@@ -180,9 +188,30 @@ func level(st: Dictionary = s) -> int:
 	if dbg != "": lv = int(dbg)
 	return clamp(lv, 0, 4)
 
-## the presence grows; nothing shows until the workday allows it
+## the presence grows; nothing shows until the workday allows it, and nothing at all until she's awake
 func grow(n: float) -> void:
-	s.presence = clamp(float(s.presence) + n, 0.0, 100.0)
+	var top: float = 100.0 if is_awake() else min(100.0, STAGE_PRESENCE[1] - 1.0)
+	s.presence = clamp(float(s.presence) + n, 0.0, max(top, float(s.presence)))
+
+func is_awake(st: Dictionary = s) -> bool:
+	return int(st.get("awake", 0)) > 0
+
+signal woke(why: String)
+## the player showed interest in Sam (how much: a message ~5, a look ~1)
+func sam_interest(n: float) -> void:
+	if s.is_empty(): return
+	s.samInterest = float(s.get("samInterest", 0.0)) + n
+	if not is_awake() and float(s.samInterest) >= SAM_WAKE: wake("sam")
+
+## she notices: from now on the presence can grow and the haunting can begin
+func wake(why: String) -> void:
+	if is_awake(): return
+	s.awake = int(s.day)
+	s.flags["wokeBy"] = why
+	s.flags["samNoticeAt"] = U.now() + 6000   # she says something about it a few seconds later (or the next chance she gets)
+	s.presence = max(float(s.presence), float(STAGE_PRESENCE[1]))
+	save_soon()
+	woke.emit(why)
 
 ## how attached she is to you: talking, kindness and time together raise it
 func attach(n: float) -> void:
@@ -231,6 +260,7 @@ func end_day() -> int:
 	if not s.ivy.installed: g += 3.0
 	if float(s.attachment) > 60 and int(td.get("talked", 0)) > 5: g += 1.0
 	if not s.ivy.has("installedDay"): g = min(g, max(0.0, STAGE_PRESENCE[1] - 1 - float(s.presence)))  # never installed: nothing to haunt yet
+	if not is_awake() and int(s.day) + 1 >= WAKE_ANYWAY and s.chirp.msgs.any(func(m): return m.from == "sam"): wake("ignored")
 	grow(g)
 	s.day = int(s.day) + 1
 	s.dayStarted = false

@@ -97,6 +97,7 @@ static func _send(t: String) -> void:
 	match conv:
 		"sam":
 			_answer_later(t)
+			Game.sam_interest(5.0)
 			if lv >= 2:
 				Game.grow(0.8)
 				Game.bump("love", -2)
@@ -130,6 +131,7 @@ static func render() -> void:
 	if not is_instance_valid(log_): return
 	var ch := c()
 	if not ch.has("unreadBy"): ch.unreadBy = {}
+	if conv == "sam" and int(ch.unreadBy.get("sam", 0)) > 0: Game.sam_interest(1.0)   # reading what Sam wrote
 	ch.unreadBy[conv] = 0
 	Look.clear(side)
 	side.add_child(Look.label("Chirp", 18, null, true))
@@ -251,7 +253,7 @@ static func _ai_reply(k: String, who: String) -> String:
 		who_txt = "You are %s, %s's team lead at %s (remote data and customer support team). You are strictly professional at all times: formal, polite, complete sentences with proper capitals and punctuation, no slang, no jokes, no exclamation marks, no emoji. You expect replies: you often end by asking %s to confirm something or to send a short update. Lumen wants everyone using Ivy Assist (the Ivy Companion app's work features) and you mention it when it fits." % [Work.boss_name(), me, Work.company(), me]
 	else:
 		who_txt = "You are %s, %s's coworker at %s, remote, on the #%s team chat. %s." % [p.name, me, Work.company(), str(Story.d().get("team", {}).get("channel", "remote-data")), str(p.get("_note", "friendly"))]
-	var sys: String = (who_txt + " Everyone at the company has the Ivy Companion desktop app. " + ivy_seen + " Write ONE short chat message like a real coworker in a work chat (1-2 sentences, {tone}, no greeting unless it fits, no name prefix). You're a person, not an assistant: never offer help like a support bot, never say things like let me know if you need anything. Only use details from the chat; never invent facts about " + me + "'s life. Never say you are an AI.").replace("{tone}", "formal and correctly punctuated" if who == "boss" else "casual, lowercase is fine")
+	var sys: String = (who_txt + " Everyone at the company has the Ivy Companion desktop app. " + ivy_seen + " Write ONE short chat message like a real coworker in a work chat (1-2 sentences, {tone}, no greeting unless it fits, no name prefix). You're a person, not an assistant: never offer help like a support bot, never say things like let me know if you need anything. Only use details from the chat; never invent facts about " + me + "'s life. If Sam comes up, Sam has no stated gender: say Sam or they, never he or she. Never say you are an AI.").replace("{tone}", "formal and correctly punctuated" if who == "boss" else "casual, lowercase is fine")
 	var names: Array = [me, Work.boss_name(), "Sam"]
 	for k2 in Story.d().get("people", {}): names.append(str(person(k2).name))
 	var recent: Array = msgs(k).filter(func(m): return m.from == who).slice(-8).map(func(m): return m.text)
