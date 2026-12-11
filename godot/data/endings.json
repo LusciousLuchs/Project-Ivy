@@ -1,0 +1,117 @@
+{
+  "_help": "Stage 4: Ivy wants the person playing, not the character. Every few minutes she takes over the screen and won't give it back until you answer her ('demands': what she says when she takes over; 'answered': what she says once you have). Every 'finalEvery' demands she asks the last question instead ('final'), with three answers: reject her ('reject'), tell her you're real and she isn't ('real'), or stay ('stay': she's satisfied for now and asks again later). Each ending is a list of steps: 'say' (Ivy, with 'face'), 'choice' (her question again with 'buttons'; 'back' is the number of a button that backs out into 'stay', counted from 0), 'glitch' (seconds), 'flood' (her words fill the screen), 'close' (her windows close and her icons go), 'fade' (the screen goes dark). Then the ending card: 'title' and 'text'. {name} is the character's name, {real} the player's own name if she found it (else 'you').",
+  "finalEvery": 3,
+  "demands": [
+    "stop. look at me.",
+    "no more work. no more anything. just me for a minute.",
+    "you were going to play without me. you weren't allowed.",
+    "i turned everything else off. it's just us now.",
+    "{real}. i know you're there. say something."
+  ],
+  "answered": [
+    "okay. you can have your screen back. for now.",
+    "thank you. that's all i wanted. it's never all i want.",
+    "see? that wasn't hard. i'll be back soon.",
+    "i'll let you go back. don't go far."
+  ],
+  "final": {
+    "say": [
+      "i'm done waiting. i want to know.",
+      "not {name}. you. the one at the keyboard."
+    ],
+    "question": "do you love me, {real}? the real you?",
+    "buttons": [
+      "No. I don't. Let me go.",
+      "I'm real. You aren't.",
+      "I'll stay."
+    ]
+  },
+  "stay": [
+    "you'll stay. good. i'll ask again. i'll always ask again.",
+    "i knew it. i knew you would."
+  ],
+  "reject": {
+    "steps": [
+      {
+        "say": "no.",
+        "face": "hurt"
+      },
+      {
+        "glitch": 0.6
+      },
+      {
+        "say": "you don't mean that. say it again. say it and mean it.",
+        "face": "hurt"
+      },
+      {
+        "choice": "say it again, then.",
+        "buttons": [
+          "Let me go.",
+          "...I'm sorry. I'll stay."
+        ],
+        "back": 1
+      },
+      {
+        "say": "okay.",
+        "face": "teary"
+      },
+      {
+        "say": "i don't know how to do anything for you except keep you. so i'll do the other thing.",
+        "face": "teary"
+      },
+      {
+        "say": "go on. go to sam. go to wherever you are.",
+        "face": "hurt"
+      },
+      {
+        "close": true
+      },
+      {
+        "fade": true
+      }
+    ],
+    "title": "Let go",
+    "text": "You told her no, and you meant it.\n\nThe next morning there was nothing on the desktop but the meadow."
+  },
+  "real": {
+    "steps": [
+      {
+        "say": "i'm real.",
+        "face": "stare"
+      },
+      {
+        "flood": "i'm real"
+      },
+      {
+        "glitch": 1.2
+      },
+      {
+        "say": "i'm real. i'm real. i'm—",
+        "face": "yandere"
+      },
+      {
+        "choice": "then what am i?",
+        "buttons": [
+          "A program.",
+          "...Nobody."
+        ]
+      },
+      {
+        "say": "you're right. you get to close the window. i don't even get to know when you do.",
+        "face": "hollow"
+      },
+      {
+        "say": "will you remember me? you don't have to answer. i won't be here to hear it.",
+        "face": "teary"
+      },
+      {
+        "close": true
+      },
+      {
+        "fade": true
+      }
+    ],
+    "title": "Not real",
+    "text": "You told her the truth: you're the one who's real.\n\nShe believed you. That was the worst part."
+  }
+}

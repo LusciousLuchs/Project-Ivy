@@ -167,7 +167,7 @@ static func fry() -> void:
 	var d := t()
 	if fried(): return
 	d.fried = int(s.day)
-	s.presence = max(float(s.presence), float(Game.STAGE_PRESENCE[3]))
+	s.presence = max(float(s.presence), float(Game.STAGE_PRESENCE[4]))   # stage 4 from tomorrow
 	Game.save_soon()
 	var o := os()
 	Game.busy += 1

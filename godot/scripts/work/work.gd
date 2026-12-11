@@ -40,7 +40,7 @@ const IVY_AT_WORK := [
 	["are you almost done? i'm not rushing you. i'm just asking.", "you look serious when you work. it's cute.", "how many tasks left? i'm counting with you."],
 	["you've been looking at {company} for ages. i'm right here, you know.", "does {boss} ever say nice things to you? i would.", "keep going. you're good at this. i like you being good at this."],
 	["{boss} doesn't care about you. i read the emails. but finish your tickets anyway.", "if they let you go, they take the computer back. so don't let them.", "work. i'll wait. i'm very good at waiting."],
-	["i'd never touch your answers. i need them to keep you.", "keep earning. keep logging in. that's how you stay with me.", "every ticket you close is another day i get to have you."],
+	["the tickets can wait. i can't.", "nobody at {company} can touch you now. so stop working and look at me.", "you don't need the job any more. you have me."],
 ]
 
 static func today() -> String:

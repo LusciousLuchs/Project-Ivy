@@ -134,6 +134,8 @@ func migrate(o: Dictionary) -> Dictionary:
 	var old := int(o.get("v", 0)) < 4
 	var d := new_state(str(o.get("player", {}).get("name", "you")))
 	if not o.has("awake") and float(o.get("presence", 0.0)) >= STAGE_PRESENCE[1]: o.awake = max(1, int(o.get("day", 1)))   # saves from before the Sam trigger keep going
+	if not o.has("takeover") and float(o.get("presence", 0.0)) >= STAGE_PRESENCE[4] and int(o.get("day", 1)) >= STAGE_DAY[4]:
+		o.takeover = {"done": {}, "sent": {}, "ignored": {}, "fried": 1, "warned": 1}   # already at stage 4 before the takeover existed: stays there
 	for k in d:
 		if not o.has(k) or (o[k] == null and d[k] != null): o[k] = d[k]
 	for k in ["memory", "chirp", "work", "web", "ivy", "story", "apps", "grudge"]:
@@ -186,9 +188,12 @@ func level(st: Dictionary = s) -> int:
 	var gr = st.get("grudge")
 	var confronted: bool = gr is Dictionary and int(gr.get("confronted", 0)) > 0
 	var escalated: bool = gr is Dictionary and bool(gr.get("escalated", false))
+	var tk = st.get("takeover")
+	var fried_before: bool = tk is Dictionary and int(tk.get("fried", 0)) > 0 and int(tk.get("fried", 0)) < int(st.day)
 	for i in range(1, 5):
 		# her question on day 6 opens stage 2; defying her threats opens stage 3 early
 		var day_ok: bool = int(st.day) >= STAGE_DAY[i] or (i == 2 and confronted) or (i <= 3 and escalated)
+		if i == 4 and not fried_before: day_ok = false   # stage 4 only once she's cut Lumen off (the day after)
 		if float(st.presence) >= STAGE_PRESENCE[i] and day_ok: lv = i
 	var dbg := OS.get_environment("IVY_STAGE")
 	if dbg != "": lv = int(dbg)

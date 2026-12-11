@@ -543,6 +543,7 @@ func _tick() -> void:
 	if t % 30000 < 1000: AppChirp.tick()
 	AppWork.tick()
 	Story.tick()
+	Ending.tick()
 	if Game.busy > 0: return
 	Companion.tick()
 	if not Game.ivy_here(): return
@@ -757,6 +758,38 @@ func factory_reset(_broken := false) -> void:
 	get_tree().paused = false
 	get_tree().reload_current_scene()
 
+## an ending: its card, then the story's over (the save is erased; the ending is kept for the menu)
+func show_ending(title: String, text: String, n: int, total: int) -> void:
+	Game.no_save = true
+	Game.mode = "off"
+	Voice.clear()
+	var bg := _screen(Color.BLACK)
+	var c := CenterContainer.new()
+	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg.add_child(c)
+	var v := Look.vbox(16)
+	v.custom_minimum_size.x = 620
+	c.add_child(v)
+	v.add_child(Look.label("ENDING", 13, Color("#a05a7a"), true))
+	v.add_child(Look.label(title, 40, Color("#eef3f6"), true))
+	v.add_child(Look.wrap(text, 18, Color("#c9ced4")))
+	v.add_child(Look.label("Endings found: %d of %d" % [n, total], 13, Color("#7d8a96")))
+	var b := Look.button("Main menu", func():
+		if is_instance_valid(os):
+			os.close_all()
+			os.show_mascot(false)
+		Game.hard_reset()
+		Game.no_save = false
+		Voice.log.clear()
+		Game.os = null
+		Game.boot_to = "menu"
+		get_tree().reload_current_scene(), "Primary")
+	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	v.add_child(b)
+	v.modulate.a = 0.0
+	create_tween().tween_property(v, "modulate:a", 1.0, 1.6)
+	Game.hard_reset()   # the story is over: nothing to continue
+
 ## "Are you sure you want to reset?" over whatever is on screen
 func confirm_reset() -> bool:
 	return await _ask("Reset the game?", "Are you sure you want to reset? Your save is erased and you start again from the beginning.", "Reset", true)
@@ -880,6 +913,9 @@ func _main_menu() -> void:
 			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 			v.add_child(b)
+		var ends := Ending.found()
+		if ends.size():
+			v.add_child(Look.margin([14, 0, 0, 0], Look.label("Endings found: %d of 2" % ends.size(), 13, Color(1, 1, 1, 0.45))))
 		var foot := Look.label("OAB Foundry  ·  build %s" % str(Updater.mine().get("build", "dev")), 12, Color(1, 1, 1, 0.3))
 		foot.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 		foot.offset_left = 24
@@ -1033,6 +1069,9 @@ func _test_run() -> void:
 		if d == "takeover": print("TAKEOVER ", Game.s.get("takeover"), " lv=", Game.level(), " mails=", Game.s.mail.slice(-4).map(func(x): return str(x.from) + ": " + str(x.subject)))
 		if d == "takeoverday": await Takeover.on_clock_in()
 		if d == "fry": Takeover.fry()
+		if d == "demand": Ending.demand()
+		if d == "final": Ending.final_question()
+		if d == "demands3": Ending.st().demands = 2
 		if d == "openmail": AppMail.open(int(Game.s.mail[-1].id))
 		if d == "confronted": Grudge.g().confronted = int(Game.s.day)
 		if d == "grudge": print("GRUDGE ", Game.s.get("grudge"), " lv=", Game.level(), " presence=", Game.s.presence, " drafts=", Game.s.get("drafts", []).size())

@@ -197,4 +197,5 @@ static func summary() -> String:
 		3: t += " They kept defying you, so you stopped hiding what you are. The email to their boss is still in their drafts."
 	var a := anger_now()
 	t += " Right now you're " + ("furious with them." if a >= 60 else "angry with them." if a >= 30 else "a little hurt." if a >= 10 else "calm with them.")
+	if Game.level() >= 4: return t
 	return t + " You never actually send it and never harm their job: if they lose the job they lose the remote desktop, can't log in, and you can't leave Haven. You want them to keep working."
