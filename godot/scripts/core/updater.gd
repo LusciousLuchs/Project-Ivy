@@ -7,6 +7,7 @@ class_name Updater extends Node
 ## IVY_UPDATE_BUILD (pretend to be this build), IVY_NO_UPDATE=1 (never).
 
 const API := "https://api.github.com/repos/LusciousLuchs/Project-Ivy/releases/latest"
+const TRIED := "user://update_tried.json"
 const UNINST_KEY := "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Ivy"
 
 var state := "idle"      # idle, checking, none, found, failed, downloading, ready
@@ -63,6 +64,12 @@ func check() -> void:
 	if found_build <= int(mine().get("build", 0)) or not _assets.has("Ivy.pck") or not _assets.has("build.json"):
 		state = "none"
 		return
+	# this build was installed a few minutes ago and we're still on the old one: the files couldn't be swapped
+	# (another copy of the game running, antivirus holding them). Don't go round again: play this one.
+	var tried = JSON.parse_string(FileAccess.get_file_as_string(TRIED)) if FileAccess.file_exists(TRIED) else null
+	if tried is Dictionary and int(tried.get("build", 0)) == found_build and U.now() - int(tried.get("at", 0)) < 15 * U.MIN:
+		state = "none"
+		return
 	var b = await _json(_assets["build.json"].url)
 	if not b is Dictionary:
 		state = "failed"
@@ -97,6 +104,8 @@ func download() -> bool:
 		done += int(a.size)
 	progress = 1.0
 	state = "ready"
+	var f := FileAccess.open(TRIED, FileAccess.WRITE)
+	if f != null: f.store_string(JSON.stringify({"build": found_build, "at": U.now()}))
 	return true
 
 ## Starts the helper that swaps the files in once the game has quit, then quits.
@@ -114,7 +123,7 @@ func apply() -> void:
 	ps += "$d=%s\n" % q.call(dir.replace("/", "\\"))
 	ps += "foreach($f in @(%s,%s)){\n" % [q.call(exe_name()), q.call(pck_name())]
 	ps += " $n=Join-Path $d ($f+'.new')\n"
-	ps += " if(Test-Path -LiteralPath $n){ for($i=0;$i -lt 40;$i++){ try{ Move-Item -LiteralPath $n -Destination (Join-Path $d $f) -Force -ErrorAction Stop; break }catch{ Start-Sleep -Milliseconds 250 } } }\n"
+	ps += " if(Test-Path -LiteralPath $n){ for($i=0;$i -lt 120;$i++){ try{ Move-Item -LiteralPath $n -Destination (Join-Path $d $f) -Force -ErrorAction Stop; break }catch{ Start-Sleep -Milliseconds 500 } } }\n"
 	ps += "}\n"
 	ps += "if(Test-Path %s){ Set-ItemProperty -Path %s -Name DisplayVersion -Value %s }\n" % [q.call(UNINST_KEY), q.call(UNINST_KEY), q.call("0.2.%d" % found_build)]
 	ps += "Start-Process -FilePath (Join-Path $d %s) -WorkingDirectory $d\n" % q.call(exe_name())

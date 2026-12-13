@@ -604,7 +604,7 @@ func _close_requested() -> void:
 	if s.is_empty() or Game.no_save or Game.mode != "desktop":
 		_quit()
 		return
-	if Game.level() >= 4 and not _quit_asked and Game.ivy_here():
+	if Game.level() >= 4 and not _quit_asked and Game.ivy_here() and not Ending._on:   # (her takeover would cover the box)
 		_quit_asked = true
 		Voice.say(U.pick(Lines.d.QUIT_PLEA), "teary", {"force": true})
 		var r = await os.dialog(str(s.os), "Ivy is asking you not to go.", ["Stay", "Leave anyway"], {"icon": "power"})

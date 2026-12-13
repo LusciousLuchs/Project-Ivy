@@ -62,6 +62,10 @@ Section "${NAME} (required)" SecGame
   SectionIn RO
   SetOutPath "$INSTDIR"
   SetOverwrite on
+  ; a running (or stuck) Ivy holds its files: close it first, or Windows won't let them be replaced
+  DetailPrint "Closing Ivy if it's running..."
+  nsExec::Exec 'taskkill /F /IM Ivy.exe'
+  Sleep 1000
   Delete "$INSTDIR\Ivy.exe.new"
   Delete "$INSTDIR\Ivy.pck.new"
   File "${STAGE}\Ivy.exe"
@@ -182,6 +186,8 @@ SectionEnd
 !insertmacro MUI_FUNCTION_DESCRIPTION_END
 
 Section "Uninstall"
+  nsExec::Exec 'taskkill /F /IM Ivy.exe'
+  Sleep 1000
   Delete "$INSTDIR\Ivy.exe"
   Delete "$INSTDIR\Ivy.pck"
   Delete "$INSTDIR\Ivy.exe.new"
