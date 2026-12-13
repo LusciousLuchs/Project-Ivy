@@ -5,15 +5,16 @@ class_name Prefs
 const FILE := "user://settings.cfg"
 const MODES := ["windowed", "fullscreen", "borderless"]
 const MODE_NAMES := ["Windowed", "Fullscreen", "Borderless fullscreen"]
-const SCALES := [0.0, 1.0, 1.25, 1.5, 1.75, 2.0]   # 0 = automatic: as big as the screen allows
-const SCALE_NAMES := ["Automatic", "100%", "125%", "150%", "175%", "200%"]
+const UI_MIN := 0.75   # the UI scale, on top of fitting the computer to the window
+const UI_MAX := 1.75
+const LEAST := Vector2(800, 500)   # the computer is never laid out smaller than this
 const GLITCH := [1.0, 0.35, 0.0]
 const GLITCH_NAMES := ["Full", "Gentle", "Off"]
-const BASE := Vector2(1280, 800)    # what the screens are laid out for; never shown smaller than this
+const BASE := Vector2(1280, 800)    # what the screens are laid out for
 const AUDIO := [["master", "Main volume"], ["voice", "Ivy's voice"], ["fx", "Computer sounds"], ["eerie", "Atmosphere"]]
 
 static var v := {
-	"mode": "windowed", "scale": 0.0, "vsync": true, "glitch": 0,
+	"mode": "windowed", "ui": 1.0, "vsync": true, "glitch": 0,
 	"master": 1.0, "voice": 1.0, "fx": 1.0, "eerie": 1.0,
 }
 static var _hooked := false
@@ -68,16 +69,17 @@ static func apply() -> void:
 	AudioServer.set_bus_mute(0, m <= 0.001)
 	AudioServer.set_bus_volume_db(0, linear_to_db(max(m, 0.001)))
 
-## the interface size: what was chosen, but never so big that the screens don't fit
+## the size of everything: the computer fitted to the window (never smaller than it was made for), times the UI scale,
+## but never so big that it's laid out smaller than LEAST
 static func _fit() -> void:
 	var tree := Engine.get_main_loop() as SceneTree
 	if tree == null: return
 	var win := tree.root
 	var px := Vector2(win.size)   # what is actually drawn (the system can lag behind)
 	if px.x <= 0 or px.y <= 0: return
-	var most: float = max(1.0, min(px.x / BASE.x, px.y / BASE.y))
-	var s := float(v.scale)
-	s = most if s <= 0.0 else min(s, most)
+	var fit: float = max(1.0, min(px.x / BASE.x, px.y / BASE.y))
+	var s: float = fit * clampf(float(v.ui), UI_MIN, UI_MAX)
+	s = clampf(s, 0.5, min(px.x / LEAST.x, px.y / LEAST.y))
 	if absf(win.content_scale_factor - s) > 0.001: win.content_scale_factor = s
 	if OS.get_environment("IVY_PREFSDBG") != "": print("PREFS mode=%d window=%s scale=%.2f" % [DisplayServer.window_get_mode(), px, s])
 

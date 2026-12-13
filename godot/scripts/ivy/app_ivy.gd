@@ -206,7 +206,7 @@ static func refresh(rebuild := false) -> void:
 	bars.attachment.num.text = str(roundi(s.attachment)) if lv < 4 else "∞"
 	mood_l.text = "running" if Game.ivy_on() else "quit" if s.ivy.installed else "not installed"
 	if lv >= 3: mood_l.text = Game.mood()
-	mind_l.text = ("mind: %s (on this computer)" % Mind.model) if Mind.on else ("mind: simple, %s" % Mind.error)
+	mind_l.text = "mind: on this computer" if Mind.on else ("mind: simple, %s" % Mind.error)
 	var due = s.ivy.reminders.filter(func(r): return not r.get("done")).size()
 	var shift := "Shift: in progress" if s.work.on else "Shift: done ✓" if int(s.work.doneDay) == int(s.day) else "Shift: not started"
 	today_l.text = "Today · day %d\n%s\nReminders: %d" % [int(s.day), shift, due]

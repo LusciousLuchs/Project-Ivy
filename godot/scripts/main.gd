@@ -507,7 +507,7 @@ func _desktop() -> void:
 func _mind_nudge() -> void:
 	await wait(6.0)
 	if Mind.reachable and not Mind.on and Mind.pulling == "" and Mind.cfg.get("ai", true) and is_instance_valid(os):
-		os.toast("Ivy's mind", "Ollama is running, but her mind isn't downloaded yet. Click here to download it.", "ivy", func(): AppSettings.open("mind"), false, 12000)
+		os.toast("Ivy's mind", "Ollama is running, but her mind isn't downloaded yet. Click here to download it.", "ivy", func(): settings_screen("mind"), false, 12000)
 
 func level_up(lv: int) -> void:
 	if Game.mode != "desktop": return
@@ -925,7 +925,7 @@ func _main_menu() -> void:
 		foot.offset_top = -34
 		bg.add_child(foot)
 	draw_menu.call(draw_menu)
-	if OS.get_environment("IVY_SETTINGS") != "": settings_screen()   # screenshots
+	if OS.get_environment("IVY_SETTINGS") != "": settings_screen(OS.get_environment("IVY_SETTINGS"))   # screenshots: display, sound or mind
 	while not chosen[0]: await get_tree().process_frame
 	Game.mode = "boot"
 
@@ -964,8 +964,18 @@ func _ask(title: String, text: String, yes: String, danger := false) -> bool:
 
 ## Settings: display and sound, over whatever is showing (the main menu or the pause menu)
 var _settings: CanvasLayer
-func settings_screen() -> void:
-	if is_instance_valid(_settings): return
+var _set_body: VBoxContainer
+var _set_tabs: HBoxContainer
+var _set_tab := "display"
+const SET_TABS := [["display", "Display"], ["sound", "Sound"], ["mind", "Ivy's mind"]]
+
+## Settings: display, sound and Ivy's mind (the local AI), over whatever is showing (the main menu, the pause
+## menu, or the computer when a notification about her mind is clicked)
+func settings_screen(tab := "") -> void:
+	if tab != "": _set_tab = tab
+	if is_instance_valid(_settings):
+		_settings_fill()
+		return
 	_settings = CanvasLayer.new()
 	_settings.layer = 115
 	_settings.process_mode = Node.PROCESS_MODE_ALWAYS
@@ -979,75 +989,185 @@ func settings_screen() -> void:
 	cc.theme = theme   # a CanvasLayer doesn't pass the screen's look down
 	_settings.add_child(cc)
 	var card := Look.panel("Card")
-	card.custom_minimum_size.x = 520
+	card.custom_minimum_size = Vector2(560, 470)
 	cc.add_child(card)
-	var v := Look.vbox(10)
+	var v := Look.vbox(12)
 	card.add_child(v)
 	v.add_child(Look.label("Settings", 24, null, true))
+	_set_tabs = Look.hbox(4)
+	v.add_child(_set_tabs)
+	_set_body = Look.vbox(10)
+	_set_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(_set_body)
+	var done_row := Look.hbox(8)
+	done_row.alignment = BoxContainer.ALIGNMENT_END
+	done_row.add_child(Look.button("Done", func(): _settings.queue_free(), "Primary"))
+	v.add_child(done_row)
+	if not Mind.pull_changed.is_connected(_settings_pull): Mind.pull_changed.connect(_settings_pull)
+	_settings_fill()
+
+func _settings_pull() -> void:
+	if is_instance_valid(_settings) and _set_tab == "mind": _settings_fill()
+
+func _settings_fill() -> void:
+	Look.clear(_set_tabs)
+	for t in SET_TABS:
+		var key: String = t[0]
+		_set_tabs.add_child(Look.button(t[1], func():
+			_set_tab = key
+			_settings_fill(), "FlatOn" if _set_tab == key else "Flat"))
+	Look.clear(_set_body)
+	match _set_tab:
+		"sound": _settings_sound()
+		"mind": _settings_mind()
+		_: _settings_display()
+
+func _set_grid() -> GridContainer:
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 18)
-	grid.add_theme_constant_override("v_separation", 10)
-	var head := func(t: String) -> void:
-		var l := Look.label(t, 12, Look.BASE.dim, true)
-		l.custom_minimum_size.y = 30
-		l.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-		grid.add_child(l)
-		grid.add_child(Control.new())
-	var row := func(t: String, c: Control) -> void:
-		var l := Look.label(t, 15)
-		l.custom_minimum_size.x = 170
-		grid.add_child(l)
-		c.custom_minimum_size.x = 300
-		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		grid.add_child(c)
-	var choice := func(key: String, names: Array, values: Array) -> OptionButton:
-		var o := OptionButton.new()
-		for n in names: o.add_item(n)
-		var at := values.find(Prefs.v[key])
-		o.select(max(at, 0))
-		o.item_selected.connect(func(i): Prefs.set_value(key, values[i]))
-		return o
-	head.call("DISPLAY")
-	row.call("Window", choice.call("mode", Prefs.MODE_NAMES, Prefs.MODES))
-	row.call("Interface size", choice.call("scale", Prefs.SCALE_NAMES, Prefs.SCALES))
+	grid.add_theme_constant_override("v_separation", 12)
+	_set_body.add_child(grid)
+	return grid
+
+func _set_row(grid: GridContainer, t: String, c: Control) -> void:
+	var l := Look.label(t, 15)
+	l.custom_minimum_size.x = 170
+	grid.add_child(l)
+	c.custom_minimum_size.x = 330
+	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.add_child(c)
+
+func _set_note(t: String, col = null) -> void:
+	_set_body.add_child(Look.wrap(t, 13, col if col != null else Look.BASE.dim))
+
+## a 0..100% slider; `apply` gets the new fraction when a drag ends (or a click or key moves it)
+func _set_slider(value: float, lo: int, hi: int, apply: Callable) -> HBoxContainer:
+	var h := Look.hbox(10)
+	var sl := HSlider.new()
+	sl.min_value = lo
+	sl.max_value = hi
+	sl.step = 5
+	sl.value = round(value * 100.0)
+	sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_style_slider(sl)
+	var pct := Look.label("%d%%" % int(sl.value), 14, Look.BASE.dim)
+	pct.custom_minimum_size.x = 46
+	pct.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	var dragging := [false]
+	sl.drag_started.connect(func(): dragging[0] = true)
+	sl.drag_ended.connect(func(_c):
+		dragging[0] = false
+		apply.call(sl.value / 100.0))
+	sl.value_changed.connect(func(x):
+		pct.text = "%d%%" % int(x)
+		if not dragging[0]: apply.call(x / 100.0))
+	h.add_child(sl)
+	h.add_child(pct)
+	return h
+
+func _set_choice(key: String, names: Array, values: Array) -> OptionButton:
+	var o := OptionButton.new()
+	for n in names: o.add_item(n)
+	o.select(max(values.find(Prefs.v[key]), 0))
+	o.item_selected.connect(func(i): Prefs.set_value(key, values[i]))
+	return o
+
+func _settings_display() -> void:
+	var grid := _set_grid()
+	_set_row(grid, "Window", _set_choice("mode", Prefs.MODE_NAMES, Prefs.MODES))
+	_set_row(grid, "UI scale", _set_slider(float(Prefs.v.ui), int(Prefs.UI_MIN * 100), int(Prefs.UI_MAX * 100), func(x): Prefs.set_value("ui", x)))
 	var vs := CheckButton.new()
 	vs.text = "On" if Prefs.v.vsync else "Off"
 	vs.button_pressed = Prefs.v.vsync
 	vs.toggled.connect(func(on):
 		vs.text = "On" if on else "Off"
 		Prefs.set_value("vsync", on))
-	row.call("V-sync", vs)
-	row.call("Screen glitches", choice.call("glitch", Prefs.GLITCH_NAMES, [0, 1, 2]))
-	head.call("SOUND")
+	_set_row(grid, "V-sync", vs)
+	_set_row(grid, "Screen glitches", _set_choice("glitch", Prefs.GLITCH_NAMES, [0, 1, 2]))
+	_set_note("UI scale makes everything on screen bigger or smaller. At 100% the computer fills the window.")
+	_set_note("F11 or Alt+Enter switches fullscreen at any time.")
+
+func _settings_sound() -> void:
+	var grid := _set_grid()
 	for a in Prefs.AUDIO:
 		var key: String = a[0]
-		var h := Look.hbox(10)
-		var sl := HSlider.new()
-		sl.min_value = 0
-		sl.max_value = 100
-		sl.step = 5
-		sl.value = round(float(Prefs.v[key]) * 100.0)
-		sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		sl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		_style_slider(sl)
-		var pct := Look.label("%d%%" % int(sl.value), 14, Look.BASE.dim)
-		pct.custom_minimum_size.x = 46
-		pct.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		sl.value_changed.connect(func(x):
-			pct.text = "%d%%" % int(x)
-			Prefs.set_value(key, x / 100.0))
-		sl.drag_ended.connect(func(_c): if key != "master" and key != "eerie": Sfx.click() if key == "fx" else Sfx.blip("i"))
-		h.add_child(sl)
-		h.add_child(pct)
-		row.call(a[1], h)
-	v.add_child(grid)
-	var hint := Look.label("F11 or Alt+Enter switches fullscreen at any time.", 12, Look.BASE.dim)
-	v.add_child(Look.margin([8, 0, 0, 0], hint))
-	var done_row := Look.hbox(8)
-	done_row.alignment = BoxContainer.ALIGNMENT_END
-	done_row.add_child(Look.button("Done", func(): _settings.queue_free(), "Primary"))
-	v.add_child(done_row)
+		_set_row(grid, a[1], _set_slider(float(Prefs.v[key]), 0, 100, func(x):
+			Prefs.set_value(key, x)
+			if key == "fx": Sfx.click()
+			elif key == "voice": Sfx.blip("i")))
+
+## Ivy's mind: the local AI. Says whether she has one, never which model it is.
+var _mind_checking := false
+func _settings_mind() -> void:
+	_set_note("With a local AI on this computer, Ivy makes up her own replies. Without one, she uses her own written lines. Nothing is sent anywhere else.")
+	var status := ""
+	var col: Color = Look.BASE.dim
+	if _mind_checking or (not Mind.on and Mind.error == "" and Mind.cfg.get("ai", true)):   # still looking for her mind
+		status = "Checking..."
+		if not _mind_checking: get_tree().create_timer(1.0).timeout.connect(_settings_pull)
+	elif Mind.on:
+		status = "On: Ivy thinks for herself" + (" (her own copy, while the game is open)." if Mind.own else ".")
+		col = Look.BASE.mint
+	elif not Mind.cfg.get("ai", true): status = "Off. She uses her written lines."
+	else:
+		status = "Not connected: %s." % Mind.error.trim_suffix(".")
+		col = Look.BASE.bad
+	_set_body.add_child(Look.wrap(status, 15, col))
+	var grid := _set_grid()
+	var cb := CheckButton.new()
+	cb.text = "On" if Mind.cfg.get("ai", true) != false else "Off"
+	cb.button_pressed = Mind.cfg.get("ai", true) != false
+	cb.toggled.connect(func(v):
+		Mind.cfg.ai = v
+		Mind.save_cfg()
+		_mind_recheck())
+	_set_row(grid, "Use the local AI", cb)
+	# which mind, by size only: the two she can download, if both are there
+	var have := func(m: String) -> bool: return Mind.models.any(func(x): return x == m or x == m + ":latest")
+	if have.call(Mind.SMALL) and have.call(Mind.BIG):
+		var o := OptionButton.new()
+		var vals := ["", Mind.SMALL, Mind.BIG]
+		for n in ["Automatic", "Small mind", "Big mind"]: o.add_item(n)
+		o.select(max(vals.find(str(Mind.cfg.get("model", ""))), 0))
+		o.item_selected.connect(func(i):
+			Mind.cfg.model = vals[i]
+			Mind.save_cfg()
+			_mind_recheck())
+		_set_row(grid, "Which mind", o)
+	_set_body.add_child(Look.hbox(8, [Look.button("Check again", _mind_recheck)]))
+	# download one through Ollama (also how to finish an install whose download failed)
+	if Mind.pulling != "":
+		_set_body.add_child(Look.label("Downloading her mind...", 14, null, true))
+		var bar := ProgressBar.new()
+		bar.show_percentage = false
+		bar.custom_minimum_size.y = 12
+		bar.value = Mind.pull_done * 100.0
+		_set_body.add_child(bar)
+		_set_note(Mind.pull_msg + "\nYou can close Settings and keep playing: you'll get a notification when it's done.")
+		return
+	if Mind.reachable and not Mind.own:
+		if Mind.pull_msg != "": _set_note("Last download: " + Mind.pull_msg, Look.BASE.bad)
+		var btns := []
+		if not have.call(Mind.SMALL): btns.append(Look.button("Download a small mind (about 3 GB)", func(): Mind.pull(Mind.SMALL), "Primary" if Mind.models.is_empty() else ""))
+		if not have.call(Mind.BIG): btns.append(Look.button("Download a big mind (about 8 GB)", func(): Mind.pull(Mind.BIG)))
+		if btns.size():
+			_set_note("Small runs on almost any PC. Big speaks better but wants a good graphics card.")
+			_set_body.add_child(Look.hbox(8, btns))
+	elif not Mind.on and not Mind.own:
+		_set_note("To give her a mind: run Ivy-Setup.exe again and tick Her mind (it downloads one for you), or install Ollama yourself and start it.")
+
+func _mind_recheck() -> void:
+	if _mind_checking: return
+	_mind_checking = true
+	if is_instance_valid(_settings) and _set_tab == "mind": _settings_fill()
+	await Mind.probe()
+	_mind_checking = false
+	if is_instance_valid(_settings) and _set_tab == "mind": _settings_fill()
+	if Game.mode == "desktop" and is_instance_valid(os):
+		os.refresh_tray()
+		AppIvy.refresh()
 
 func _style_slider(sl: HSlider) -> void:
 	var track := StyleBoxFlat.new()

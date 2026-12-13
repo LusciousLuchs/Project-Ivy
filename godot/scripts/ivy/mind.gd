@@ -138,7 +138,7 @@ func pull(m: String) -> bool:
 		await probe()
 	pull_changed.emit()
 	if OS.get_environment("IVY_TEST") != "": print("PULL ", m, " ok=", ok, " on=", on, " model=", model, " msg=", pull_msg)
-	if Game.os: Game.os.toast("Ivy's mind", "Her mind is ready. She thinks for herself now." if ok and on else "The download didn't finish: " + pull_msg, "ivy", func(): AppSettings.open("mind"))
+	if Game.os: Game.os.toast("Ivy's mind", "Her mind is ready. She thinks for herself now." if ok and on else "The download didn't finish: " + pull_msg, "ivy", func(): Game.os.get_parent().settings_screen("mind"))
 	return ok
 
 static func _size(b: float) -> String:

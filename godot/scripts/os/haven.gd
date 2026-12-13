@@ -172,7 +172,7 @@ func _build_taskbar() -> void:
 	money.custom_minimum_size.y = PANEL_H - 6
 	row.add_child(money)
 	aidot = _pbtn("", 30)
-	aidot.pressed.connect(func(): open_app("settings", "mind"))
+	aidot.pressed.connect(func(): get_parent().settings_screen("mind"))
 	aidot.draw.connect(func():
 		var col: Color = aidot.get_meta("col", Look.c.dim)
 		var c := aidot.size / 2
@@ -222,7 +222,7 @@ func refresh_tray() -> void:
 	var on := Mind.on
 	aidot.set_meta("col", Look.c.mint if on else Color(Look.c.dim, 0.8))
 	aidot.queue_redraw()
-	aidot.tooltip_text = ("Ivy's mind: %s (local)" % Mind.model) if on else ("Ivy's mind: simple (%s)" % Mind.error)
+	aidot.tooltip_text = "Ivy's mind: on this computer" if on else ("Ivy's mind: simple (%s)" % Mind.error)
 	if launcher: launcher.tooltip_text = "%s · Application Launcher" % str(Game.s.os)
 	for k in _icon_nodes:
 		var n: Dictionary = _icon_nodes[k]
