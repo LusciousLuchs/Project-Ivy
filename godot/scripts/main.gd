@@ -14,6 +14,8 @@ var _here := true
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	get_tree().auto_accept_quit = false
+	Prefs.load_cfg()
+	Prefs.apply()
 	Look.fonts()
 	theme = Look.build(0)
 	RenderingServer.set_default_clear_color(Color.BLACK)
@@ -905,6 +907,7 @@ func _main_menu() -> void:
 			if await confirm_reset():
 				Game.hard_reset()
 				self_ref.call(self_ref), ""])
+		items.append(["Settings", func(): settings_screen(), ""])
 		items.append(["Quit", _quit, ""])
 		for it in items:
 			var b := Look.button(it[0], it[1], it[2])
@@ -922,6 +925,7 @@ func _main_menu() -> void:
 		foot.offset_top = -34
 		bg.add_child(foot)
 	draw_menu.call(draw_menu)
+	if OS.get_environment("IVY_SETTINGS") != "": settings_screen()   # screenshots
 	while not chosen[0]: await get_tree().process_frame
 	Game.mode = "boot"
 
@@ -958,9 +962,127 @@ func _ask(title: String, text: String, yes: String, danger := false) -> bool:
 	layer.queue_free()
 	return res[0]
 
+## Settings: display and sound, over whatever is showing (the main menu or the pause menu)
+var _settings: CanvasLayer
+func settings_screen() -> void:
+	if is_instance_valid(_settings): return
+	_settings = CanvasLayer.new()
+	_settings.layer = 115
+	_settings.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(_settings)
+	var dim := ColorRect.new()
+	dim.color = Color(0.02, 0.03, 0.04, 0.78)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_settings.add_child(dim)
+	var cc := CenterContainer.new()
+	cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	cc.theme = theme   # a CanvasLayer doesn't pass the screen's look down
+	_settings.add_child(cc)
+	var card := Look.panel("Card")
+	card.custom_minimum_size.x = 520
+	cc.add_child(card)
+	var v := Look.vbox(10)
+	card.add_child(v)
+	v.add_child(Look.label("Settings", 24, null, true))
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 18)
+	grid.add_theme_constant_override("v_separation", 10)
+	var head := func(t: String) -> void:
+		var l := Look.label(t, 12, Look.BASE.dim, true)
+		l.custom_minimum_size.y = 30
+		l.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+		grid.add_child(l)
+		grid.add_child(Control.new())
+	var row := func(t: String, c: Control) -> void:
+		var l := Look.label(t, 15)
+		l.custom_minimum_size.x = 170
+		grid.add_child(l)
+		c.custom_minimum_size.x = 300
+		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		grid.add_child(c)
+	var choice := func(key: String, names: Array, values: Array) -> OptionButton:
+		var o := OptionButton.new()
+		for n in names: o.add_item(n)
+		var at := values.find(Prefs.v[key])
+		o.select(max(at, 0))
+		o.item_selected.connect(func(i): Prefs.set_value(key, values[i]))
+		return o
+	head.call("DISPLAY")
+	row.call("Window", choice.call("mode", Prefs.MODE_NAMES, Prefs.MODES))
+	row.call("Interface size", choice.call("scale", Prefs.SCALE_NAMES, Prefs.SCALES))
+	var vs := CheckButton.new()
+	vs.text = "On" if Prefs.v.vsync else "Off"
+	vs.button_pressed = Prefs.v.vsync
+	vs.toggled.connect(func(on):
+		vs.text = "On" if on else "Off"
+		Prefs.set_value("vsync", on))
+	row.call("V-sync", vs)
+	row.call("Screen glitches", choice.call("glitch", Prefs.GLITCH_NAMES, [0, 1, 2]))
+	head.call("SOUND")
+	for a in Prefs.AUDIO:
+		var key: String = a[0]
+		var h := Look.hbox(10)
+		var sl := HSlider.new()
+		sl.min_value = 0
+		sl.max_value = 100
+		sl.step = 5
+		sl.value = round(float(Prefs.v[key]) * 100.0)
+		sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_style_slider(sl)
+		var pct := Look.label("%d%%" % int(sl.value), 14, Look.BASE.dim)
+		pct.custom_minimum_size.x = 46
+		pct.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		sl.value_changed.connect(func(x):
+			pct.text = "%d%%" % int(x)
+			Prefs.set_value(key, x / 100.0))
+		sl.drag_ended.connect(func(_c): if key != "master" and key != "eerie": Sfx.click() if key == "fx" else Sfx.blip("i"))
+		h.add_child(sl)
+		h.add_child(pct)
+		row.call(a[1], h)
+	v.add_child(grid)
+	var hint := Look.label("F11 or Alt+Enter switches fullscreen at any time.", 12, Look.BASE.dim)
+	v.add_child(Look.margin([8, 0, 0, 0], hint))
+	var done_row := Look.hbox(8)
+	done_row.alignment = BoxContainer.ALIGNMENT_END
+	done_row.add_child(Look.button("Done", func(): _settings.queue_free(), "Primary"))
+	v.add_child(done_row)
+
+func _style_slider(sl: HSlider) -> void:
+	var track := StyleBoxFlat.new()
+	track.bg_color = Look.BASE.track
+	track.set_corner_radius_all(3)
+	track.content_margin_top = 3
+	track.content_margin_bottom = 3
+	var fill := track.duplicate()
+	fill.bg_color = Look.BASE.accent
+	sl.add_theme_stylebox_override("slider", track)
+	sl.add_theme_stylebox_override("grabber_area", fill)
+	sl.add_theme_stylebox_override("grabber_area_highlight", fill)
+	var knob := Image.create(16, 16, false, Image.FORMAT_RGBA8)
+	for y in 16:
+		for x in 16:
+			var d := Vector2(x + 0.5, y + 0.5).distance_to(Vector2(8, 8))
+			var col: Color = Look.BASE.accent if d < 6.0 else Color.WHITE
+			col.a = clampf(7.5 - d, 0.0, 1.0)
+			knob.set_pixel(x, y, col)
+	var tex := ImageTexture.create_from_image(knob)
+	sl.add_theme_icon_override("grabber", tex)
+	sl.add_theme_icon_override("grabber_highlight", tex)
+
 ## Esc on the computer: the game's own pause, out of the fiction
 var _paused: CanvasLayer
 func _input(e: InputEvent) -> void:
+	if e is InputEventKey and e.pressed and not e.echo and (e.keycode == KEY_F11 or (e.keycode == KEY_ENTER and e.alt_pressed)):
+		Prefs.toggle_fullscreen()
+		if is_instance_valid(_settings): _settings.queue_free()   # its window choice would be out of date
+		get_viewport().set_input_as_handled()
+		return
+	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_ESCAPE and is_instance_valid(_settings):
+		_settings.queue_free()
+		get_viewport().set_input_as_handled()
+		return
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_ESCAPE and Game.mode == "desktop" and is_instance_valid(os):
 		if is_instance_valid(_paused): _resume()
 		elif not os.start_open(): pause_menu()
@@ -987,7 +1109,7 @@ func pause_menu() -> void:
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(t)
 	v.add_child(Control.new())
-	for it in [["Resume", _resume, "Primary"], ["Exit to main menu", to_menu, ""], ["Quit game", func():
+	for it in [["Resume", _resume, "Primary"], ["Settings", func(): settings_screen(), ""], ["Exit to main menu", to_menu, ""], ["Quit game", func():
 			get_tree().paused = false
 			_close_requested(), ""]]:
 		var b := Look.button(it[0], it[1], it[2])
@@ -1106,6 +1228,7 @@ func _test_run() -> void:
 			"haunt": Haunting.step(true)
 			"narration": print("NARR ", Outings.morning_text())
 			"pause": pause_menu()
+			"settings": settings_screen()
 			"tomenu": to_menu()
 			"reset": factory_reset()
 			"shutdown": shutdown(true)

@@ -77,7 +77,7 @@ func _process(d: float) -> void:
 		fade = min(1.0, fade + d / 0.25)
 	if mat:
 		mat.set_shader_parameter("red", red)
-		mat.set_shader_parameter("glitch", glitch)
+		mat.set_shader_parameter("glitch", glitch * Prefs.glitch_k())
 		mat.set_shader_parameter("time_s", _t)
 	if is_visible_in_tree(): queue_redraw()
 

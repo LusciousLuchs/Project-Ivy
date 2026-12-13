@@ -512,7 +512,7 @@ func _process(d: float) -> void:
 	var vig := 1.0 if lv >= 4 else 0.0
 	fx.visible = glitching > 0 or fading > 0 or scan > 0 or vig > 0
 	if fx.visible:
-		fx_mat.set_shader_parameter("glitch", 1.0 if glitching > 0 else 0.0)
+		fx_mat.set_shader_parameter("glitch", Prefs.glitch_k() if glitching > 0 else 0.0)
 		fx_mat.set_shader_parameter("scan", scan)
 		fx_mat.set_shader_parameter("vignette", vig)
 		fx_mat.set_shader_parameter("dark", fading)

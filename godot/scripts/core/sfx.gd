@@ -7,6 +7,7 @@ var dark := 0
 var _pb: AudioStreamGeneratorPlayback
 var _voices: Array = []   ## {kind, f0, f1, dur, vol, t, delay, ph, hold, v}
 var _drone := 0.0
+var _ch := "fx"   # which volume a new sound follows (Prefs: voice, fx, eerie)
 var _drone_want := 0.0
 var _drone_ph := [0.0, 0.0, 0.0]
 const DRONE_F := [55.0, 55.7, 82.4]
@@ -33,6 +34,8 @@ func _process(_d: float) -> void:
 	var buf := PackedVector2Array()
 	buf.resize(n)
 	var dt := 1.0 / RATE
+	var gains := {"voice": Prefs.gain("voice"), "fx": Prefs.gain("fx"), "eerie": Prefs.gain("eerie")}
+	var ge: float = gains.eerie
 	for i in n:
 		var v := 0.0
 		for o in _voices:
@@ -47,11 +50,12 @@ func _process(_d: float) -> void:
 				if o.hold <= 0:
 					o.v = randf() * 2.0 - 1.0
 					o.hold = randi_range(20, 400) / 2
-				v += o.v * o.vol * (1.0 - u)
+				v += o.v * o.vol * (1.0 - u) * gains[o.ch]
 			else:
 				var f: float = o.f0 if o.f1 == o.f0 else o.f0 * pow(o.f1 / o.f0, u)
 				o.ph = fmod(o.ph + f * dt, 1.0)
 				var ph: float = o.ph
+				g *= gains[o.ch]
 				match o.kind:
 					"sine": v += sin(ph * TAU) * g
 					"square": v += (1.0 if ph < 0.5 else -1.0) * g
@@ -62,19 +66,21 @@ func _process(_d: float) -> void:
 			_drone += (_drone_want - _drone) * dt / 2.0
 			for k in 3:
 				_drone_ph[k] = fmod(_drone_ph[k] + DRONE_F[k] * dt, 1.0)
-				v += sin(_drone_ph[k] * TAU) * _drone
+				v += sin(_drone_ph[k] * TAU) * _drone * ge
 		buf[i] = Vector2(v, v) * 0.8
 	_pb.push_buffer(buf)
 	_voices = _voices.filter(func(o): return o.delay > 0.0 or o.t < o.dur)
 
 func tone(freq: float, dur: float, kind := "square", vol := 0.04, slide := 0.0, delay := 0.0) -> void:
 	if not on or _voices.size() > 24: return
-	_voices.append({"kind": kind, "f0": freq, "f1": max(30.0, freq + slide) if slide != 0.0 else freq, "dur": dur, "vol": vol, "t": 0.0, "delay": delay, "ph": 0.0, "hold": 0, "v": 0.0})
+	_voices.append({"kind": kind, "f0": freq, "f1": max(30.0, freq + slide) if slide != 0.0 else freq, "dur": dur, "vol": vol, "t": 0.0, "delay": delay, "ph": 0.0, "hold": 0, "v": 0.0, "ch": _ch})
 
 func blip(ch: String) -> void:
 	if ch == "" or not ch.to_lower().unicode_at(0) in range(48, 123): return
 	var base := 610.0 - dark * 95.0 + (ch.to_lower().unicode_at(0) % 7) * 18.0
+	_ch = "voice"
 	tone(base * randf_range(0.96, 1.04), 0.045, "sawtooth" if dark >= 3 else "triangle", 0.05, -randf_range(50, 200) if dark >= 3 else 0.0)
+	_ch = "fx"
 
 func click() -> void: tone(900, 0.03, "square", 0.025)
 func pop() -> void: tone(520, 0.08, "sine", 0.06, 340)
@@ -91,9 +97,11 @@ func error() -> void:
 func key() -> void: tone(randf_range(1800, 2400), 0.012, "square", 0.012)
 func glitch(len := 0.35) -> void:
 	if not on: return
-	_voices.append({"kind": "noise", "f0": 0.0, "f1": 0.0, "dur": len, "vol": 0.09, "t": 0.0, "delay": 0.0, "ph": 0.0, "hold": 0, "v": 0.0})
+	_voices.append({"kind": "noise", "f0": 0.0, "f1": 0.0, "dur": len, "vol": 0.09, "t": 0.0, "delay": 0.0, "ph": 0.0, "hold": 0, "v": 0.0, "ch": "eerie"})
 func heartbeat() -> void:
+	_ch = "eerie"
 	tone(60, 0.18, "sine", 0.25, -20)
 	tone(55, 0.2, "sine", 0.2, -20, 0.23)
+	_ch = "fx"
 func set_drone(level: int) -> void:
 	_drone_want = (0.05 if level >= 4 else 0.03) if on and level >= 3 else 0.0
