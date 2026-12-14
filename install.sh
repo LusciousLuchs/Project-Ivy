@@ -9,6 +9,7 @@
 #   ./install.sh --yes      ask nothing: take the usual answers
 #   ./install.sh --update   only refresh the game's files (what `ivy` runs when there's an update)
 #   ./install.sh --remove   remove Ivy (asks whether to erase her save too)
+#   ./install.sh --label    only look up which build number this version is (the launcher uses it)
 # Or with nothing downloaded first:
 #   curl -fsSL https://raw.githubusercontent.com/LusciousLuchs/Project-Ivy/main/install.sh | bash
 set -euo pipefail
@@ -29,7 +30,7 @@ BIN="$HOME/.local/bin"
 APPS="$DATA/applications"
 OLLAMA_URL="${IVY_OLLAMA_BASE:-https://ollama.com/download}"
 
-BRAIN=""; AI=1; UPDATE=0; REMOVE=0; YES=0
+BRAIN=""; AI=1; UPDATE=0; REMOVE=0; YES=0; LABEL=0
 for a in "$@"; do
   case "$a" in
     --small) BRAIN="$SMALL_MODEL" ;;
@@ -38,6 +39,7 @@ for a in "$@"; do
     --yes|-y) YES=1 ;;
     --update) UPDATE=1; AI=0; YES=1 ;;
     --remove|--uninstall) REMOVE=1 ;;
+    --label) LABEL=1 ;;
     *) echo "Unknown option: $a (see the top of install.sh)"; exit 1 ;;
   esac
 done
@@ -77,6 +79,47 @@ cleanup() {
 }
 trap cleanup EXIT
 gb() { awk -v k="$1" 'BEGIN { printf "%.1f GB", k / 1048576 }'; }   # KB -> "1.2 GB"
+
+# ---------------------------------------------------------------- the build number
+# Build numbers come from the Windows builds on GitHub (releases build-<n>, each with a build.json naming its
+# commit). This version gets the number of the build made from the same commit; if there's none yet (it's being
+# built right now), the newest number with a + after it, and the launcher looks again next time.
+RELEASES_API="${IVY_RELEASES_API:-https://api.github.com/repos/LusciousLuchs/Project-Ivy/releases?per_page=10}"
+label_build() {
+  [[ -n "${VER:-}" && -d "$DEST/haven/data" ]] || return 0
+  timeout 40 python3 - "$VER" "$DEST/haven/data/build.json" "$GODOT_VER" "$RELEASES_API" <<'PY' >/dev/null 2>&1 || true
+import json, sys, urllib.request
+ver, out, eng, api = sys.argv[1:5]
+def get(url):
+    req = urllib.request.Request(url, headers={"User-Agent": "ivy-installer", "Accept": "application/vnd.github+json"})
+    with urllib.request.urlopen(req, timeout=10) as r:
+        return json.loads(r.read().decode("utf-8"))
+builds = []
+for r in get(api):
+    tag = str(r.get("tag_name", ""))
+    if tag.startswith("build-") and tag[6:].isdigit():
+        url = next((a.get("browser_download_url") for a in r.get("assets", []) if a.get("name") == "build.json"), None)
+        builds.append((int(tag[6:]), url))
+if not builds: sys.exit(0)
+builds.sort(reverse=True)
+n, newer = builds[0][0], True
+for b, url in builds:
+    try:
+        if url and str(get(url).get("commit", "")) == ver[:7]:
+            n, newer = b, False
+            break
+    except Exception:
+        pass
+with open(out, "w") as f:
+    json.dump({"build": n, "engine": eng.replace("-", "."), "commit": ver[:7], "os": "linux", "newer": newer}, f)
+PY
+}
+
+if [[ $LABEL == 1 ]]; then   # the launcher, when the version it has wasn't built yet last time
+  VER="$(cat "$DEST/version" 2>/dev/null || true)"
+  label_build
+  exit 0
+fi
 
 # ---------------------------------------------------------------- removing
 PATH_MARK="# added by Ivy's installer"
@@ -229,9 +272,11 @@ fi
 "$GODOT" --headless --path "$DEST/haven" --import >"$DEST/import.log" 2>&1 </dev/null \
   || warn "The engine had trouble preparing the game (see $DEST/import.log); it will try again when it starts."
 [[ -f "$DEST/repo" ]] || echo "$REPO_URL" > "$DEST/repo"
+label_build
 # the old updater kept a copy of the repository; not needed (unless that copy is running this)
 if ! [[ "$SRC" -ef "$DEST/src" ]]; then rm -rf -- "$DEST/src"; fi
-ok "Ivy ${VER:0:7}"
+BUILD_N="$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print("build %d%s" % (d["build"], "+" if d.get("newer") else ""))' "$DEST/haven/data/build.json" 2>/dev/null || true)"
+ok "Ivy ${BUILD_N:-${VER:0:7}}"
 
 # ---------------------------------------------------------------- 3. her own AI
 # Ollama goes into the game's folder (no system service); the game starts it
@@ -393,6 +438,9 @@ update() {  # update [loud]
     return 0
   fi
   if [ "\$latest" = "\$(cat "\$DEST/version" 2>/dev/null)" ]; then
+    if grep -q '"newer": true' "\$DEST/haven/data/build.json" 2>/dev/null; then   # its build number wasn't out yet
+      timeout 45 bash "\$DEST/install.sh" --label >/dev/null 2>&1
+    fi
     [ -n "\$1" ] && echo "Ivy is up to date."
     return 0
   fi

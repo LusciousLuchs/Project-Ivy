@@ -919,7 +919,9 @@ func _main_menu() -> void:
 		var ends := Ending.found()
 		if ends.size():
 			v.add_child(Look.margin([14, 0, 0, 0], Look.label("Endings found: %d of 2" % ends.size(), 13, Color(1, 1, 1, 0.45))))
-		var foot := Look.label("OAB Foundry  ·  build %s" % str(Updater.mine().get("build", "dev")), 12, Color(1, 1, 1, 0.3))
+		var me := Updater.mine()
+		var bn := ("%d%s" % [int(me.build), "+" if me.get("newer", false) else ""]) if int(me.get("build", 0)) > 0 else "dev"
+		var foot := Look.label("OAB Foundry  ·  build %s" % bn, 12, Color(1, 1, 1, 0.3))
 		foot.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 		foot.offset_left = 24
 		foot.offset_top = -34
