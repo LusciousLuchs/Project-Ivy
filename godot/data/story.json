@@ -5,17 +5,44 @@
     "dana": {
       "name": "Dana Okafor",
       "color": "#4aa3d8",
-      "_note": "upbeat, loves her Ivy"
+      "_note": "upbeat, loves her Ivy",
+      "about": "Upbeat, two years at Lumen, loves her Ivy and talks about it like a pet. Always cheering people on.",
+      "style": "quick, lowercase, warm, exclamation marks, now and then one emoji",
+      "examples": [
+        "omg yes!! the refund queue is brutal today",
+        "mine reminded me to stretch earlier and honestly? needed it",
+        "you're doing great, don't let the timer get to you",
+        "ok who else is on their third coffee",
+        "wait that's so cute, mine never says stuff like that"
+      ]
     },
     "theo": {
       "name": "Theo Park",
       "color": "#5bb98c",
-      "_note": "dry, turned his Ivy's reminders off"
+      "_note": "dry, turned his Ivy's reminders off",
+      "about": "Dry and sarcastic, been here the longest, turned his Ivy's reminders off on day one. Quietly kind underneath.",
+      "style": "deadpan, lowercase, very short, no exclamation marks, no emoji",
+      "examples": [
+        "the queue is a punishment for something i did in a past life",
+        "turn the reminders off. you'll thank me",
+        "bold of marion to call that a quick update",
+        "ok that's actually funny",
+        "sounds about right for a tuesday"
+      ]
     },
     "priya": {
       "name": "Priya Nair",
       "color": "#c48be0",
-      "_note": "started a month before you"
+      "_note": "started a month before you",
+      "about": "Started a month before the player. Still a bit nervous, double-checks everything, glad someone newer is around.",
+      "style": "friendly, lowercase, a little anxious, often asks something back",
+      "examples": [
+        "wait did you get the refund guideline email too? i can't find it",
+        "honestly same, i still check every ticket twice",
+        "how's your queue going? mine's all address changes",
+        "ok good it's not just me lol",
+        "is it bad that i'm scared of marion's messages"
+      ]
     }
   },
   "team": {
@@ -52,6 +79,35 @@
         "mine definitely doesn't do that",
         "are you sure that's Ivy?",
         "i'd tell IT about that tbh"
+      ]
+    },
+    "topics": {
+      "_help": "The team's written answers when there's no local AI: the first pattern that matches what you wrote picks the list.",
+      "\\b(marion|boss|manager)\\b": [
+        "she replied to me with a link to ivy assist. that was the whole reply",
+        "lol good luck getting an answer from marion",
+        "marion's messages give me anxiety ngl"
+      ],
+      "\\b(queue|ticket|tickets|refund|shift)\\b": [
+        "the queue is cursed today",
+        "same, mine's all refunds",
+        "nearly done, hang in there",
+        "how many have you got left?"
+      ],
+      "\\b(tired|coffee|break|lunch|exhausted)\\b": [
+        "third coffee and counting",
+        "take the break, the queue will still be here",
+        "honestly same"
+      ],
+      "\\b(help|stuck|how do|how does|confused|lost)\\b": [
+        "what are you stuck on? i might know",
+        "i asked marion that once and she sent me to ivy assist lol",
+        "the knowledge base is useless but try the search"
+      ],
+      "\\?$": [
+        "no idea honestly",
+        "good question tbh",
+        "hm, not sure. anyone?"
       ]
     }
   },
@@ -442,5 +498,43 @@
         }
       ]
     }
-  ]
+  ],
+  "chatVoices": {
+    "_help": "How Sam and Marion write on Chirp when the local AI is on (the team's voices are in people above). about = who they are, style = how they write, examples = lines in their voice: the AI copies the feel, not the words. Rewrite any of it.",
+    "sam": {
+      "about": "{name}'s partner. You don't live together. Warm, funny, teases {name} and means it when they say look after yourself. Has heard of the work app Ivy but never seen it.",
+      "style": "texts like a real partner: lowercase, short, reacts to exactly what {name} just said, asks something back about half the time, now and then a ♡",
+      "examples": [
+        "lol stop. what did it say this time",
+        "proud of you, genuinely. now tell me something dumb that happened",
+        "noooo not the refund queue again",
+        "you better not be skipping lunch again",
+        "ok but how many tickets until you're free",
+        "i'm making pasta later and thinking about you, which is the highest honour i can give ♡"
+      ]
+    },
+    "boss": {
+      "about": "{boss}, team lead for Remote Data at {company}. Overloaded and managing upward, with no time for individual staff. Lumen tells every lead to send questions to Ivy Assist, and she does, every time.",
+      "style": "corporate and formal, polite on the surface and completely dismissive underneath. Whatever {name} asks or says, she won't deal with it herself: she sends them to Ivy Assist, their Ivy personal assistant. One or two sentences, never warm, never actually helpful.",
+      "examples": [
+        "I'm not able to assist with that directly. Please direct any questions about HavenOS to your Ivy personal assistant.",
+        "This falls outside what I can support at the team-lead level. Ivy Assist has been set up to handle queries of this kind.",
+        "Thank you for reaching out. Going forward, please route questions like this through Ivy Assist before escalating to me.",
+        "I'd encourage you to explore Ivy Assist's resources first. My availability for individual queries is limited this quarter.",
+        "Noted. Ivy Assist is the recommended first point of contact for this.",
+        "I appreciate the feedback. Concerns about Ivy Assist should be raised with Ivy Assist directly."
+      ]
+    }
+  },
+  "bossDeflect": [
+    "I'm not able to assist with that directly. Please direct any questions about HavenOS to your Ivy personal assistant.",
+    "This falls outside what I can support at the team-lead level. Ivy Assist has been set up to handle queries of this kind.",
+    "Thank you for reaching out. Going forward, please route questions like this through Ivy Assist before escalating to me.",
+    "I'd encourage you to explore Ivy Assist's resources first. My availability for individual queries is limited this quarter.",
+    "Noted. Ivy Assist is the recommended first point of contact for this.",
+    "I appreciate the feedback. Concerns about Ivy Assist should be raised with Ivy Assist directly.",
+    "Thank you, {name}. I'll need you to work through Ivy Assist on this one.",
+    "Please check with Ivy Assist. It has access to everything I would point you to."
+  ],
+  "_bossDeflect_help": "Marion's written answers when you message her out of the blue and there's no local AI."
 }

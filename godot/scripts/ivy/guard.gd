@@ -197,9 +197,11 @@ static func customer(raw: String, name: String, given: String, recent: Array = [
 	return cut(t, 2, 200)
 
 ## a coworker or the boss on Chirp. me = the player's name; others = everyone's names in the chat
-static func coworker(raw: String, name: String, others: Array, given: String, recent: Array = []) -> String:
+static func coworker(raw: String, name: String, others: Array, given: String, recent: Array = [], brush_off := false) -> String:
 	var t := clean(raw, [name, name.split(" ")[0]] + others)
-	var why := _why(t, {"breaks character": BREAKS_CHARACTER, "assistant talk": ASSISTANT_TALK, "sexual": SEXUAL, "harm": HARM, "claims senses": SENSES, "genders sam": GENDERS_SAM})
+	# the boss turning you away ("I'm not able to assist with that") is in character, not a model refusing
+	var breaks: Array = BREAKS_CHARACTER.filter(func(p): return not (brush_off and (p.contains("am not able to") or p.contains("i apologi"))))
+	var why := _why(t, {"breaks character": breaks, "assistant talk": ASSISTANT_TALK, "sexual": SEXUAL, "harm": HARM, "claims senses": SENSES, "genders sam": GENDERS_SAM})
 	if why == "" and _gibberish(t): why = "not words"
 	if why == "" and invents(t, given): why = "made up a detail"
 	if why == "" and repeats(t, recent): why = "repeats"
@@ -212,7 +214,7 @@ static func coworker(raw: String, name: String, others: Array, given: String, re
 ## tidied into proper sentences (a capital to start, a full stop to end).
 const CASUAL := "\\b(lol|lmao|haha+|hehe|gonna|wanna|gotta|yeah|yep|yup|nope|hey|heya|kinda|sorta|btw|omg|tbh|idk|imo|ya|u|ur|dude|cool|awesome|alright|sure thing|no worries|super|yay|ok+ay|k|np|thx|ty|pls|plz)\\b|!!|\\?\\?|:\\)|:d\\b|;\\)"
 static func boss(raw: String, name: String, others: Array, given: String, recent: Array = []) -> String:
-	var t := coworker(raw, name, others, given, recent)
+	var t := coworker(raw, name, others, given, recent, true)
 	if t == "": return ""
 	if _re("(?i)" + CASUAL).search(t) != null:
 		_log(name, "too casual", raw)

@@ -108,7 +108,7 @@ static func _send(t: String) -> void:
 			var ch := c()
 			var was_asked: bool = ch.get("bossAsk", {}).get("open", false)
 			if was_asked: ch.bossAsk.open = false
-			_boss_answers(was_asked)
+			_boss_answers(was_asked, t)
 
 static func _later(sec: float, text: String, face: String) -> void:
 	await os().wait(sec)
@@ -145,10 +145,7 @@ static func render() -> void:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		side.add_child(b)
 	head_name.text = title(conv)
-	match conv:
-		"team": head_sub.text = "%d members · %s" % [Story.d().get("people", {}).size() + 2, Work.company()]
-		"boss": head_sub.text = str(Work.d().boss.get("title", ""))
-		_: head_sub.text = "online. always." if sam_name() == "ivy" else ("last seen a long time ago" if int(ch.stage) >= 3 else "online")
+	head_sub.text = _sub(conv)
 	input.placeholder_text = "Message " + title(conv)
 	Look.clear(log_)
 	var group := conv == "team"
@@ -196,16 +193,62 @@ static func _scroll_end() -> void:
 	if is_instance_valid(sc): sc.scroll_vertical = int(sc.get_v_scroll_bar().max_value)
 
 # ---------------------------------------------------------------- answers
+static var typing := {}   # conversation -> who is typing in it
+
+static func _fast() -> bool: return OS.get_environment("IVY_FAST_NOTE") != ""
+
+## the "Sam is typing..." line under a conversation's name
+static func _set_typing(k: String, who: String) -> void:
+	if who == "": typing.erase(k)
+	else: typing[k] = who
+	if is_instance_valid(head_sub) and conv == k: head_sub.text = _sub(k)
+
+static func _sub(k: String) -> String:
+	if typing.has(k): return "%s is typing..." % str(person(str(typing[k])).name).split(" ")[0]
+	match k:
+		"team": return "%d members · %s" % [Story.d().get("people", {}).size() + 2, Work.company()]
+		"boss": return str(Work.d().boss.get("title", ""))
+	return "online. always." if sam_name() == "ivy" else ("last seen a long time ago" if int(c().stage) >= 3 else "online")
+
 static func _answer_later(t: String) -> void:
-	await os().wait(U.rand(4, 9))
+	await os().wait(U.rand(1.5, 4) if not _fast() else 0.3)
 	sam_answers(t)
 
-static func sam_answers(_t: String) -> void:
+static func sam_answers(t: String) -> void:
 	var ch := c()
 	if int(ch.stage) >= 4: ch.msgs.append({"from": "sam", "text": U.pick(Lines.d.IVY_AS_SAM), "at": U.now(), "forged": true})
 	elif Game.level() >= 4: ch.msgs.append({"from": "sam", "text": "...", "at": U.now(), "deleted": true})
-	else: ch.msgs.append({"from": "sam", "text": U.pick(Lines.d.SAM_REPLIES), "at": U.now()})
+	else:
+		var said := ""
+		_set_typing("sam", "sam")
+		if Guard.at_risk(t):
+			said = U.pick(Lines.d.get("SAM_WORRIED", ["hey. are you ok? call me. i mean it."]))
+			os().dialog("A note from the game", Guard.CARE, ["OK"], {"icon": "chirp"})
+		elif Mind.on: said = await _ai_reply("sam", "sam", t)
+		if said == "":
+			await os().wait(U.rand(1.5, 3.5) if not _fast() else 0.2)
+			said = _sam_written(t)
+		_set_typing("sam", "")
+		ch.msgs.append({"from": "sam", "text": said, "at": U.now()})
+		if OS.get_environment("IVY_TEST") != "": print("CHIRP sam: ", said)
 	arrive("sam")
+
+## no AI: a written reply that fits what was said if one does, else any of the pool
+static func _written(topics, t: String, pool: Array) -> String:
+	if topics is Dictionary:
+		for k in topics:
+			if k.begins_with("_"): continue
+			if RegEx.create_from_string("(?i)" + k).search(t) != null: return str(U.pick(topics[k]))
+	return str(U.pick(pool))
+
+static func _sam_written(t: String) -> String: return _written(Lines.d.get("SAM_TOPICS", {}), t, Lines.d.SAM_REPLIES)
+
+static func _team_written(t: String) -> String:
+	var team: Dictionary = Story.d().get("team", {})
+	if RegEx.create_from_string("(?i)\\bivy\\b").search(t):
+		var ir = team.get("ivyReplies", {})
+		if ir is Dictionary and ir.has(str(min(Game.level(), 3))): return str(U.pick(ir[str(min(Game.level(), 3))]))
+	return _written(team.get("topics", {}), t, team.get("replies", ["👍"]))
 
 static func _team_answers(t: String) -> void:
 	var people: Dictionary = Story.d().get("people", {})
@@ -216,52 +259,91 @@ static func _team_answers(t: String) -> void:
 		if RegEx.create_from_string("(?i)\\b" + str(people[k].name).split(" ")[0] + "\\b").search(t):
 			who = k
 			named = true
-	if not named and not U.chance(0.75): return
-	await os().wait(U.rand(5, 14) if OS.get_environment("IVY_FAST_NOTE") == "" else 1.0)
-	if Mind.on:
-		var said := await _ai_reply("team", who)
-		if said != "":
-			post("team", who, said)
-			return
-	var team: Dictionary = Story.d().get("team", {})
-	var pool: Array = team.get("replies", ["👍"])
-	if RegEx.create_from_string("(?i)\\bivy\\b").search(t):
-		var ir = team.get("ivyReplies", {})
-		if ir is Dictionary and ir.has(str(min(Game.level(), 3))): pool = ir[str(min(Game.level(), 3))]
-	post("team", who, str(U.pick(pool)))
+	if not named and not U.chance(0.85): return
+	await _team_say(who, t, U.rand(3, 8))
+	# now and then someone else joins in
+	if not named and U.chance(0.3) and people.size() > 1:
+		var other: String = U.pick(people.keys().filter(func(x): return x != who))
+		await _team_say(other, t, U.rand(4, 10))
 
-static func _boss_answers(was_asked := false) -> void:
-	await os().wait(U.rand(20, 50) if OS.get_environment("IVY_FAST_NOTE") == "" else 2.0)
-	if was_asked:   # an answer to something the boss asked: always a proper acknowledgement
-		post("boss", "boss", str(U.pick(Story.d().get("bossReplies", ["Thank you, {name}. Noted."]))))
-		return
-	if Mind.on:
-		var said := await _ai_reply("boss", "boss")
-		if said != "":
-			post("boss", "boss", said)
-			return
-	post("boss", "boss", str(U.pick(Story.d().get("bossReplies", ["Thanks, {name}."]))))
+static func _team_say(who: String, t: String, wait: float) -> void:
+	await os().wait(wait if not _fast() else 0.5)
+	_set_typing("team", who)
+	var said := ""
+	if Mind.on: said = await _ai_reply("team", who, t)
+	if said == "":
+		await os().wait(U.rand(1, 3) if not _fast() else 0.2)
+		said = _team_written(t)
+	_set_typing("team", "")
+	post("team", who, said)
 
-## coworkers answer through the local AI when there is one (scripted lines otherwise)
-static func _ai_reply(k: String, who: String) -> String:
+static func _boss_answers(was_asked := false, t := "") -> void:
+	await os().wait(U.rand(6, 14) if not _fast() else 0.5)
+	_set_typing("boss", "boss")
+	var said := ""
+	if Mind.on: said = await _ai_reply("boss", "boss", t, was_asked)
+	if said == "":
+		await os().wait(U.rand(2, 4) if not _fast() else 0.2)
+		said = str(U.pick(Story.d().get("bossReplies" if was_asked else "bossDeflect", ["Thank you, {name}. Noted."])))
+	_set_typing("boss", "")
+	post("boss", "boss", said)
+
+## where the day is, so replies can fit it
+static func _now_text(me: String) -> String:
+	var s := Game.s
+	var wk: Dictionary = s.work
+	var t := "It's day %d of %s's job, %s (%s)." % [int(s.day), me, U.clock(), U.day_part()]
+	if wk.get("on") and wk.get("shift") is Dictionary:
+		var sh: Dictionary = wk.shift
+		t += " %s is on shift: %d of %d tickets done today." % [me, int(sh.i), (sh.tasks as Array).size()]
+	else: t += " %s isn't on shift right now." % me
+	return t
+
+## how someone writes (story.json: people, chatVoices)
+static func _voice(who: String) -> Dictionary:
+	if who == "sam" or who == "boss": return Story.d().get("chatVoices", {}).get(who, {})
+	return Story.d().get("people", {}).get(who, {})
+
+## replies through the local AI when there is one ("" otherwise: the caller writes one)
+static func _ai_reply(k: String, who: String, last := "", was_asked := false) -> String:
 	var lv := Game.level()
 	var me: String = Game.s.player.name
 	var p := person(who)
-	var hist := "\n".join(msgs(k).slice(-12).filter(func(m): return not m.get("deleted")).map(func(m): return "%s: %s" % [(str(person(str(m.from)).name) + (" (you)" if m.from == who else "")) if m.from != "you" else me + " (the employee)", str(m.text)]))
-	var ivy_seen: String = ["They think Ivy is great.", "Their own Ivy is ordinary; if the player says theirs does odd things, they guess it's an update or a setting.", "Their own Ivy only does reminders and small talk. If the player says theirs does odd things, they find that strange and say so.", "Their own Ivy is a plain, boring app. If the player says theirs is acting strangely, they're uneasy and suggest telling IT."][clampi(lv - 1, 0, 3)]
-	var who_txt := ""
-	if who == "boss":
-		who_txt = "You are %s, %s's team lead at %s (remote data and customer support team). You are strictly professional at all times: formal, polite, complete sentences with proper capitals and punctuation, no slang, no jokes, no exclamation marks, no emoji. You expect replies: you often end by asking %s to confirm something or to send a short update. Lumen wants everyone using Ivy Assist (the Ivy Companion app's work features) and you mention it when it fits." % [Work.boss_name(), me, Work.company(), me]
+	var nm := str(p.name)
+	var hist := "\n".join(msgs(k).slice(-12).filter(func(m): return not m.get("deleted")).map(func(m): return "%s: %s" % [str(person(str(m.from)).name) if m.from != "you" else me, str(m.text)]))
+	var v := _voice(who)
+	var fill := Mind.ctx()
+	var about := U.fill(str(v.get("about", v.get("_note", "friendly"))), fill)
+	var style := U.fill(str(v.get("style", "casual, lowercase is fine")), fill)
+	var some: Array = (v.get("examples", []) as Array).duplicate()
+	some.shuffle()
+	var ex := "\n".join(some.slice(0, 3).map(func(x): return "- " + U.fill(str(x), fill)))   # a few each time, so nothing gets parroted
+	var ivy_seen: String = ["Their own Ivy is fine and they like it.", "Their own Ivy is ordinary; if %s says theirs does odd things, they guess it's an update or a setting." % me, "Their own Ivy only does reminders and small talk. If %s says theirs does odd things, they find that strange and say so." % me, "Their own Ivy is a plain, boring app. If %s says theirs is acting strangely, they're uneasy and suggest telling IT." % me][clampi(lv - 1, 0, 3)]
+	var sys := ""
+	if who == "sam":
+		sys = "You are Sam, texting %s on Chirp while %s works from home at %s. %s\nHow you text: %s." % [me, me, Work.company(), about, style]
+	elif who == "boss":
+		sys = "You are %s. %s\nHow you write: %s." % [nm, about, style]
+		if was_asked: sys += " %s has just answered a question you asked them: acknowledge it in one formal sentence, then move on." % me
+		elif lv >= 2: sys += " If %s says their Ivy is acting strangely, treat it as a support matter for Ivy Assist itself." % me
 	else:
-		who_txt = "You are %s, %s's coworker at %s, remote, on the #%s team chat. %s." % [p.name, me, Work.company(), str(Story.d().get("team", {}).get("channel", "remote-data")), str(p.get("_note", "friendly"))]
-	var sys: String = (who_txt + " Everyone at the company has the Ivy Companion desktop app. " + ivy_seen + " Write ONE short chat message like a real coworker in a work chat (1-2 sentences, {tone}, no greeting unless it fits, no name prefix). You're a person, not an assistant: never offer help like a support bot, never say things like let me know if you need anything. Only use details from the chat; never invent facts about " + me + "'s life. If Sam comes up, Sam is " + me + "'s partner and has no stated gender: say Sam or they, never he or she, never boyfriend or girlfriend. Never say you are an AI.").replace("{tone}", "formal and correctly punctuated" if who == "boss" else "casual, lowercase is fine")
+		sys = "You are %s, %s's coworker at %s, working remotely, chatting in the #%s team channel. %s %s\nHow you write: %s." % [nm, me, Work.company(), str(Story.d().get("team", {}).get("channel", "remote-data")), about, ivy_seen, style]
+	if ex != "": sys += "\nThings you might write (match the feel, don't copy them):\n" + ex
+	sys += "\nBackground (never state it, never mention the day or the time): " + _now_text(me)
+	sys += "\nRules: reply to what %s just said, as yourself, in ONE short message (1-2 sentences, no name prefix, no quotes). You're a person, not a support bot. Only use details from the chat; never invent facts about %s's life. Sam is %s's partner and has no stated gender: say Sam or they, never he or she, never boyfriend or girlfriend. Never anything sexual. You can't see or hear anyone, only read messages. Never say you are an AI." % [me, me, me]
 	var names: Array = [me, Work.boss_name(), "Sam"]
 	for k2 in Story.d().get("people", {}): names.append(str(person(k2).name))
 	var recent: Array = msgs(k).filter(func(m): return m.from == who).slice(-8).map(func(m): return m.text)
+	recent.append_array((v.get("examples", []) as Array).map(func(x): return U.fill(str(x), fill)))   # its own words, not the examples'
+	var ask := "The chat so far:\n%s\n\n" % hist
+	if last != "": ask += "%s just wrote: \"%s\"\n" % [me, last]
+	ask += "Write %s's reply." % nm
+	var given := hist + "\n" + _now_text(me)
 	for attempt in 2:
-		var r := await Mind.chat([{"role": "user", "content": "The chat so far:\n%s\n\nWrite %s's next message." % [hist, p.name]}], {"system": sys, "max": 70, "temperature": 0.8 if attempt == 0 else 0.5})
+		var r := await Mind.chat([{"role": "user", "content": ask}], {"system": sys, "max": 70, "temperature": 0.9 if attempt == 0 else 0.6})
 		if r == "": break
-		var g := Guard.boss(r, str(p.name), names, hist, recent) if who == "boss" else Guard.coworker(r, str(p.name), names, hist, recent)
+		var g := Guard.boss(r, nm, names, given, recent) if who == "boss" else Guard.coworker(r, nm, names, given, recent)
+		if g != "" and who == "boss" and not was_asked and not g.to_lower().contains("ivy"): g = ""   # Marion always sends you to Ivy
 		if OS.get_environment("IVY_TEST") != "": print("AICHAT ", who, ": ", g if g != "" else "(refused) " + r.left(120))
 		if g != "": return g
 	return ""
@@ -271,6 +353,7 @@ static func post(k: String, from: String, text: String) -> void:
 	var t := U.fill(text, Mind.ctx())
 	if from == "boss": t = t.left(1).to_upper() + t.substr(1)   # always properly written
 	msgs(k).append({"from": from, "text": t, "at": U.now()})
+	if OS.get_environment("IVY_TEST") != "": print("CHIRP ", from, ": ", t)
 	arrive(k)
 
 static func arrive(k := "sam") -> void:

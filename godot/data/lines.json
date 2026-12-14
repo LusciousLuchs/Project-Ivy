@@ -686,6 +686,60 @@
     "ok cool cool",
     "proud of you"
   ],
+  "SAM_TOPICS": {
+    "_help": "Sam's written replies when there's no local AI: the first pattern that matches what you sent picks the list (regular expressions, any case). Anything else gets SAM_REPLIES.",
+    "\\b(love you|luv u|ily|<3|♡|miss you|miss u)\\b|<3|♡": [
+      "love you more ♡",
+      "stop it you're making me smile at my phone",
+      "miss you too. tonight?",
+      "ok now i miss you"
+    ],
+    "\\b(eat|ate|food|lunch|dinner|chips|snack|pizza|coke|soda|coffee|hungry)\\b": [
+      "that is NOT a meal and you know it",
+      "i'm bringing you an actual vegetable later",
+      "lol ok but drink some water too",
+      "you're impossible. eat a sandwich ♡"
+    ],
+    "\\b(done|finished|clocked out|off work|early|all done)\\b": [
+      "wait you're done?? come over",
+      "FREE. finally. how was it",
+      "look at you, finishing early. proud of you",
+      "ok so you have no excuse not to call me later"
+    ],
+    "\\b(work|shift|ticket|tickets|boss|queue|meeting|clock(ed)? (in|out))\\b": [
+      "you've got this. one ticket at a time",
+      "is your boss being weird again",
+      "how many left?",
+      "tell me when you clock out ok"
+    ],
+    "\\bivy\\b": [
+      "the work app? what's it doing now",
+      "lol is it talking to you again",
+      "you're spending a lot of time with that app",
+      "that app sounds kind of intense tbh"
+    ],
+    "\\b(tired|sleepy|exhausted|stressed|bad day|ugh|rough)\\b": [
+      "aw. take a break, even five minutes",
+      "want me to call later?",
+      "sending you a very big hug",
+      "you're doing better than you think"
+    ],
+    "\\?$": [
+      "hmm. good question",
+      "depends, what do you think?",
+      "ask me tonight lol",
+      "yes. probably. why"
+    ],
+    "\\b(haha|lol|lmao)\\b": [
+      "lmao",
+      "you're ridiculous ♡",
+      "stop 😭"
+    ]
+  },
+  "SAM_WORRIED": [
+    "hey. that scared me. are you ok? call me, i'm here.",
+    "i'm calling you right now. please pick up."
+  ],
   "SCANNED": [
     "you scanned me? it didn't find anything, did it.",
     "the scan says i'm a verified app. it's right. i'm verified.",

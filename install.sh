@@ -18,7 +18,8 @@ set -euo pipefail
 SMALL_MODEL="gemma3:4b"
 BIG_MODEL="mistral-nemo"
 OLD_SMALL="llama3.2:3b"   # the small mind before; moved on to SMALL_MODEL
-REPO_URL="${IVY_REPO:-https://github.com/LusciousLuchs/Project-Ivy.git}"
+PUBLIC_REPO="https://github.com/LusciousLuchs/Project-Ivy.git"
+REPO_URL="${IVY_REPO:-$PUBLIC_REPO}"
 GODOT_VER="4.7.2-stable"   # the engine the game runs on (downloaded into the game's folder)
 GODOT_URL="${IVY_GODOT_BASE:-https://github.com/godotengine/godot/releases/download}"
 BRANCH="main"
@@ -172,9 +173,9 @@ pkg() {  # pkg <need> -> this system's name for it
   esac
 }
 NEED=()
-if ! command -v python3 >/dev/null; then NEED+=(python crypto)
-elif ! python3 -c "import cryptography" 2>/dev/null; then NEED+=(crypto); fi
-if [[ $UPDATE == 0 ]]; then
+if [[ $UPDATE == 0 ]]; then   # an update never stops over these: only the older browser version needs them
+  if ! command -v python3 >/dev/null; then NEED+=(python crypto)
+  elif ! python3 -c "import cryptography" 2>/dev/null; then NEED+=(crypto); fi
   command -v curl >/dev/null || NEED+=(curl)
   command -v git >/dev/null || NEED+=(git)
   if [[ $AI == 1 ]] && ! command -v zstd >/dev/null; then NEED+=(zstd); fi
@@ -428,13 +429,28 @@ GAME="\$DEST/ivy.py"
 GODOT="\$DEST/engine/godot"
 LOG="\${XDG_CACHE_HOME:-\$HOME/.cache}/ivy/ivy.log"
 
+ULOG="\${XDG_CACHE_HOME:-\$HOME/.cache}/ivy/update.log"
+failed() {  # failed <why>: said in the terminal, in the log and as a desktop note
+  echo "\$1"
+  echo "\$(date '+%F %T') \$1" >>"\$ULOG"
+  command -v notify-send >/dev/null && notify-send -a Ivy "Ivy couldn't update" "\$1 (details: \$ULOG)" 2>/dev/null
+  return 0
+}
+
 update() {  # update [loud]
-  command -v git >/dev/null || { [ -n "\$1" ] && echo "Updates need git."; return 0; }
+  mkdir -p "\$(dirname "\$ULOG")"
+  command -v git >/dev/null || { failed "Updates need git: install it with your package manager."; return 0; }
   export GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND="ssh -o BatchMode=yes"
-  repo=\$(cat "\$DEST/repo" 2>/dev/null)
-  latest=\$(timeout 20 git ls-remote "\$repo" refs/heads/$BRANCH 2>/dev/null | cut -f1)
+  latest=""
+  # the address it was installed from first, then the public one (a saved address can carry an old sign-in)
+  for repo in "\$(cat "\$DEST/repo" 2>/dev/null)" "$PUBLIC_REPO"; do
+    [ -z "\$repo" ] && continue
+    latest=\$(timeout 20 git ls-remote "\$repo" refs/heads/$BRANCH 2>>"\$ULOG" | cut -f1)
+    [ -n "\$latest" ] && break
+  done
   if [ -z "\$latest" ]; then
-    [ -n "\$1" ] && echo "Couldn't check for updates (no connection, or GitHub wants you signed in)."
+    [ -n "\$1" ] && echo "Couldn't check for updates (no connection?)."
+    echo "\$(date '+%F %T') couldn't reach GitHub" >>"\$ULOG"
     return 0
   fi
   if [ "\$latest" = "\$(cat "\$DEST/version" 2>/dev/null)" ]; then
@@ -446,13 +462,15 @@ update() {  # update [loud]
   fi
   echo "Updating Ivy..."
   rm -rf "\$DEST/update"
-  if timeout 300 git clone -q --depth 1 --branch $BRANCH "\$repo" "\$DEST/update" 2>/dev/null \\
-     && bash "\$DEST/update/install.sh" --update >/dev/null 2>&1; then
+  echo "\$(date '+%F %T') updating to \$latest from \$repo" | sed -E 's#://[^/@]*@#://#' >>"\$ULOG"
+  if ! timeout 300 git clone -q --depth 1 --branch $BRANCH "\$repo" "\$DEST/update" >>"\$ULOG" 2>&1; then
+    failed "The update didn't download; starting the version you have."
+  elif ! bash "\$DEST/update/install.sh" --update >>"\$ULOG" 2>&1; then
+    failed "The update didn't install; starting the version you have."
+  else
     what=\$(git -C "\$DEST/update" log -1 --format=%s)
     echo "Ivy was updated: \$what"
     command -v notify-send >/dev/null && notify-send -a Ivy "Ivy was updated" "\$what" 2>/dev/null
-  else
-    echo "The update didn't install; starting the version you have."
   fi
   rm -rf "\$DEST/update"
 }

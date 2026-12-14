@@ -460,7 +460,11 @@ func build_icons() -> void:
 		badge.visible = false
 		b.add_child(badge)
 		b.gui_input.connect(func(e):
-			if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT and e.double_click:
+			# one click opens, as on Plasma (some setups, Wine among them, never send a double click);
+			# a second click soon after is the same open
+			if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+				if Time.get_ticks_msec() - int(b.get_meta("opened", -10000)) < 600: return
+				b.set_meta("opened", Time.get_ticks_msec())
 				Sfx.click()
 				open_app(k)
 				_taken_open(k)

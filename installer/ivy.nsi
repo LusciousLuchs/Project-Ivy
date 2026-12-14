@@ -174,6 +174,7 @@ Section "-Mind"
 SectionEnd
 
 Section "Desktop shortcut" SecDesktop
+  SetOutPath "$INSTDIR"   ; the shortcut starts in the game folder
   CreateShortcut "$DESKTOP\${NAME}.lnk" "$INSTDIR\Ivy.exe" "" "$INSTDIR\ivy.ico"
 SectionEnd
 
