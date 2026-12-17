@@ -57,6 +57,7 @@ static func demand() -> void:
 	e.demands = int(e.demands) + 1
 	Game.save_soon()
 	var final: bool = int(e.demands) % int(d().get("finalEvery", 3)) == 0
+	if OS.get_environment("IVY_TEST") != "": print("DEMAND ", e.demands, " final=", final)
 	var o := os()
 	Game.busy += 1
 	Voice.clear()

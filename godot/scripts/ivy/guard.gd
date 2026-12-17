@@ -123,11 +123,14 @@ static func _gibberish(t: String) -> bool:
 
 ## keep the first n sentences, and never more than maxc characters (cut on a sentence or word end)
 static func cut(t: String, n: int, maxc: int) -> String:
+	# a trailing-off "…" or "..." going on in lowercase ("you seem… distant") isn't the end of a sentence
+	t = _re("(…|\\.\\.\\.)(?=\\s+[a-z])").sub(t, "\uE000", true)
 	var parts := _re("[^.!?…]+[.!?…]+[\"')]*\\s*|[^.!?…]+$").search_all(t)
 	if parts.size() > n:
 		var s := ""
 		for i in n: s += parts[i].get_string()
 		t = s.strip_edges()
+	t = t.replace("\uE000", "…")
 	if t.length() > maxc:
 		var c := t.substr(0, maxc)
 		var i: int = max(c.rfind(". "), max(c.rfind("! "), c.rfind("? ")))

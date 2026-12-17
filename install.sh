@@ -4,7 +4,7 @@
 # the computer is missing itself (asking once for your password).
 #   ./install.sh            install, or repair and update an install
 #   ./install.sh --small    her small mind (about 3 GB, runs on almost any PC)
-#   ./install.sh --big      her big mind (about 7 GB, better spoken, wants a good graphics card)
+#   ./install.sh --big      her big mind (about 8 GB, better spoken, wants a good graphics card)
 #   ./install.sh --no-ai    no AI download (she uses an Ollama you run yourself, or simple lines)
 #   ./install.sh --yes      ask nothing: take the usual answers
 #   ./install.sh --update   only refresh the game's files (what `ivy` runs when there's an update)
@@ -16,7 +16,8 @@ set -euo pipefail
 { # read to the end before running anything (it may be piped in)
 
 SMALL_MODEL="gemma3:4b"
-BIG_MODEL="mistral-nemo"
+BIG_MODEL="gemma3:12b"
+OLD_BIG="mistral-nemo"     # the big mind before; moved on to BIG_MODEL (the same one the game and Windows use)
 OLD_SMALL="llama3.2:3b"   # the small mind before; moved on to SMALL_MODEL
 PUBLIC_REPO="https://github.com/LusciousLuchs/Project-Ivy.git"
 REPO_URL="${IVY_REPO:-$PUBLIC_REPO}"
@@ -327,12 +328,13 @@ if [[ $AI == 1 ]]; then
   if [[ -z "$BRAIN" ]]; then
     BRAIN="$OLD_BRAIN"
     if [[ "$BRAIN" == "$OLD_SMALL" ]]; then BRAIN="$SMALL_MODEL"; fi   # the old small mind: the newer one
+    if [[ "$BRAIN" == "$OLD_BIG" ]]; then BRAIN="$BIG_MODEL"; fi       # likewise the old big one
   fi
   if [[ -z "$BRAIN" ]]; then
     BRAIN="$SMALL_MODEL"
     if [[ -n "$TTY" ]]; then
       say "1) Small: about 3 GB, quick on almost any PC ${D}(recommended)${N}"
-      say "2) Big:   about 7 GB, better at staying in character, wants a good graphics card"
+      say "2) Big:   about 8 GB, better at staying in character, wants a good graphics card"
       if [[ "$(pick "Which mind should she have?" 1)" == 2 ]]; then BRAIN="$BIG_MODEL"; fi
     fi
   fi
@@ -350,7 +352,7 @@ if [[ $AI == 1 ]]; then
       k="$(size_kb "$ROCM")"; NEED_KB=$((NEED_KB + k * 3))
     fi
   fi
-  case "$BRAIN" in "$BIG_MODEL") MIND_KB=7400000 ;; "$SMALL_MODEL") MIND_KB=3500000 ;; *) MIND_KB=5000000 ;; esac
+  case "$BRAIN" in "$BIG_MODEL") MIND_KB=8400000 ;; "$SMALL_MODEL") MIND_KB=3500000 ;; *) MIND_KB=5000000 ;; esac
   [[ "$BRAIN" == "$OLD_BRAIN" ]] || NEED_KB=$((NEED_KB + MIND_KB))
   FREE_KB="$(df -Pk "$DEST" | awk 'NR == 2 { print $4 }')"
   if (( NEED_KB + 500000 > FREE_KB )); then

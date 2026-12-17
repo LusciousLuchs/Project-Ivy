@@ -45,7 +45,7 @@ static func on_clock_in() -> void:
 	if Game.level() < 3 or fried() or not Game.ivy_here(): return
 	var d := t()
 	await os().wait(randf_range(60, 120) if not fast() else 3.0)
-	if Game.mode != "desktop" or not s.work.on: return
+	if Game.mode != "desktop": return   # still comes once the shift's done: a quick shift mustn't skip the story
 	var id := next_order()
 	if id == "":
 		if int(d.warned) == 0: suspend_and_fry()

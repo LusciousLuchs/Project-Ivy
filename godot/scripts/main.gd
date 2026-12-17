@@ -1438,5 +1438,6 @@ func _shot(shot: String) -> void:
 	img.save_png(shot)
 	print("SHOT ", shot)
 	for l in Voice.log.slice(-10): print("  ", l.get("who", "ivy"), ": ", l.text)
+	if OS.get_environment("IVY_SHOT_SAVE") != "": Game.save_now()   # tests that play day after day on one save
 	Game.no_save = true
 	get_tree().quit()

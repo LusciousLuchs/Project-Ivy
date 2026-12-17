@@ -241,7 +241,12 @@ static func _written(topics, t: String, pool: Array) -> String:
 			if RegEx.create_from_string("(?i)" + k).search(t) != null: return str(U.pick(topics[k]))
 	return str(U.pick(pool))
 
-static func _sam_written(t: String) -> String: return _written(Lines.d.get("SAM_TOPICS", {}), t, Lines.d.SAM_REPLIES)
+static func _sam_written(t: String) -> String:
+	var st := int(c().stage)
+	var later = Lines.d.get("SAM_LATER", {})
+	var mood: Array = later.get(str(mini(st, 3)), []) if later is Dictionary else []
+	if st >= 2 and not mood.is_empty(): return str(U.pick(mood))   # past joking about lunch
+	return _written(Lines.d.get("SAM_TOPICS", {}), t, mood if not mood.is_empty() else Lines.d.SAM_REPLIES)
 
 static func _team_written(t: String) -> String:
 	var team: Dictionary = Story.d().get("team", {})
@@ -321,7 +326,8 @@ static func _ai_reply(k: String, who: String, last := "", was_asked := false) ->
 	var ivy_seen: String = ["Their own Ivy is fine and they like it.", "Their own Ivy is ordinary; if %s says theirs does odd things, they guess it's an update or a setting." % me, "Their own Ivy only does reminders and small talk. If %s says theirs does odd things, they find that strange and say so." % me, "Their own Ivy is a plain, boring app. If %s says theirs is acting strangely, they're uneasy and suggest telling IT." % me][clampi(lv - 1, 0, 3)]
 	var sys := ""
 	if who == "sam":
-		sys = "You are Sam, texting %s on Chirp while %s works from home at %s. %s\nHow you text: %s." % [me, me, Work.company(), about, style]
+		var mood := str(v.get("stages", {}).get(str(clampi(int(c().stage), 0, 3)), ""))
+		sys = "You are Sam, texting %s on Chirp while %s works from home at %s. %s %s\nHow you text: %s." % [me, me, Work.company(), about, U.fill(mood, fill), style]
 	elif who == "boss":
 		sys = "You are %s. %s\nHow you write: %s." % [nm, about, style]
 		if was_asked: sys += " %s has just answered a question you asked them: acknowledge it in one formal sentence, then move on." % me
@@ -334,19 +340,29 @@ static func _ai_reply(k: String, who: String, last := "", was_asked := false) ->
 	var names: Array = [me, Work.boss_name(), "Sam"]
 	for k2 in Story.d().get("people", {}): names.append(str(person(k2).name))
 	var recent: Array = msgs(k).filter(func(m): return m.from == who).slice(-8).map(func(m): return m.text)
-	recent.append_array((v.get("examples", []) as Array).map(func(x): return U.fill(str(x), fill)))   # its own words, not the examples'
 	var ask := "The chat so far:\n%s\n\n" % hist
 	if last != "": ask += "%s just wrote: \"%s\"\n" % [me, last]
 	ask += "Write %s's reply." % nm
 	var given := hist + "\n" + _now_text(me)
 	for attempt in 2:
-		var r := await Mind.chat([{"role": "user", "content": ask}], {"system": sys, "max": 70, "temperature": 0.9 if attempt == 0 else 0.6})
+		var r := await Mind.chat([{"role": "user", "content": ask if attempt == 0 else ask + " Use your own words, not the example lines."}], {"system": sys, "max": 70, "temperature": 0.9 if attempt == 0 else 1.0})
 		if r == "": break
 		var g := Guard.boss(r, nm, names, given, recent) if who == "boss" else Guard.coworker(r, nm, names, given, recent)
+		if g != "" and _copies(g, v.get("examples", []), fill):   # an example line more or less as it is: its own words, please
+			if OS.get_environment("IVY_TEST") != "": print("AICHAT ", who, ": (copied an example) ", g)
+			g = ""
 		if g != "" and who == "boss" and not was_asked and not g.to_lower().contains("ivy"): g = ""   # Marion always sends you to Ivy
 		if OS.get_environment("IVY_TEST") != "": print("AICHAT ", who, ": ", g if g != "" else "(refused) " + r.left(120))
 		if g != "": return g
 	return ""
+
+## the reply is mostly one of the example lines
+static func _copies(t: String, examples: Array, fill: Dictionary) -> bool:
+	var n := Guard._norm(t)
+	for x in examples:
+		var m := Guard._norm(U.fill(str(x), fill))
+		if m.length() > 8 and n.contains(m) and m.length() >= 0.7 * n.length(): return true
+	return false
 
 ## someone writes in a conversation
 static func post(k: String, from: String, text: String) -> void:

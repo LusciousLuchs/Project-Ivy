@@ -686,6 +686,30 @@
     "ok cool cool",
     "proud of you"
   ],
+  "SAM_LATER": {
+    "1": [
+      "there you are. you've been quiet",
+      "oh hi! i was starting to think you forgot about me lol",
+      "hiii. busy day? you went a bit quiet on me",
+      "ok you're alive. good. how's it going really?",
+      "hey you. i missed you today"
+    ],
+    "2": [
+      "oh thank god. hi. how are you, really?",
+      "there you are. i was starting to worry",
+      "hi. i'm glad you wrote. call me later?",
+      "you ok? you've been so quiet",
+      "ok. i'm here. talk to me"
+    ],
+    "3": [
+      "you're there. ok. i'm not going to make a thing of it. i just missed you",
+      "hi. i don't know what's going on but i'm not going anywhere",
+      "can i call? even for a minute?",
+      "i came by, you know. i just want to know you're ok",
+      "ok. thank you for answering. really"
+    ]
+  },
+  "_SAM_LATER_help": "Sam's written replies as the haunting grows, by Chirp's stage (1: you've gone quiet, 2: worried, 3: almost given up), used when there's no AI. At stage 1 a reply that fits what you said still comes first.",
   "SAM_TOPICS": {
     "_help": "Sam's written replies when there's no local AI: the first pattern that matches what you sent picks the list (regular expressions, any case). Anything else gets SAM_REPLIES.",
     "\\b(love you|luv u|ily|<3|♡|miss you|miss u)\\b|<3|♡": [
@@ -723,6 +747,12 @@
       "want me to call later?",
       "sending you a very big hug",
       "you're doing better than you think"
+    ],
+    "\\b(how('?s| is| was) (your|ur) day|how are (you|u)|how('?s| is) it going|what('?s| are) you (up to|doing))\\b": [
+      "better now. how's yours going?",
+      "long. but good. tell me about yours",
+      "honestly kind of boring, you're the highlight. how's work?",
+      "good! i had the best coffee. how's the queue?"
     ],
     "\\?$": [
       "hmm. good question",

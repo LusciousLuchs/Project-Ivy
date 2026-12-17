@@ -88,11 +88,13 @@
         "lol good luck getting an answer from marion",
         "marion's messages give me anxiety ngl"
       ],
-      "\\b(queue|ticket|tickets|refund|shift)\\b": [
+      "\\b(queue|ticket|tickets|refund|shift|busy|swamped|slammed)\\b": [
         "the queue is cursed today",
         "same, mine's all refunds",
         "nearly done, hang in there",
-        "how many have you got left?"
+        "how many have you got left?",
+        "busy is an understatement",
+        "swamped. send coffee"
       ],
       "\\b(tired|coffee|break|lunch|exhausted)\\b": [
         "third coffee and counting",
@@ -511,7 +513,14 @@
         "you better not be skipping lunch again",
         "ok but how many tickets until you're free",
         "i'm making pasta later and thinking about you, which is the highest honour i can give ♡"
-      ]
+      ],
+      "stages": {
+        "_help": "How Sam feels as the haunting grows (Chirp's stage: 0 at the start, 3 just before the end). Added to Sam's voice for the AI.",
+        "0": "Things are good between you.",
+        "1": "Lately {name} has been quieter and slower to answer, and once mentioned someone called Ivy, then changed the subject. You're a little hurt and curious, but still light about it.",
+        "2": "{name} has been distant for days, always on that computer, barely answering. You're worried and a bit scared of losing them. You're glad when they write, and you gently push: are you ok, call me, what's going on.",
+        "3": "You'd almost given up: {name} stopped answering, and when you came by they didn't open the door. Now they've written. You're relieved and careful, a little raw, and you don't want to scare them off."
+      }
     },
     "boss": {
       "about": "{boss}, team lead for Remote Data at {company}. Overloaded and managing upward, with no time for individual staff. Lumen tells every lead to send questions to Ivy Assist, and she does, every time.",

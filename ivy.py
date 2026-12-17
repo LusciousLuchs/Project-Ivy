@@ -53,8 +53,8 @@ DEFAULT_CONFIG = {
     "ollama_url": "http://localhost:11434",
     "sound": True,
 }
-PREFERRED_MODELS = ["mistral-nemo", "llama3.1", "llama3.2", "qwen2.5", "qwen3",
-                    "gemma3", "gemma2", "mistral", "dolphin", "llama3", "phi4"]
+PREFERRED_MODELS = ["gemma3", "mistral-nemo", "llama3.1", "llama3.2", "qwen2.5", "qwen3",
+                    "gemma2", "mistral", "dolphin", "llama3", "phi4"]
 
 try:
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -378,7 +378,7 @@ class Mind:
         self.models = [m.get("name", "") for m in tags.get("models", []) if m.get("name")]
         if not self.models:
             self.error = ("her model isn't downloaded (run ./install.sh again)" if self.own
-                          else "Ollama has no models yet (ollama pull mistral-nemo)")
+                          else "Ollama has no models yet (ollama pull gemma3:4b)")
             return False
         want = self.cfg.get("model") or ""
         brain = OWN.brain() if self.own else ""
